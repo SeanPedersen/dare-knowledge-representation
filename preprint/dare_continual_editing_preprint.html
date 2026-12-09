@@ -105,6 +105,7 @@
   ul, ol { margin: 0.5rem 0 0.9rem 1.3rem; padding: 0; }
   li { margin: 0.38rem 0; }
   code {
+    overflow-wrap: anywhere;
     font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
     font-size: 0.86em;
     background: #f1f5f9;
@@ -177,19 +178,28 @@
     color: #334155;
     line-height: 1.45;
   }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 0.9rem 0 1.4rem;
+  .table-block { margin: 0.9rem 0 1.4rem; }
+  .table-block figcaption {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 0.81rem;
-  }
-  caption {
-    text-align: left;
     font-weight: 700;
     font-size: 0.86rem;
     color: #0f172a;
     margin-bottom: 0.45rem;
+  }
+  .table-scroll {
+    overflow-x: auto;
+    /* edge shadows appear only while more columns are hidden on that side */
+    background:
+      linear-gradient(to right, var(--bg) 30%, transparent) left / 40px 100% no-repeat local,
+      linear-gradient(to left, var(--bg) 30%, transparent) right / 40px 100% no-repeat local,
+      radial-gradient(farthest-side at 0 50%, rgba(15, 23, 42, 0.18), transparent) left / 12px 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, rgba(15, 23, 42, 0.18), transparent) right / 12px 100% no-repeat scroll;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.81rem;
   }
   th, td {
     padding: 0.44rem 0.45rem;
@@ -247,12 +257,14 @@
   @media (max-width: 720px) {
     .paper { padding: 1.5rem 1.1rem; }
     .kpi-grid, .pillar-grid { grid-template-columns: 1fr; }
-    table { display: block; overflow-x: auto; }
   }
   @media print {
     body { background: #fff; padding: 0; font-size: 10.5pt; }
     .paper { box-shadow: none; padding: 0; max-width: none; }
-    .figure, table, .pillar-grid { page-break-inside: avoid; }
+    .figure, .table-block, .pillar-grid { page-break-inside: avoid; }
+    .table-scroll { overflow: visible; background: none; }
+    table { font-size: 7.5pt; }
+    th, td { white-space: normal; padding: 0.3rem 0.2rem; }
     h2 { page-break-after: avoid; }
   }
 </style>
@@ -540,8 +552,10 @@
 
 <h3>4.1 Main 3-seed results on <code>Llama-3-8B</code> (AlphaEdit and ENCORE)</h3>
 
+<figure class="table-block">
+<figcaption>Table 1. Subject-position SwiGLU key geometry &amp; WikiText-2 fluency parity on <code>Llama-3-8B</code> (<code>layers[4..8]</code>, 3 seeds, mean &plusmn; std).</figcaption>
+<div class="table-scroll" role="region" aria-label="Table 1" tabindex="0">
 <table>
-  <caption>Table 1. Subject-position SwiGLU key geometry &amp; WikiText-2 fluency parity on <code>Llama-3-8B</code> (<code>layers[4..8]</code>, 3 seeds, mean &plusmn; std).</caption>
   <thead>
     <tr>
       <th>Arm</th>
@@ -587,9 +601,13 @@
     </tr>
   </tbody>
 </table>
+</div>
+</figure>
 
+<figure class="table-block">
+<figcaption>Table 2. <code>2,000</code> Sequential CounterFact edits on <code>Llama-3-8B</code> (<code>20&times;100</code>, no reset; 3 seeds, mean &plusmn; std).</figcaption>
+<div class="table-scroll" role="region" aria-label="Table 2" tabindex="0">
 <table>
-  <caption>Table 2. <code>2,000</code> Sequential CounterFact edits on <code>Llama-3-8B</code> (<code>20&times;100</code>, no reset; 3 seeds, mean &plusmn; std).</caption>
   <thead>
     <tr>
       <th>Solver + Arm (@2,000 edits)</th>
@@ -672,6 +690,8 @@
     </tr>
   </tbody>
 </table>
+</div>
+</figure>
 <p class="note">
   Bold green marks a win over matched <code>vanilla_ft</code> (the paired difference has the same sign on all 3 seeds, under both solvers). Section 7 explains why both adapted models score below the untouched <code>pretrained_base</code> on some metrics.
 </p>
@@ -775,8 +795,10 @@
   </div>
 </div>
 
+<figure class="table-block">
+<figcaption>Table 3. Paired within-seed gains (<code>contrastive_dare_ft &minus; vanilla_ft</code>) at <code>@2,000</code> CounterFact edits (the sign agrees on all 3 seeds for every metric).</figcaption>
+<div class="table-scroll" role="region" aria-label="Table 3" tabindex="0">
 <table>
-  <caption>Table 3. Paired within-seed gains (<code>contrastive_dare_ft &minus; vanilla_ft</code>) at <code>@2,000</code> CounterFact edits (the sign agrees on all 3 seeds for every metric).</caption>
   <thead>
     <tr>
       <th>Metric (@2,000 CF edits)</th>
@@ -845,9 +867,13 @@
     </tr>
   </tbody>
 </table>
+</div>
+</figure>
 
+<figure class="table-block">
+<figcaption>Table 4. Zero-shot multi-token <code>ZsRE@1,000</code> sequential editing on <code>Llama-3-8B</code> (<code>10&times;100</code>, zero ZsRE seen during adaptation; 3 seeds, mean &plusmn; std).</figcaption>
+<div class="table-scroll" role="region" aria-label="Table 4" tabindex="0">
 <table>
-  <caption>Table 4. Zero-shot multi-token <code>ZsRE@1,000</code> sequential editing on <code>Llama-3-8B</code> (<code>10&times;100</code>, zero ZsRE seen during adaptation; 3 seeds, mean &plusmn; std).</caption>
   <thead>
     <tr>
       <th>Solver + Arm (@1,000 ZsRE edits)</th>
@@ -909,11 +935,15 @@
     </tr>
   </tbody>
 </table>
+</div>
+</figure>
 
 <h3>4.2 Other model families and unlabeled DARE from scratch</h3>
 
+<figure class="table-block">
+<figcaption>Table 5. Replication across five LLM regimes (all checkpoints have the standard architecture at inference).</figcaption>
+<div class="table-scroll" role="region" aria-label="Table 5" tabindex="0">
 <table>
-  <caption>Table 5. Replication across five LLM regimes (all checkpoints have the standard architecture at inference).</caption>
   <thead>
     <tr>
       <th>Regime &amp; Solver</th>
@@ -961,6 +991,8 @@
     </tr>
   </tbody>
 </table>
+</div>
+</figure>
 
 <p>
   On closed-loop <code>160</code>-event streams (<code>64</code> known + <code>64</code> conflict + <code>32</code> novel) on <code>Qwen2.5-0.5B</code> and <code>Llama-3.2-1B</code>, gating writes on live <code>token_nll</code> (<code>AUROC = 0.993&ndash;0.997</code>) skipped <code>36.9&ndash;38.7%</code> of writes and still beat a static label oracle, because the live gate also rewrites known facts that earlier edits had disturbed, which a static oracle never does (<code>Llama-3.2-1B</code>: <code>93.1% vs 88.1%</code> stream accuracy, <code>+16.2 pts</code> <code>nb_t1</code>, <code>&Delta;PPL +0.182</code>). Without candidate answers, the unsupervised post-answer DARE energy <code>E(Z)</code> reached <code>0.726</code> AUROC on novel unknown facts. On multi-hop <a href="https://arxiv.org/abs/2305.14795" target="_blank" rel="noopener">MQuAKE</a> <code>@16</code> (<code>Qwen2.5-0.5B</code>), <code>dare_ft</code> kept <code>3.0&times;</code> higher EM on unedited bridge hops (<code>56.2% vs 18.8%</code>), but single-pass 2-hop propagation stayed low (<code>4.2&ndash;12.5%</code>).
@@ -974,8 +1006,10 @@
   DARE counters the same failure mode natively during training. Exact-orthogonal cross-slot decorrelation distributes residual variance evenly across subvectors, while cross-document SwiGLU key repulsion discourages unrelated contexts from piling onto shared high-magnitude outlier directions (cutting the dominant Layer-5 key covariance eigenvalue by <code>3.6&times;</code>, from <code>10.71 &rarr; 2.96</code>, in our from-scratch WikiText-103 comparison). Because all auxiliary modules are discarded after training, this flatter activation geometry comes with <strong>zero inference overhead</strong> and requires no extra rotation matrices or per-channel smoothing scales at serving time.
 </p>
 
+<figure class="table-block">
+<figcaption>Table 6. Zero-QAT round-to-nearest (RTN) quantization and activation outlier statistics on <code>56.2M</code> from-scratch <code>Qwen2ForCausalLM</code> checkpoints (<code>12.5M</code> WikiText-103 + canonical tokens, 100% unlabeled, WikiText-103 validation PPL).</figcaption>
+<div class="table-scroll" role="region" aria-label="Table 6" tabindex="0">
 <table>
-  <caption>Table 6. Zero-QAT round-to-nearest (RTN) quantization and activation outlier statistics on <code>56.2M</code> from-scratch <code>Qwen2ForCausalLM</code> checkpoints (<code>12.5M</code> WikiText-103 + canonical tokens, 100% unlabeled, WikiText-103 validation PPL).</caption>
   <thead>
     <tr>
       <th>Arm (100% unlabeled, <code>layers[4..6]</code>)</th>
@@ -1041,6 +1075,8 @@
     </tr>
   </tbody>
 </table>
+</div>
+</figure>
 <p class="note">
   All DARE arms beat <code>vanilla</code> on FP16 WikiText-103 PPL with zero quantization-aware training. Every DARE arm cuts Layer-5 SwiGLU key peak outliers roughly in half (<code>26.13 &rarr; 12.93&ndash;15.28</code>), lowers key kurtosis by 35&ndash;42%, and pulls deep residual kurtosis close to an exact Gaussian (<code>3.019&ndash;3.061</code> vs. <code>3.547</code>). At <code>neg_w = 0.50</code>, <code>dare_k32</code> reduces relative <code>W4A16</code>/<code>W4A8</code> PPL degradation by 20&ndash;25%, so quantized <code>W4A8</code> DARE (<code>124.91</code>) remains better than unquantized <code>FP16</code> vanilla (<code>125.45</code>). Scope caveat: baseline <code>INT4</code> degradation is mild at <code>56M</code> scale, and excessive repulsion (<code>neg_w = 1.0</code>) slightly increases weight-only <code>W4</code> error despite giving the lowest activation kurtosis. In a short 250-step (<code>512K</code>-token) unlabeled mid-training check on <code>Llama-3.2-1B</code>, <code>dare_scale</code> preserved general benchmarks (mean zero-shot <code>ARC-Easy</code>/<code>HellaSwag</code>/<code>MMLU</code> <code>50.1%</code> vs. <code>49.8%</code> <code>vanilla</code> and <code>49.4%</code> base) and lifted zero-shot <code>ZsRE@32</code> Edit EM by <code>+12.5 pts</code> (<code>75.0%</code> vs. <code>62.5%</code>), but produced only marginal <code>W4</code> quantization improvement (<code>+120.9%</code> vs. <code>+122.3%</code> per-channel drift) because 250 unlabeled steps cannot unwind outliers baked in over trillions of tokens, reinforcing the step-0 pretraining test in Section 9.
 </p>
