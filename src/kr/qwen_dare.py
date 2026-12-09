@@ -44,40 +44,54 @@ def choose_slot_partition(hidden_size: int, preferred_slot_dim: int = 64) -> tup
 
 
 class FeatureQueue(nn.Module):
-    """Detached FIFO ring buffer for cross-document DARE/key statistics."""
+    """Detached FIFO ring buffer for cross-document DARE/key statistics.
+
+    Mirrors ``count`` and ``ptr`` as plain Python ints so ``valid()`` and ``enqueue()``
+    never trigger GPU->CPU ``.item()`` pipeline synchronizations during training.
+    """
 
     def __init__(self, capacity: int, shape: tuple[int, ...]) -> None:
         super().__init__()
-        self.capacity = capacity
-        self.register_buffer("buffer", torch.zeros((capacity, *shape), dtype=torch.float32))
+        self.capacity = int(capacity)
+        self._count = 0
+        self._ptr = 0
+        self.register_buffer("buffer", torch.zeros((self.capacity, *shape), dtype=torch.float32))
         self.register_buffer("count", torch.tensor(0, dtype=torch.long))
         self.register_buffer("ptr", torch.tensor(0, dtype=torch.long))
 
+    def _load_from_state_dict(self, state_dict, prefix, local_metadata, strict, missing_keys, unexpected_keys, error_msgs):
+        super()._load_from_state_dict(
+            state_dict, prefix, local_metadata, strict, missing_keys, unexpected_keys, error_msgs
+        )
+        self._count = int(self.count.item())
+        self._ptr = int(self.ptr.item())
+
     def valid(self) -> Tensor:
-        n = int(self.count.item())
-        return self.buffer[:n]
+        return self.buffer[: self._count]
 
     @torch.no_grad()
     def enqueue(self, items: Tensor) -> None:
         x = items.detach().float()
-        n = x.shape[0]
+        n = int(x.shape[0])
         if n == 0 or self.capacity <= 0:
             return
         if n >= self.capacity:
             self.buffer.copy_(x[-self.capacity :])
-            self.ptr.zero_()
-            self.count.fill_(self.capacity)
-            return
-        ptr = int(self.ptr.item())
-        end = ptr + n
-        if end <= self.capacity:
-            self.buffer[ptr:end].copy_(x)
+            self._ptr = 0
+            self._count = self.capacity
         else:
-            first = self.capacity - ptr
-            self.buffer[ptr:].copy_(x[:first])
-            self.buffer[: end - self.capacity].copy_(x[first:])
-        self.ptr.fill_(end % self.capacity)
-        self.count.fill_(min(self.capacity, int(self.count.item()) + n))
+            ptr = self._ptr
+            end = ptr + n
+            if end <= self.capacity:
+                self.buffer[ptr:end].copy_(x)
+            else:
+                first = self.capacity - ptr
+                self.buffer[ptr:].copy_(x[:first])
+                self.buffer[: end - self.capacity].copy_(x[first:])
+            self._ptr = end % self.capacity
+            self._count = min(self.capacity, self._count + n)
+        self.ptr.fill_(self._ptr)
+        self.count.fill_(self._count)
 
 
 def cross_doc_key_interference(
@@ -99,9 +113,10 @@ def cross_doc_key_interference(
     if n_live == 0:
         return live.new_zeros(())
 
-    if queue_keys is not None and queue_keys.shape[0] > 0:
+    queue_n = int(queue_keys.shape[0]) if queue_keys is not None else 0
+    if queue_n > 0:
         ref = torch.cat((live, F.normalize(queue_keys.detach().float(), p=2, dim=-1, eps=eps)), dim=0)
-        q_docs = torch.full((queue_keys.shape[0],), -1, dtype=doc_ids.dtype, device=doc_ids.device)
+        q_docs = torch.full((queue_n,), -1, dtype=doc_ids.dtype, device=doc_ids.device)
         ref_docs = torch.cat((doc_ids, q_docs), dim=0)
     else:
         ref = live
@@ -112,6 +127,14 @@ def cross_doc_key_interference(
     self_mask = torch.zeros_like(valid_pairs)
     self_mask[:, :n_live] = torch.eye(n_live, dtype=torch.bool, device=live.device)
     valid_pairs = valid_pairs & (~self_mask)
+
+    # Sync-free fast path: every queue entry has doc_id=-1 != doc_ids (>=0), so
+    # queue_n >= top_k guarantees at least top_k valid cross-doc pairs per row.
+    if top_k > 0 and queue_n >= top_k:
+        masked_abs = sim.abs().masked_fill(~valid_pairs, -1.0)
+        hardest = masked_abs.topk(k=top_k, dim=-1, sorted=False).values
+        return hardest.square().mean()
+
     if not bool(valid_pairs.any()):
         return live.new_zeros(())
     if top_k <= 0:
@@ -123,7 +146,7 @@ def cross_doc_key_interference(
         return sim[valid_pairs].square().mean()
     k = min(top_k, min_valid)
     masked_abs = sim.abs().masked_fill(~valid_pairs, -1.0)
-    hardest = masked_abs.topk(k=k, dim=-1).values
+    hardest = masked_abs.topk(k=k, dim=-1, sorted=False).values
     return hardest.square().mean()
 
 
@@ -146,6 +169,34 @@ def same_subject_paraphrase_loss(
     if margin < 1.0:
         return F.relu(margin - cos).mean()
     return (1.0 - cos).mean()
+
+
+def sample_content_positions_fast(
+    attention_mask: Tensor,
+    tokens_per_seq: int = 2,
+    all_valid: bool = False,
+) -> tuple[Tensor, Tensor, Tensor]:
+    """GPU-native, zero-sync interior token sampler returning ``(rows, cols, docs)``."""
+    device = attention_mask.device
+    batch_size, seq_len = attention_mask.shape
+    if batch_size == 0 or seq_len < 4 or tokens_per_seq <= 0:
+        empty = torch.empty(0, dtype=torch.long, device=device)
+        return empty, empty, empty
+
+    lo = min(2, seq_len - 1)
+    k = min(int(tokens_per_seq), seq_len - lo)
+    rows = torch.arange(batch_size, device=device).unsqueeze(1).expand(batch_size, k)
+
+    if all_valid:
+        cols = torch.randint(lo, seq_len, (batch_size, k), device=device)
+    else:
+        lengths = attention_mask.long().sum(dim=1).clamp_min(lo + 1)  # [B]
+        spans = (lengths - lo).unsqueeze(1).float()  # [B, 1]
+        cols = lo + torch.floor(torch.rand((batch_size, k), device=device) * spans).long()
+        cols = cols.clamp(lo, seq_len - 1)
+
+    flat_rows = rows.reshape(-1)
+    return flat_rows, cols.reshape(-1), flat_rows
 
 
 def sample_content_positions(

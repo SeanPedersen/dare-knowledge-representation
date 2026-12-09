@@ -75,9 +75,19 @@ def scale_free_factorization_loss(
     var_guard = F.relu(min_std - std).mean()
 
     normed = centered / std.unsqueeze(0)
-    cross_corr = torch.einsum("bid,bje->ijde", normed, normed) / (batch_size - 1)
-    off_slot_mask = ~torch.eye(num_slots, dtype=torch.bool, device=slots.device)
-    corr_loss = (cross_corr[off_slot_mask].pow(2).sum(dim=(-2, -1)) / slot_dim).mean()
+    # Exact mathematical equivalent of off-diagonal block Frobenius norm of einsum("bid,bje->ijde")
+    # via a single [K*D, K*D] GEMM minus the K diagonal [D, D] blocks (cache-friendly, no 4D tensor).
+    denom = float(batch_size - 1)
+    flat = normed.reshape(batch_size, num_slots * slot_dim)
+    full_corr = (flat.T @ flat) / denom
+    total_sq = full_corr.pow(2).sum()
+
+    slots_kbd = normed.transpose(0, 1)  # [K, B, D]
+    diag_corr = torch.bmm(slots_kbd.transpose(1, 2), slots_kbd) / denom  # [K, D, D]
+    diag_sq = diag_corr.pow(2).sum()
+
+    off_pairs = float(num_slots * (num_slots - 1))
+    corr_loss = (total_sq - diag_sq).clamp_min(0.0) / (off_pairs * float(slot_dim))
     return var_weight * var_guard + corr_weight * corr_loss
 
 
