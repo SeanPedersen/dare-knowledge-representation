@@ -790,6 +790,10 @@
 
 <h3 id="sec-4-1">4.1 Main 3-seed results on <code>Llama-3-8B</code> (AlphaEdit and ENCORE)</h3>
 
+<p>
+  Before reading Tables 1&ndash;4, note the scope of the 8B setup: due to single-GPU (<code>22 GB</code>) limits, <code>Llama-3-8B</code> was not pretrained from scratch with DARE, but adapted post-hoc for only <code>450</code> steps using merged <code>LoRA (r=64)</code> on 8 of 32 layers (<code>layers[2..9]</code>). Because fine-tuning sharpens next-token logits relative to the untouched <code>pretrained_base</code> (<a href="#sec-7">Section 7</a>), the primary causal comparison is <code>contrastive_dare_ft</code> against the batch-matched <code>vanilla_ft</code> control, where DARE improves every editing metric on 3/3 seeds under both solvers. Since 450 low-rank steps on a quarter of the layers can only partially reshape superposition baked in during pretraining&mdash;and our small-scale from-scratch runs (<a href="#sec-4-2">Section 4.2</a>, Table 5) avoid this adaptation shift and show much larger relative locality gains (up to <code>3.5&times;</code> higher <code>nb_t1</code> at <code>56M</code>)&mdash;we expect a full from-scratch DARE-pretrained <code>1B</code>&ndash;<code>8B</code> model (<a href="#sec-9">Section 9</a>) to deliver stronger overall margins.
+</p>
+
 <figure class="table-block">
 <figcaption>Table 1. Subject-position SwiGLU key geometry &amp; WikiText-2 fluency parity on <code>Llama-3-8B</code> (<code>layers[4..8]</code>, 3 seeds, mean &plusmn; std).</figcaption>
 <div class="table-scroll" role="region" aria-label="Table 1" tabindex="0">
