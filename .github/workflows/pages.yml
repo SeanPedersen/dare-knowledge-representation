@@ -18,12 +18,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
       - uses: actions/checkout@v5
 
@@ -34,6 +30,14 @@ jobs:
         with:
           path: site
 
+  # Separate job: the artifact listing can lag right after upload, and a failed deploy can be re-run alone.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Publish to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5

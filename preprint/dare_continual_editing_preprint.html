@@ -254,6 +254,49 @@
     line-height: 1.55;
   }
   .refs li { margin: 0.42rem 0; }
+  h2, h3 { scroll-margin-top: 1rem; }
+  .fold {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.88rem;
+    margin: 0.6rem 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--subtle);
+  }
+  .fold summary { cursor: pointer; padding: 0.6rem 0.9rem; font-weight: 700; color: #0f172a; }
+  .toc-list { list-style: none; margin: 0; padding: 0 0.9rem 0.7rem; }
+  .toc-list ul { list-style: none; margin-left: 1.2rem; }
+  .toc-list li { margin: 0.25rem 0; }
+  .fold dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4rem 1rem;
+    margin: 0;
+    padding: 0 0.9rem 0.8rem;
+  }
+  .fold dt { font-weight: 700; }
+  .fold dd { margin: 0; color: var(--muted); }
+  .fold dd strong { color: var(--text); }
+  .term {
+    cursor: help;
+    text-decoration: underline dotted;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+  }
+  #tooltip {
+    position: fixed;
+    z-index: 10;
+    max-width: min(320px, calc(100vw - 16px));
+    padding: 0.55rem 0.7rem;
+    background: #0f172a;
+    color: #fff;
+    border-radius: 6px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.25);
+    font: 0.8rem/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    text-align: left;
+    pointer-events: none;
+  }
+  #tooltip[hidden] { display: none; }
   @media (max-width: 720px) {
     .paper { padding: 1.5rem 1.1rem; }
     .kpi-grid, .pillar-grid { grid-template-columns: 1fr; }
@@ -266,6 +309,8 @@
     table { font-size: 7.5pt; }
     th, td { white-space: normal; padding: 0.3rem 0.2rem; }
     h2 { page-break-after: avoid; }
+    .fold, #tooltip { display: none; }
+    .term { text-decoration: none; }
   }
 </style>
 </head>
@@ -309,7 +354,200 @@
   </div>
 </div>
 
-<h2>1. Introduction</h2>
+<nav class="fold" id="toc" aria-label="Table of contents">
+  <details>
+    <summary>Table of Contents</summary>
+    <ul class="toc-list">
+    <li><a href="#sec-1">1. Introduction</a>
+    <ul>
+      <li><a href="#sec-1-1">1.1 From Sparse Distributed Representations to modular dense parameters</a></li>
+      <li><a href="#sec-1-2">1.2 Weight-space editing as a falsifiable test of modular knowledge</a></li>
+      <li><a href="#sec-1-3">1.3 The SwiGLU key bottleneck under AlphaEdit and ENCORE</a></li>
+    </ul></li>
+    <li><a href="#sec-2">2. Method: direct_key_dare, dare_scale and the closed-form solver</a></li>
+    <li><a href="#sec-3">3. Experimental protocol and controls</a></li>
+    <li><a href="#sec-4">4. Results</a>
+    <ul>
+      <li><a href="#sec-4-1">4.1 Main 3-seed results on Llama-3-8B (AlphaEdit and ENCORE)</a></li>
+      <li><a href="#sec-4-2">4.2 Other model families and unlabeled DARE from scratch</a></li>
+    </ul></li>
+    <li><a href="#sec-5">5. Model quantization</a></li>
+    <li><a href="#sec-6">6. Mechanistic analysis</a></li>
+    <li><a href="#sec-7">7. Limitations</a></li>
+    <li><a href="#sec-8">8. Future work</a></li>
+    <li><a href="#sec-9">9. Next steps (big scale)</a></li>
+    <li><a href="#sec-10">10. Conclusion</a></li>
+    <li><a href="#references">References</a></li>
+    </ul>
+  </details>
+</nav>
+
+<!-- Single source of truth for hover definitions. data-match lists every spelling, separated by "|". -->
+<details class="fold" id="glossary">
+  <summary>Glossary</summary>
+  <dl>
+  <dt>ANNA</dt>
+  <dd><strong>Activation Nearest-Neighbour Alignment.</strong> A representation-geometry regularizer from the same family as DARE.</dd>
+  <dt>ARC</dt>
+  <dd><strong>AI2 Reasoning Challenge.</strong> Multiple-choice grade-school science questions; ARC-Easy is the easier subset.</dd>
+  <dt>AUROC</dt>
+  <dd><strong>Area Under the Receiver Operating Characteristic curve.</strong> How well a score separates two classes: 0.5 is chance, 1.0 is perfect.</dd>
+  <dt>BioS</dt>
+  <dd><strong>Synthetic biographies.</strong> Generated facts about fictional people, used for controlled editing tests.</dd>
+  <dt>CF</dt>
+  <dd><strong>CounterFact.</strong> Benchmark of counterfactual statements used to test knowledge editing.</dd>
+  <dt>CIFAR</dt>
+  <dd><strong>Canadian Institute For Advanced Research image dataset.</strong> CIFAR-10 holds small colour images in 10 classes.</dd>
+  <dt>CKA</dt>
+  <dd><strong>Centered Kernel Alignment.</strong> Similarity between two sets of representations, from 0 (unrelated) to 1 (equivalent up to rotation and scale). Low inter-slot CKA means slots carry different information.</dd>
+  <dt>CNN</dt>
+  <dd><strong>Convolutional Neural Network.</strong> Network built from local filters, mainly used for images.</dd>
+  <dt data-match="CR|Cov Refresh">CR</dt>
+  <dd><strong>Covariance Refresh.</strong> Recomputing the key covariance behind the null-space projection as edits accumulate.</dd>
+  <dt data-match="DARE|dare_ft|contrastive_dare_ft">DARE</dt>
+  <dd><strong>Decorrelated Associative Relational Energy.</strong> Our training-time method: decorrelated activation slots plus a pairwise familiarity energy. The _ft arms are DARE fine-tuning of a pretrained model.</dd>
+  <dt>E(Z)</dt>
+  <dd><strong>DARE relational energy.</strong> Learned score over slot combinations: low for familiar tuples, high for novel ones.</dd>
+  <dt>EBM</dt>
+  <dd><strong>Energy-Based Model.</strong> Model that assigns a scalar energy to inputs, lower meaning more plausible.</dd>
+  <dt>Eff</dt>
+  <dd><strong>Efficacy.</strong> Whether the edited prompt now yields the new answer.</dd>
+  <dt>EM</dt>
+  <dd><strong>Exact Match.</strong> Share of answers that match the target exactly.</dd>
+  <dt>EMNLP</dt>
+  <dd><strong>Empirical Methods in Natural Language Processing.</strong> Research conference.</dd>
+  <dt>ENCORE</dt>
+  <dd><strong>Early stopping and Norm-Constrained Robust knowledge Editing.</strong> Sequential editing method that stops each edit early and caps the update norm.</dd>
+  <dt>F1</dt>
+  <dd><strong>F1 score.</strong> Harmonic mean of precision and recall, here over generated tokens (ed: edit prompt, rep: rephrased prompt).</dd>
+  <dt>FER</dt>
+  <dd><strong>Fractured Entangled Representation.</strong> Hypothesis that gradient descent yields redundant, entangled features instead of modular ones.</dd>
+  <dt>FIFO</dt>
+  <dd><strong>First In, First Out.</strong> Queue that drops its oldest entries first; here it stores past keys to compare against.</dd>
+  <dt>FLOPs</dt>
+  <dd><strong>Floating-Point Operations.</strong> Measure of compute spent.</dd>
+  <dt data-match="FP16|FP8|FP">FP16</dt>
+  <dd><strong>Floating-point precision.</strong> Number formats: FP16 uses 16 bits, FP8 uses 8 bits.</dd>
+  <dt data-match="FT|vanilla_ft">FT</dt>
+  <dd><strong>Fine-Tuning.</strong> Further training of a pretrained model. vanilla_ft is the matched control without DARE.</dd>
+  <dt>g128</dt>
+  <dd><strong>Group size 128.</strong> Weights are quantized with a separate scale per group of 128 values.</dd>
+  <dt>GAP</dt>
+  <dd><strong>Global Average Pooling.</strong> Averaging each CNN feature map over all spatial positions.</dd>
+  <dt>GE</dt>
+  <dd><strong>Generation Entropy.</strong> Weighted bigram and trigram entropy of generated text; higher means less repetitive.</dd>
+  <dt>GEMM</dt>
+  <dd><strong>General Matrix Multiply.</strong> Dense matrix multiplication, highly optimized on GPUs.</dd>
+  <dt>Gen</dt>
+  <dd><strong>Generalization.</strong> Whether an edit also holds for unseen paraphrases of the prompt.</dd>
+  <dt>GPT</dt>
+  <dd><strong>Generative Pre-trained Transformer.</strong> Decoder-only Transformer language model.</dd>
+  <dt>GPU</dt>
+  <dd><strong>Graphics Processing Unit.</strong> Accelerator used for training and inference.</dd>
+  <dt>GSM8K</dt>
+  <dd><strong>Grade School Math 8K.</strong> Benchmark of grade-school math word problems.</dd>
+  <dt>ICLR</dt>
+  <dd><strong>International Conference on Learning Representations.</strong> Research conference.</dd>
+  <dt data-match="INT4|INT8">INT4</dt>
+  <dd><strong>Integer quantization.</strong> Storing values as 4-bit or 8-bit integers to save memory and compute.</dd>
+  <dt>KL</dt>
+  <dd><strong>Kullback-Leibler divergence.</strong> How far one probability distribution has moved from another; 0 means unchanged.</dd>
+  <dt>Kurt.</dt>
+  <dd><strong>Kurtosis.</strong> Heaviness of a distribution's tails. A Gaussian scores 3; higher means more outliers.</dd>
+  <dt>LLM</dt>
+  <dd><strong>Large Language Model.</strong> Large neural network trained to predict text.</dd>
+  <dt>LM</dt>
+  <dd><strong>Language Model.</strong> Model that predicts the next token of text.</dd>
+  <dt>LoRA</dt>
+  <dd><strong>Low-Rank Adaptation.</strong> Fine-tuning through small low-rank weight updates that can be merged back afterwards.</dd>
+  <dt>MEMIT</dt>
+  <dd><strong>Mass-Editing Memory in a Transformer.</strong> Method that writes many facts into several MLP layers at once.</dd>
+  <dt>MLP</dt>
+  <dd><strong>Multi-Layer Perceptron.</strong> The feed-forward block of a Transformer layer.</dd>
+  <dt>MMLU</dt>
+  <dd><strong>Massive Multitask Language Understanding.</strong> Multiple-choice benchmark across many academic subjects.</dd>
+  <dt>MPES</dt>
+  <dd><strong>Most-Probable Early Stopping.</strong> Stop editing a fact once the new answer is the model's top prediction.</dd>
+  <dt>MQuAKE</dt>
+  <dd><strong>Multi-hop Question Answering for Knowledge Editing.</strong> Tests whether edited facts carry through chains of reasoning.</dd>
+  <dt>n&gt;t</dt>
+  <dd><strong>New over true.</strong> The new (edited) answer is more probable than the original true answer.</dd>
+  <dt data-match="nb|Nb|nb_t1">nb</dt>
+  <dd><strong>Neighborhood.</strong> Related but unedited facts that should stay unchanged. nb_t1 is their preserved top-1 accuracy.</dd>
+  <dt>nbKL</dt>
+  <dd><strong>Neighborhood KL divergence.</strong> Shift of next-token probabilities on neighborhood prompts after editing; lower is better.</dd>
+  <dt>NeurIPS</dt>
+  <dd><strong>Neural Information Processing Systems.</strong> Research conference.</dd>
+  <dt data-match="NLL|token_nll">NLL</dt>
+  <dd><strong>Negative Log-Likelihood.</strong> How surprised the model is by the actual text; lower is better.</dd>
+  <dt>NS</dt>
+  <dd><strong>Null Space.</strong> Directions an update can use without changing outputs for protected keys.</dd>
+  <dt>Ovlp</dt>
+  <dd><strong>Overlap.</strong> Mean absolute cosine similarity between keys; lower means less interference.</dd>
+  <dt data-match="para|Para|para_t1">para</dt>
+  <dd><strong>Paraphrase.</strong> A reworded prompt asking for the same fact. para_t1 is its top-1 accuracy.</dd>
+  <dt>per-ch</dt>
+  <dd><strong>Per-channel.</strong> Weights are quantized with a separate scale for each channel.</dd>
+  <dt>PGD</dt>
+  <dd><strong>Projected Gradient Descent.</strong> Gradient-based adversarial attack; PGD-10 uses 10 steps.</dd>
+  <dt>PPL</dt>
+  <dd><strong>Perplexity.</strong> How uncertain a language model is on held-out text; lower is better. ΔPPL is the change after editing or quantization.</dd>
+  <dt>QA</dt>
+  <dd><strong>Question Answering.</strong> Task of answering natural-language questions.</dd>
+  <dt>QAT</dt>
+  <dd><strong>Quantization-Aware Training.</strong> Training that simulates quantization so the model tolerates it.</dd>
+  <dt>QK Norm</dt>
+  <dd><strong>Query-Key Normalization.</strong> Normalizing attention queries and keys to stabilize training.</dd>
+  <dt>ReLU</dt>
+  <dd><strong>Rectified Linear Unit.</strong> max(0, x). In the alignment losses it switches the penalty off once the margin is met.</dd>
+  <dt>RL</dt>
+  <dd><strong>Reinforcement Learning.</strong> Training from reward signals.</dd>
+  <dt>ROME</dt>
+  <dd><strong>Rank-One Model Editing.</strong> Edits one fact with a rank-one update to one MLP layer.</dd>
+  <dt>RTN</dt>
+  <dd><strong>Round-To-Nearest.</strong> Simplest quantization: round each value to the closest grid level.</dd>
+  <dt>SAE</dt>
+  <dd><strong>Sparse Autoencoder.</strong> Network that decomposes activations into sparse, more interpretable features.</dd>
+  <dt>SDR</dt>
+  <dd><strong>Sparse Distributed Representation.</strong> Encoding with few active units out of many, robust to noise and overlap.</dd>
+  <dt>SFT</dt>
+  <dd><strong>Supervised Fine-Tuning.</strong> Fine-tuning on example input-output pairs.</dd>
+  <dt>SGD</dt>
+  <dd><strong>Stochastic Gradient Descent.</strong> Standard optimizer that follows gradients of random mini-batches.</dd>
+  <dt>SHA-256</dt>
+  <dd><strong>Secure Hash Algorithm, 256-bit.</strong> Fingerprint used to check that two runs saw identical data.</dd>
+  <dt>SiLU</dt>
+  <dd><strong>Sigmoid Linear Unit.</strong> Smooth activation function, x · sigmoid(x).</dd>
+  <dt data-match="SIR|SIR_nb|SIR_sv">SIR</dt>
+  <dd><strong>Signal-to-Interference Ratio.</strong> Edit SIR: key similarity to paraphrases divided by key similarity to other facts. Higher means cleaner edits.</dd>
+  <dt>Spec</dt>
+  <dd><strong>Specificity.</strong> Whether neighboring facts keep their original answer after an edit.</dd>
+  <dt data-match="SV|sv">SV</dt>
+  <dd><strong>Same Value.</strong> Other facts that share the same answer, the hardest neighbors to leave untouched.</dd>
+  <dt>SwiGLU</dt>
+  <dd><strong>Swish-Gated Linear Unit.</strong> Gated MLP block of modern Transformers. Its gated activations act as lookup keys for stored facts.</dd>
+  <dt>t1</dt>
+  <dd><strong>Top-1.</strong> The expected token is the model's single most probable prediction.</dd>
+  <dt>t&gt;n</dt>
+  <dd><strong>True over new.</strong> The original true answer stays more probable than the injected new one.</dd>
+  <dt>tok</dt>
+  <dd><strong>Token accuracy.</strong> Share of target tokens predicted correctly.</dd>
+  <dt>UFO</dt>
+  <dd><strong>Unified Factored Organizers.</strong> A representation-geometry regularizer from the same family as DARE.</dd>
+  <dt>VRAM</dt>
+  <dd><strong>Video RAM.</strong> Memory on the GPU.</dd>
+  <dt data-match="W1|Wave-1">W1</dt>
+  <dd><strong>First edit wave.</strong> The earliest edits of a sequence, re-tested at the end to measure forgetting.</dd>
+  <dt data-match="W4A8|W4A16|W4">W4A8</dt>
+  <dd><strong>Weight and activation bit widths.</strong> W4A8: 4-bit weights with 8-bit activations. A16 keeps activations at 16 bits.</dd>
+  <dt>WT2</dt>
+  <dd><strong>WikiText-2.</strong> Small Wikipedia text corpus used to measure fluency.</dd>
+  <dt>ZsRE</dt>
+  <dd><strong>Zero-shot Relation Extraction.</strong> Question-answering benchmark used to test knowledge editing.</dd>
+  </dl>
+</details>
+
+<h2 id="sec-1">1. Introduction</h2>
 
 <p>
   Language models are pretrained at great cost and then frozen, because changing their weights in place breaks unrelated capabilities. We think the cause is parameter geometry: unconstrained gradient descent stores knowledge in dense, polysemantic superposition, where different entities, attributes and skills share directions. The resulting representations are <em>brittle</em> (sensitive to perturbations and distribution shift, prone to confident hallucination) and <em>entangled</em> (hard to update selectively or reuse in another model).
@@ -325,7 +563,7 @@
   <li><strong>Modular knowledge transfer.</strong> Isolating factual memories, and later multi-layer circuits, in well-conditioned, identifiable subspaces that can be aligned and moved between models without joint retraining.</li>
 </ul>
 
-<h3>1.1 From Sparse Distributed Representations to modular dense parameters</h3>
+<h3 id="sec-1-1">1.1 From Sparse Distributed Representations to modular dense parameters</h3>
 <p>
   To get modular representations in standard dense architectures without losing capacity or adding inference cost, DARE borrows from Sparse Distributed Representations (SDR), as used in models of biological and neuromorphic memory (<a href="https://arxiv.org/abs/1503.07469" target="_blank" rel="noopener">Ahmad &amp; Hawkins, 2015</a>; <a href="https://arxiv.org/abs/1601.00720" target="_blank" rel="noopener">Ahmad &amp; Hawkins, 2016</a>). SDRs are fault-tolerant and have little cross-talk because they combine independent co-active components with Hebbian associative binding (<em>"fire together, wire together"</em>; Hebb, 1949). DARE carries both principles over to dense networks:
 </p>
@@ -503,7 +741,7 @@
   </div>
 </div>
 
-<h3>1.2 Weight-space editing as a falsifiable test of modular knowledge</h3>
+<h3 id="sec-1-2">1.2 Weight-space editing as a falsifiable test of modular knowledge</h3>
 <p>
   Lower inter-slot CKA or readable Sparse Autoencoder (SAE) features are useful diagnostics, but they do not prove that knowledge is modular. <a href="https://arxiv.org/abs/2503.09532" target="_blank" rel="noopener">SAEBench</a> and work on <a href="https://arxiv.org/abs/2409.14507" target="_blank" rel="noopener">feature absorption</a> show that SAE features can split, absorb each other and have exceptions, unless they are compared at matched reconstruction fidelity and sparsity together with causal ablation or patching.
 </p>
@@ -511,7 +749,7 @@
   Continual weight-space editing gives a more direct test. We edit learned facts in the weights, starting with synthetic biographies (with attribute, same-value and unrelated controls) and moving to Wikipedia-based benchmarks, and measure four things at matched edit success and budget: (1) efficacy and paraphrase generalization, (2) locality on unrelated facts, same-entity attributes and shared-value neighbors, (3) persistence and portability over hundreds to thousands of sequential edits, and (4) edit cost (<code>||&Delta;W||<sub>F</sub></code>, compute and fluency drift <code>&Delta;PPL</code>).
 </p>
 
-<h3>1.3 The SwiGLU key bottleneck under AlphaEdit and ENCORE</h3>
+<h3 id="sec-1-3">1.3 The SwiGLU key bottleneck under AlphaEdit and ENCORE</h3>
 <p>
   Lifelong editing methods, from <a href="https://arxiv.org/abs/2202.05262" target="_blank" rel="noopener">ROME</a> and <a href="https://arxiv.org/abs/2210.07229" target="_blank" rel="noopener">MEMIT</a> to <a href="https://arxiv.org/abs/2410.02355" target="_blank" rel="noopener">AlphaEdit (ICLR 2025 Outstanding Paper)</a> and <a href="https://aclanthology.org/2025.findings-emnlp.1234.pdf" target="_blank" rel="noopener">ENCORE (EMNLP 2025)</a>, act only at edit time, on the frozen key space of the pretrained model. Their closed-form MLP update &Delta;<em>W</em><sub><em>l</em></sub> &isin; &Ropf;<sup><em>d</em><sub><em>h</em></sub>&times;<em>d</em><sub><em>k</em></sub></sup> has the form:
 </p>
@@ -529,7 +767,7 @@
   We find that untouched pretrained models have colliding keys at late readout layers (<code>Edit SIR &approx; 0.97&ndash;1.07</code>), that standard fine-tuning lowers key separation even at the early-middle subject layers of <code>Llama-3-8B</code> (<code>SIR_nb 8.43 &rarr; 8.08</code>), and that ENCORE's tight Frobenius-norm constraint on a frozen key space gives poor paraphrase transfer (<code>27.1%</code> top-1). Shaping the key geometry during training with <code>direct_key_dare</code> improved every downstream solver we tested, with no inference or edit-time overhead.
 </p>
 
-<h2>2. Method: <code>direct_key_dare</code>, <code>dare_scale</code> and the closed-form solver</h2>
+<h2 id="sec-2">2. Method: <code>direct_key_dare</code>, <code>dare_scale</code> and the closed-form solver</h2>
 <p>
   During pretraining or a short adaptation phase, our DARE variants attach training-only forward hooks to target key layers <em>L</em><sub><em>K</em></sub> and residual layers <em>L</em><sub><em>D</em></sub> &sube; <em>L</em><sub><em>K</em></sub>. All hooks are removed afterwards, leaving a standard checkpoint.
 </p>
@@ -541,16 +779,16 @@
   <li><strong>Woodbury closed-form solver.</strong> For AlphaEdit/ENCORE on <code>Llama-3-8B</code> (<code>d_k=14,336</code>) we use the push-through identity <code>R_l K_1^T P_l (K_all K_all^T P_l + &lambda;I)<sup>&minus;1</sup> = R_l E_1^T (&lambda;I_N + K_all^T P_l K_all)<sup>&minus;1</sup> K_all^T P_l</code>, unit-tested to <code>&lt;10<sup>&minus;4</sup></code> against explicit inversion and <code>&lt;10<sup>&minus;5</sup></code> null-space leakage. Each solve shrinks from <code>14336&times;14336</code> to <code>N&times;N</code> (<code>N &le; 2000</code>, <code>&lt;5 ms</code>).</li>
 </ul>
 
-<h2>3. Experimental protocol and controls</h2>
+<h2 id="sec-3">3. Experimental protocol and controls</h2>
 <ul>
   <li><strong>Leakage-free splits.</strong> Assertions check that <code>case_id</code>, normalized <code>subject</code> and normalized <code>prompt</code> do not overlap between the CounterFact adaptation pairs (<code>cf_train=8,000</code>) and any evaluation set (<code>cf_eval=2,000</code>, <code>zsre_eval=1,000</code>, <a href="https://arxiv.org/abs/2305.14795" target="_blank" rel="noopener">MQuAKE</a>). No ZsRE or MQuAKE data is used during adaptation.</li>
   <li><strong>Matched controls.</strong> On every seed, <code>vanilla_ft</code> and <code>contrastive_dare_ft</code> see the same LM batch sequence (checked by SHA-256; 50% WikiText-2 + 50% disjoint <code>cf_train</code>), the same schedule and the same adaptable layers (<code>layers[2..9]</code> via <code>LoRA r=64, &alpha;=128</code> on <code>Llama-3-8B</code>, merged after training so it adds no overhead; full-rank on <code>0.5B</code>/<code>1.24B</code>/<code>56M</code>/<code>12.8M</code>).</li>
   <li><strong>Main 8B benchmark.</strong> <code>Llama-3-8B</code> (<code>unsloth/llama-3-8b</code>, 32L, 4096D, 14336 inter, <code>prepend_bos=True</code>) over 3 seeds (<code>0, 1, 2</code>), with <code>20&times;100 = 2,000</code> sequential CounterFact edits and <code>10&times;100 = 1,000</code> sequential zero-shot multi-token ZsRE edits under both AlphaEdit (<code>nullspace_threshold=2e-2</code>, <code>102k</code> WT2 tokens, <code>&lambda;=10</code>, <code>v_steps=25</code>) and ENCORE (MPES + per-batch Frobenius cap <code>1.5</code>). This amounts to <code>54,000</code> edits on the 8B model in total.</li>
 </ul>
 
-<h2>4. Results</h2>
+<h2 id="sec-4">4. Results</h2>
 
-<h3>4.1 Main 3-seed results on <code>Llama-3-8B</code> (AlphaEdit and ENCORE)</h3>
+<h3 id="sec-4-1">4.1 Main 3-seed results on <code>Llama-3-8B</code> (AlphaEdit and ENCORE)</h3>
 
 <figure class="table-block">
 <figcaption>Table 1. Subject-position SwiGLU key geometry &amp; WikiText-2 fluency parity on <code>Llama-3-8B</code> (<code>layers[4..8]</code>, 3 seeds, mean &plusmn; std).</figcaption>
@@ -938,7 +1176,7 @@
 </div>
 </figure>
 
-<h3>4.2 Other model families and unlabeled DARE from scratch</h3>
+<h3 id="sec-4-2">4.2 Other model families and unlabeled DARE from scratch</h3>
 
 <figure class="table-block">
 <figcaption>Table 5. Replication across five LLM regimes (all checkpoints have the standard architecture at inference).</figcaption>
@@ -998,7 +1236,7 @@
   On closed-loop <code>160</code>-event streams (<code>64</code> known + <code>64</code> conflict + <code>32</code> novel) on <code>Qwen2.5-0.5B</code> and <code>Llama-3.2-1B</code>, gating writes on live <code>token_nll</code> (<code>AUROC = 0.993&ndash;0.997</code>) skipped <code>36.9&ndash;38.7%</code> of writes and still beat a static label oracle, because the live gate also rewrites known facts that earlier edits had disturbed, which a static oracle never does (<code>Llama-3.2-1B</code>: <code>93.1% vs 88.1%</code> stream accuracy, <code>+16.2 pts</code> <code>nb_t1</code>, <code>&Delta;PPL +0.182</code>). Without candidate answers, the unsupervised post-answer DARE energy <code>E(Z)</code> reached <code>0.726</code> AUROC on novel unknown facts. On multi-hop <a href="https://arxiv.org/abs/2305.14795" target="_blank" rel="noopener">MQuAKE</a> <code>@16</code> (<code>Qwen2.5-0.5B</code>), <code>dare_ft</code> kept <code>3.0&times;</code> higher EM on unedited bridge hops (<code>56.2% vs 18.8%</code>), but single-pass 2-hop propagation stayed low (<code>4.2&ndash;12.5%</code>).
 </p>
 
-<h2>5. Model quantization</h2>
+<h2 id="sec-5">5. Model quantization</h2>
 <p>
   Low-bit post-training quantization (<code>INT8</code>, <code>INT4</code>, <code>FP8</code>) is a major deployment bottleneck for modern LLMs because uniform symmetric quantizers must map an entire channel or token range <code>[&minus;absmax, +absmax]</code> onto a small fixed grid (only 15 discrete levels for symmetric <code>INT4</code>). Standard Transformers develop heavy-tailed activation and SwiGLU key outliers, reflected in high kurtosis <code>E[x<sup>4</sup>] / (E[x<sup>2</sup>])<sup>2</sup></code> and large dominant covariance eigenvalues, so a few extreme channels consume the dynamic range and crush the remaining channels into only a few rounding bins. Existing mitigations such as SmoothQuant and rotation-based methods (e.g., QuaRot) address this post-hoc by migrating or rotating outlier variance at quantization time.
 </p>
@@ -1081,14 +1319,14 @@
   All DARE arms beat <code>vanilla</code> on FP16 WikiText-103 PPL with zero quantization-aware training. Every DARE arm cuts Layer-5 SwiGLU key peak outliers roughly in half (<code>26.13 &rarr; 12.93&ndash;15.28</code>), lowers key kurtosis by 35&ndash;42%, and pulls deep residual kurtosis close to an exact Gaussian (<code>3.019&ndash;3.061</code> vs. <code>3.547</code>). At <code>neg_w = 0.50</code>, <code>dare_k32</code> reduces relative <code>W4A16</code>/<code>W4A8</code> PPL degradation by 20&ndash;25%, so quantized <code>W4A8</code> DARE (<code>124.91</code>) remains better than unquantized <code>FP16</code> vanilla (<code>125.45</code>). Scope caveat: baseline <code>INT4</code> degradation is mild at <code>56M</code> scale, and excessive repulsion (<code>neg_w = 1.0</code>) slightly increases weight-only <code>W4</code> error despite giving the lowest activation kurtosis. In a short 250-step (<code>512K</code>-token) unlabeled mid-training check on <code>Llama-3.2-1B</code>, <code>dare_scale</code> preserved general benchmarks (mean zero-shot <code>ARC-Easy</code>/<code>HellaSwag</code>/<code>MMLU</code> <code>50.1%</code> vs. <code>49.8%</code> <code>vanilla</code> and <code>49.4%</code> base) and lifted zero-shot <code>ZsRE@32</code> Edit EM by <code>+12.5 pts</code> (<code>75.0%</code> vs. <code>62.5%</code>), but produced only marginal <code>W4</code> quantization improvement (<code>+120.9%</code> vs. <code>+122.3%</code> per-channel drift) because 250 unlabeled steps cannot unwind outliers baked in over trillions of tokens, reinforcing the step-0 pretraining test in Section 9.
 </p>
 
-<h2>6. Mechanistic analysis</h2>
+<h2 id="sec-6">6. Mechanistic analysis</h2>
 <ul>
   <li><strong>The two components depend on each other.</strong> Removing orthogonal Direct DARE from <code>direct_key_dare</code> (keeping only SwiGLU key repulsion) lowered <code>@16</code> sequential neighborhood top-1 preservation by 16.0 pts (<code>56.1% &rarr; 40.1%</code>) on <code>Qwen2.5-0.5B</code> and collapsed plasticity on synthetic BioS. Residual slot factorization and MLP key decorrelation appear to reinforce each other.</li>
   <li><strong>Update norms stay flat.</strong> On <code>Llama-3-8B</code> under AlphaEdit, per-batch update norms grow over the sequence for <code>pretrained_base</code> and <code>vanilla_ft</code> (<code>4.46 &rarr; 5.41</code> and <code>4.47 &rarr; 5.11</code>) but stay flat for <code>contrastive_dare_ft</code> (<code>4.01 &rarr; 4.09</code>). The final cumulative <code>||&Delta;W||<sub>F</sub></code> is 23.1% lower than for base and 19.1% lower than for <code>vanilla_ft</code>.</li>
   <li><strong>SAE comparisons need matched fidelity.</strong> Following <a href="https://arxiv.org/abs/2503.09532" target="_blank" rel="noopener">SAEBench</a> and <a href="https://arxiv.org/abs/2409.14507" target="_blank" rel="noopener">Feature Absorption</a>, SAEs should be compared on the actual residual streams at matched reconstruction fidelity and sparsity, together with causal ablation or patching, rather than by counting feature labels or reporting CKA alone. In our early BioS top-32 SAE pilot the unexplained variance differed (<code>0.278 vs 0.132</code>), so we make no mechanistic SAE claims until matched-fidelity comparisons have been run at scale.</li>
 </ul>
 
-<h2>7. Limitations</h2>
+<h2 id="sec-7">7. Limitations</h2>
 <ol>
   <li><strong>Adaptation shifts the baseline.</strong> Adapting <code>Llama-3-8B</code> on 50/50 WT2 + disjoint <code>cf_train</code> lowers perplexity (<code>10.72 &rarr; 7.41</code>) and sharpens next-token logits. As a result, both <code>vanilla_ft</code> and <code>dare_ft</code> have higher raw CounterFact <code>nbKL</code>, slightly lower raw <code>Spec</code> (<code>45.6% / 58.4%</code> vs. <code>52.0% / 64.2%</code>) and lower greedy <code>GE</code> than the untouched base. Their 0-shot ZsRE greedy EM is also lower, because the prose-adapted models keep generating a full sentence after the answer entity; teacher-forced accuracy matches or beats base. The matched <code>vanilla_ft</code> control isolates this shift: DARE closes 59&ndash;63% of the pre-correct <code>Spec</code> gap and 24&ndash;54% of the <code>nbKL</code> gap that adaptation opens, while improving paraphrase top-1 by 36 pts (ENCORE) and lowering <code>&Delta;PPL</code> 2.16&times; (AlphaEdit) relative to base.</li>
   <li><strong>LoRA instead of full-rank training at 8B.</strong> The <code>22 GB</code> of VRAM on a single L4 GPU required merged <code>LoRA (r=64)</code> on <code>layers[2..9]</code>. Full-rank <code>BF16MasterAdamW</code> training is implemented and unit-tested in the repository for A100/H100 runs.</li>
@@ -1096,7 +1334,7 @@
   <li><strong>No multi-hop propagation.</strong> Localized MLP edits preserve unedited bridge hops (<code>3&times;</code> on MQuAKE) but do not make an edit propagate through multi-hop reasoning.</li>
 </ol>
 
-<h2>8. Future work</h2>
+<h2 id="sec-8">8. Future work</h2>
 
 <!-- FIGURE 3: FUTURE WORK CONCEPTUAL ROADMAP SVG -->
 <div class="figure">
@@ -1158,7 +1396,7 @@
   <li><strong>Larger runs and DARE during pretraining at <code>1B+</code>.</strong> Run full-rank <code>Llama-3-8B</code> / <code>Qwen2.5-7B</code> and <code>10,000</code>-edit ENCORE benchmarks with <code>MMLU</code>/<code>GSM8K</code>/<code>NaturalQuestions</code> retention, and pretrain a <code>1B+</code> model from scratch with unlabeled <code>direct_key_dare</code>, which removes the adaptation shift described in Section 7.</li>
 </ol>
 
-<h2>9. Next steps (big scale)</h2>
+<h2 id="sec-9">9. Next steps (big scale)</h2>
 <p>
   The central open test for DARE is a from scratch pretraining run at <code>1B</code> to <code>8B</code> parameters using 100% unlabeled <code>dare_scale</code>. Post hoc adaptation on pretrained checkpoints already shows strong editing gains, but it leaves a baseline shift against the untouched model and cannot fully unwind activation outliers baked in over trillions of tokens. Running unlabeled DARE from step zero removes both issues and tests whether DARE belongs in a standard LLM pretraining recipe.
 </p>
@@ -1183,7 +1421,7 @@
   Our <code>56M</code> tuning sweep shows zero perplexity penalty across <code>K &isin; {8, 16, 32}</code> alongside strong locality and kurtosis gains. The natural bridge to cluster scale is a multi seed <code>150M</code> to <code>350M</code> run on FineWeb Edu, followed by a full <code>1B</code> to <code>8B</code> pretraining run evaluated jointly on general benchmarks, low bit quantization and continual editing.
 </p>
 
-<h2>10. Conclusion</h2>
+<h2 id="sec-10">10. Conclusion</h2>
 <p>
   We argue that continual learning in neural networks is largely a problem of parameter geometry, not only of edit-time optimization. As long as training stores facts and skills in superposed weight subspaces, editing knowledge in place or moving it between models runs into colliding keys, growing update norms and catastrophic forgetting.
 </p>
@@ -1197,7 +1435,7 @@
   Two next steps follow: (1) turning DARE into an unlabeled pretraining objective that yields easy-to-edit <code>1B+</code> models from scratch without a performance cost, and (2) using DARE's low-interference representations for knowledge transfer between LLMs, starting with single facts and moving towards multi-layer circuits.
 </p>
 
-<h2>References</h2>
+<h2 id="references">References</h2>
 <ol class="refs">
   <li>Ahmad, S., &amp; Hawkins, J. (2015). <a href="https://arxiv.org/abs/1503.07469" target="_blank" rel="noopener"><em>Properties of Sparse Distributed Representations and their Application to Hierarchical Temporal Memory</em></a>. arXiv:1503.07469.</li>
   <li>Ahmad, S., &amp; Hawkins, J. (2016). <a href="https://arxiv.org/abs/1601.00720" target="_blank" rel="noopener"><em>How do neurons operate on sparse distributed representations? A mathematical theory of sparsity, neurons and active dendrites</em></a>. arXiv:1601.00720.</li>
@@ -1218,5 +1456,91 @@
 </ol>
 
 </article>
+<div id="tooltip" role="tooltip" hidden></div>
+<script>
+// Marks every glossary shorthand in the paper and shows its definition on hover, focus or tap.
+(() => {
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const GAP_PX = 8;
+  const paper = document.querySelector(".paper");
+  const tooltip = document.getElementById("tooltip");
+
+  const definitions = new Map();
+  for (const dt of document.querySelectorAll("#glossary dt")) {
+    const dd = dt.nextElementSibling;
+    dd.id = `def-${definitions.size}`;
+    for (const match of (dt.dataset.match ?? dt.textContent).split("|")) definitions.set(match, dd);
+  }
+
+  const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const alternatives = [...definitions.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp);
+  // whole words only, allowing a plural "s"
+  const shorthand = new RegExp(`(?<!\\w)(${alternatives.join("|")})(?=s?(?!\\w))`, "g");
+
+  const walker = document.createTreeWalker(paper, NodeFilter.SHOW_TEXT);
+  const textNodes = [];
+  while (walker.nextNode()) {
+    if (!walker.currentNode.parentElement.closest("#toc, #glossary, style, script")) textNodes.push(walker.currentNode);
+  }
+
+  const alreadyFocusable = new Set();
+  const createTerm = (text, parent) => {
+    const definition = definitions.get(text);
+    const isSvg = parent.namespaceURI === SVG_NS;
+    const term = isSvg ? document.createElementNS(SVG_NS, "tspan") : document.createElement("span");
+    term.classList.add("term");
+    term.textContent = text;
+    term.dataset.def = definition.id;
+    // only the first occurrence joins the tab order, to keep keyboard navigation usable
+    if (!alreadyFocusable.has(definition) && !parent.closest("a, summary, svg")) {
+      alreadyFocusable.add(definition);
+      term.tabIndex = 0;
+      term.setAttribute("aria-describedby", definition.id);
+    }
+    return term;
+  };
+
+  for (const node of textNodes) {
+    const parts = node.data.split(shorthand);
+    if (parts.length === 1) continue;
+    // split() with one capture group puts the matches at odd indices
+    node.replaceWith(...parts.map((part, i) => (i % 2 ? createTerm(part, node.parentElement) : part)));
+  }
+
+  let activeTerm = null;
+  const hide = () => {
+    activeTerm = null;
+    tooltip.hidden = true;
+  };
+  const place = () => {
+    if (!activeTerm) return;
+    tooltip.style.left = tooltip.style.top = "0";
+    const anchor = activeTerm.getBoundingClientRect();
+    const { offsetWidth: width, offsetHeight: height } = tooltip;
+    const centered = anchor.left + (anchor.width - width) / 2;
+    const above = anchor.top - height - GAP_PX;
+    tooltip.style.left = `${Math.max(GAP_PX, Math.min(centered, document.documentElement.clientWidth - width - GAP_PX))}px`;
+    tooltip.style.top = `${above >= GAP_PX ? above : anchor.bottom + GAP_PX}px`;
+  };
+  const show = (term) => {
+    activeTerm = term;
+    tooltip.innerHTML = document.getElementById(term.dataset.def).innerHTML;
+    tooltip.hidden = false;
+    place();
+  };
+  const showOrHide = (event) => {
+    const term = event.target.closest(".term");
+    if (term) show(term);
+    else hide();
+  };
+
+  document.addEventListener("pointerover", showOrHide);
+  document.addEventListener("focusin", showOrHide);
+  document.addEventListener("click", showOrHide);
+  document.addEventListener("focusout", hide);
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") hide(); });
+  document.addEventListener("scroll", place, { capture: true, passive: true });
+})();
+</script>
 </body>
 </html>
