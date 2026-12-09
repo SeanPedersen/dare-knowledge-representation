@@ -1,0 +1,29 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Generating test split:   0%|          | 0/4358 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 4358/4358 [00:00<00:00, 126535.26 examples/s]
+Generating train split:   0%|          | 0/36718 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 36718/36718 [00:00<00:00, 763693.61 examples/s]
+Generating validation split:   0%|          | 0/3760 [00:00<?, ? examples/s]Generating validation split: 100%|██████████| 3760/3760 [00:00<00:00, 627385.25 examples/s]
+Generating train split:   0%|          | 0/19728 [00:00<?, ? examples/s]Generating train split:  71%|███████   | 14000/19728 [00:00<00:00, 135415.58 examples/s]Generating train split: 100%|██████████| 19728/19728 [00:00<00:00, 159993.10 examples/s]
+Generating test split:   0%|          | 0/2191 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 2191/2191 [00:00<00:00, 156620.71 examples/s]
+Loaded WT2 train=2500 val=128 | CF disjoint train_pairs=5000 test_candidates=2129
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:00<02:26,  1.97it/s]Loading weights:  47%|████▋     | 135/290 [00:00<00:00, 287.57it/s]Loading weights:  71%|███████   | 205/290 [00:00<00:00, 310.36it/s]Loading weights:  89%|████████▉ | 259/290 [00:01<00:00, 292.29it/s]Loading weights: 100%|██████████| 290/290 [00:01<00:00, 261.69it/s]
+ARM_ADAPTED pretrained_base ppl=18.999 known=235/2129 time=0.0s
+QWEN_CTR vanilla_ft 100 wt_ce 3.061 cf_ce 3.235 aux 0.0 pos 0.0 neg 0.0
+QWEN_CTR vanilla_ft 200 wt_ce 2.623 cf_ce 3.851 aux 0.0 pos 0.0 neg 0.0
+QWEN_CTR vanilla_ft 300 wt_ce 2.765 cf_ce 3.159 aux 0.0 pos 0.0 neg 0.0
+QWEN_CTR vanilla_ft 350 wt_ce 2.703 cf_ce 2.706 aux 0.0 pos 0.0 neg 0.0
+ARM_ADAPTED vanilla_ft ppl=15.314 known=1045/2129 time=140.2s
+QWEN_CTR contrastive_key_only_ft 100 wt_ce 3.075 cf_ce 3.29 aux 0.2802 pos 0.1414 neg 0.2036
+QWEN_CTR contrastive_key_only_ft 200 wt_ce 2.64 cf_ce 3.896 aux 0.2721 pos 0.3291 neg 0.1036
+QWEN_CTR contrastive_key_only_ft 300 wt_ce 2.793 cf_ce 3.185 aux 0.2487 pos 0.1849 neg 0.1518
+QWEN_CTR contrastive_key_only_ft 350 wt_ce 2.76 cf_ce 2.729 aux 0.2349 pos 0.2057 neg 0.1276
+ARM_ADAPTED contrastive_key_only_ft ppl=15.359 known=1003/2129 time=146.1s
+QWEN_CTR contrastive_dare_ft 100 wt_ce 3.077 cf_ce 3.281 aux 0.3424 pos 0.1483 neg 0.2126
+QWEN_CTR contrastive_dare_ft 200 wt_ce 2.647 cf_ce 3.915 aux 0.3117 pos 0.3247 neg 0.1018
+QWEN_CTR contrastive_dare_ft 300 wt_ce 2.798 cf_ce 3.168 aux 0.2791 pos 0.1833 neg 0.1385
+QWEN_CTR contrastive_dare_ft 350 wt_ce 2.763 cf_ce 2.755 aux 0.283 pos 0.2174 neg 0.1282
+ARM_ADAPTED contrastive_dare_ft ppl=15.420 known=995/2129 time=183.0s
+QWEN_CTR_DONE pretrained_base paraCos= 0.525 nbOvlp= 0.615 SIR_nb= 0.854
+QWEN_CTR_DONE vanilla_ft paraCos= 0.676 nbOvlp= 0.695 SIR_nb= 0.972
+QWEN_CTR_DONE contrastive_key_only_ft paraCos= 0.779 nbOvlp= 0.306 SIR_nb= 2.547
+QWEN_CTR_DONE contrastive_dare_ft paraCos= 0.778 nbOvlp= 0.29 SIR_nb= 2.684
+QWEN_CONTRASTIVE_COMPLETE

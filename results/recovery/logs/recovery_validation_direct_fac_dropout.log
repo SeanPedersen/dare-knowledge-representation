@@ -1,0 +1,1 @@
+direct_fac_dropout {'recorded_full_val_ce': 5.2431836244691725, 'no_audited_overlap_val_ce': 5.2478551130393205, 'excluded_blocks_val_ce': 3.064779363893995, 'clean_minus_full_ce': 0.004671488570147986}

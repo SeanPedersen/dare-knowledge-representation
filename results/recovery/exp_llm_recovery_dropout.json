@@ -1,0 +1,98 @@
+{
+  "config": {
+    "methods": "dropout",
+    "steps": 1200,
+    "batch_size": 64,
+    "seq_len": 256,
+    "eval_every": 150,
+    "eval_batch_size": 16,
+    "train_tokens": 2000000,
+    "expect_train_sha256": "a37df93d6b7db9ed5c32f08b6a2ead03b22c8673bb94f6d83c015c74d69f284d",
+    "expect_val_sha256": "6097d65f47791232176594651ecfefbd955e1874bf021483b954b9f2e4e9aaf0",
+    "exclude_audited_overlap": null,
+    "seed": 0,
+    "dim": 768,
+    "layers": 6,
+    "heads": 12,
+    "hidden": 2048,
+    "cache_dir": "/content/data/wt103",
+    "output": "/content/results/exp_llm_recovery_dropout.json",
+    "checkpoint_dir": "/content/checkpoints/recovery",
+    "save_checkpoints": true
+  },
+  "device": "cuda",
+  "train_sha256": "a37df93d6b7db9ed5c32f08b6a2ead03b22c8673bb94f6d83c015c74d69f284d",
+  "val_sha256": "6097d65f47791232176594651ecfefbd955e1874bf021483b954b9f2e4e9aaf0",
+  "val_tokens": 239572,
+  "runs": {
+    "dropout": {
+      "spec": {
+        "name": "dropout",
+        "dare_layers": [],
+        "num_slots": 8,
+        "slot_dim": 64,
+        "use_ebm": false,
+        "lambda_fac": 0.03,
+        "lambda_ortho": 0.02,
+        "lambda_div": 0.15,
+        "lambda_rel": 0.05,
+        "warmup_steps": 200,
+        "dropout": 0.1
+      },
+      "curve": [
+        {
+          "step": 150,
+          "tokens": 2457600,
+          "effective_epochs": 1.2288,
+          "train_seconds": 73.61088255100105,
+          "evaluation_seconds": 3.1444492749999426,
+          "tokens_per_second": 33386.3678145315,
+          "peak_gpu_bytes": 15567669760,
+          "val_ce": 6.025481619285415,
+          "val_ppl": 413.84090779634556,
+          "probe_ce": 5.74577724980373,
+          "probe_ppl": 312.8667089385612,
+          "generalization_gap": 0.279704369481685,
+          "lm_loss": 5.703665733337402,
+          "aux_weighted": 0.0,
+          "losses": {
+            "fac": 0.0,
+            "ortho": 0.0,
+            "div": 0.0,
+            "rel": 0.0
+          }
+        },
+        {
+          "step": 300,
+          "tokens": 4915200,
+          "effective_epochs": 2.4576,
+          "train_seconds": 146.82585687700055,
+          "evaluation_seconds": 6.3094361070000105,
+          "tokens_per_second": 33476.39240489894,
+          "peak_gpu_bytes": 15567669760,
+          "val_ce": 5.52364001716997,
+          "val_ppl": 250.54536881753143,
+          "probe_ce": 4.903803956274893,
+          "probe_ppl": 134.80158496031112,
+          "generalization_gap": 0.6198360608950768,
+          "lm_loss": 4.949410438537598,
+          "aux_weighted": 0.0,
+          "losses": {
+            "fac": 0.0,
+            "ortho": 0.0,
+            "div": 0.0,
+            "rel": 0.0
+          }
+        }
+      ],
+      "params": 81074688
+    }
+  },
+  "revision": "fatal: not a git repository (or any of the parent directories): .git",
+  "source_sha256": {
+    "experiments/exp_llm_datalim.py": "8e319a830a4464aff13adcabbe3be9487ab3c54cfa0aa3fa4225fbef4206650f",
+    "src/kr/llm.py": "28d61e253b6889915812a7506211a7cbdcf12ef042fb3f4a54c51c85f4429a2f",
+    "src/kr/direct.py": "0d5f0981c32e9efb9b7e23b86073273d6072fac3ad1f2f09d482ea024bcb93d7",
+    "src/kr/losses.py": "b3895c7c95fe50dc0ae2241a15a709b225e5d9377cd59df9704a310417673bb5"
+  }
+}

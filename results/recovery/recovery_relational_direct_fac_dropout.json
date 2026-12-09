@@ -1,0 +1,344 @@
+{
+  "test_definition": "train-subset literal facts with same-relation value swaps absent from training stream; small and automatically extracted",
+  "classifier": "binary unigram logistic regression, pair-disjoint deterministic fit/test split",
+  "classifier_fit_pairs": [
+    {
+      "relation": "birthplace",
+      "positive": "Gertrude Mabel Barrows was born in Minneapolis",
+      "negative": "Gertrude Mabel Barrows was born in Adams",
+      "prefix": "Gertrude Mabel Barrows was born in ",
+      "true_value": "Minneapolis",
+      "wrong_value": "Adams"
+    },
+    {
+      "relation": "birthplace",
+      "positive": "George Nixon Briggs was born in Adams",
+      "negative": "George Nixon Briggs was born in Stratford",
+      "prefix": "George Nixon Briggs was born in ",
+      "true_value": "Adams",
+      "wrong_value": "Stratford"
+    },
+    {
+      "relation": "birthdate",
+      "positive": "Del Toso was born on 12 August 1980",
+      "negative": "Del Toso was born on 15 January 1965",
+      "prefix": "Del Toso was born on ",
+      "true_value": "12 August 1980",
+      "wrong_value": "15 January 1965"
+    },
+    {
+      "relation": "birthplace",
+      "positive": "Devin Townsend was born in New Westminster",
+      "negative": "Devin Townsend was born in Galveston",
+      "prefix": "Devin Townsend was born in ",
+      "true_value": "New Westminster",
+      "wrong_value": "Galveston"
+    },
+    {
+      "relation": "birthdate",
+      "positive": "Charles Eaton was born on 21 December 1895",
+      "negative": "Charles Eaton was born on 10 September 1890",
+      "prefix": "Charles Eaton was born on ",
+      "true_value": "21 December 1895",
+      "wrong_value": "10 September 1890"
+    },
+    {
+      "relation": "birthplace",
+      "positive": "Marshall Herff Applewhite was born in Spur",
+      "negative": "Marshall Herff Applewhite was born in New Westminster",
+      "prefix": "Marshall Herff Applewhite was born in ",
+      "true_value": "Spur",
+      "wrong_value": "New Westminster"
+    }
+  ],
+  "example_count": 12,
+  "pairs": [
+    {
+      "relation": "birthplace",
+      "positive": "Frederick Reines was born in Paterson",
+      "negative": "Frederick Reines was born in Kent",
+      "prefix": "Frederick Reines was born in ",
+      "true_value": "Paterson",
+      "wrong_value": "Kent"
+    },
+    {
+      "relation": "birthplace",
+      "positive": "Thomas Quiney was born in Stratford",
+      "negative": "Thomas Quiney was born in Spur",
+      "prefix": "Thomas Quiney was born in ",
+      "true_value": "Stratford",
+      "wrong_value": "Spur"
+    },
+    {
+      "relation": "birthdate",
+      "positive": "Philip Sidney was born on 30 November 1554",
+      "negative": "Philip Sidney was born on 6 October 1919",
+      "prefix": "Philip Sidney was born on ",
+      "true_value": "30 November 1554",
+      "wrong_value": "6 October 1919"
+    },
+    {
+      "relation": "birthplace",
+      "positive": "Esther Phillips was born in Galveston",
+      "negative": "Esther Phillips was born in Sarnia",
+      "prefix": "Esther Phillips was born in ",
+      "true_value": "Galveston",
+      "wrong_value": "Sarnia"
+    },
+    {
+      "relation": "birthplace",
+      "positive": "Jane Guildford was born in Kent",
+      "negative": "Jane Guildford was born in Minneapolis",
+      "prefix": "Jane Guildford was born in ",
+      "true_value": "Kent",
+      "wrong_value": "Minneapolis"
+    },
+    {
+      "relation": "birthplace",
+      "positive": "Raymond Murray Schafer was born in Sarnia",
+      "negative": "Raymond Murray Schafer was born in Paterson",
+      "prefix": "Raymond Murray Schafer was born in ",
+      "true_value": "Sarnia",
+      "wrong_value": "Paterson"
+    },
+    {
+      "relation": "birthdate",
+      "positive": "Thomas Lawton was born on 6 October 1919",
+      "negative": "Thomas Lawton was born on 7 May 1922",
+      "prefix": "Thomas Lawton was born on ",
+      "true_value": "6 October 1919",
+      "wrong_value": "7 May 1922"
+    },
+    {
+      "relation": "birthdate",
+      "positive": "Isabella Mayson was born on 14 March 1836",
+      "negative": "Isabella Mayson was born on 21 December 1895",
+      "prefix": "Isabella Mayson was born on ",
+      "true_value": "14 March 1836",
+      "wrong_value": "21 December 1895"
+    },
+    {
+      "relation": "birthdate",
+      "positive": "Leslie Andrew was born on 23 March 1897",
+      "negative": "Leslie Andrew was born on 30 November 1554",
+      "prefix": "Leslie Andrew was born on ",
+      "true_value": "23 March 1897",
+      "wrong_value": "30 November 1554"
+    },
+    {
+      "relation": "birthdate",
+      "positive": "James Nesbitt was born on 15 January 1965",
+      "negative": "James Nesbitt was born on 23 March 1897",
+      "prefix": "James Nesbitt was born on ",
+      "true_value": "15 January 1965",
+      "wrong_value": "23 March 1897"
+    },
+    {
+      "relation": "birthdate",
+      "positive": "Mortimer Wheeler was born on 10 September 1890",
+      "negative": "Mortimer Wheeler was born on 12 August 1980",
+      "prefix": "Mortimer Wheeler was born on ",
+      "true_value": "10 September 1890",
+      "wrong_value": "12 August 1980"
+    },
+    {
+      "relation": "birthdate",
+      "positive": "Eva Duarte was born on 7 May 1922",
+      "negative": "Eva Duarte was born on 14 March 1836",
+      "prefix": "Eva Duarte was born on ",
+      "true_value": "7 May 1922",
+      "wrong_value": "14 March 1836"
+    }
+  ],
+  "nonrel_classifier": {
+    "n": 12,
+    "auroc": 0.2222222222222222,
+    "auprc": 0.4039243365330322,
+    "paired_accuracy": 0.25,
+    "positive_scores": [
+      0.49792819930543575,
+      0.6031402619354239,
+      0.49888672991906235,
+      0.6020487799409937,
+      0.49792819930543575,
+      0.49792819930543575,
+      0.49888672991906235,
+      0.49888672991906235,
+      0.49888672991906235,
+      0.7060626331283423,
+      0.7060626331283423,
+      0.49888672991906235
+    ],
+    "negative_scores": [
+      0.49792819930543575,
+      0.3932034310366662,
+      0.49888672991906235,
+      0.49792819930543575,
+      0.39325486641925117,
+      0.49792819930543575,
+      0.49888672991906235,
+      0.29248733970771845,
+      0.49888672991906235,
+      0.49888672991906235,
+      0.2924873397077184,
+      0.49888672991906235
+    ]
+  },
+  "methods": {
+    "direct_fac_dropout": {
+      "nll": {
+        "n": 12,
+        "auroc": 0.5902777777777778,
+        "auprc": 0.6431314013357357,
+        "paired_accuracy": 0.9166666666666666,
+        "positive_scores": [
+          3.155477285385132,
+          1.8799664974212646,
+          4.630809307098389,
+          4.535869598388672,
+          3.25748610496521,
+          5.327452182769775,
+          2.886000156402588,
+          3.0687506198883057,
+          3.8203744888305664,
+          2.260430335998535,
+          5.468912601470947,
+          2.6632580757141113
+        ],
+        "negative_scores": [
+          3.4318947792053223,
+          2.941166400909424,
+          4.724421501159668,
+          5.034320831298828,
+          3.5022778511047363,
+          6.1220550537109375,
+          2.6915063858032227,
+          3.5930159091949463,
+          4.1653242111206055,
+          2.603402853012085,
+          5.776869297027588,
+          2.77275013923645
+        ],
+        "paired_accuracy_on_lm_preferred_subset": 1.0
+      },
+      "object_nll": {
+        "n": 12,
+        "auroc": 0.7777777777777778,
+        "auprc": 0.8135179434092477,
+        "paired_accuracy": 0.9166666666666666,
+        "positive_scores": [
+          3.8163814544677734,
+          2.6389646530151367,
+          3.957056999206543,
+          0.6906482577323914,
+          6.1271467208862305,
+          2.1118311882019043,
+          3.8707873821258545,
+          2.4531521797180176,
+          3.628805160522461,
+          2.8838400840759277,
+          3.533886671066284,
+          2.5559206008911133
+        ],
+        "negative_scores": [
+          6.412205696105957,
+          10.826361656188965,
+          3.982104778289795,
+          2.0198516845703125,
+          7.5958967208862305,
+          4.079734802246094,
+          3.352137327194214,
+          3.8207480907440186,
+          4.452834129333496,
+          4.0270819664001465,
+          4.457756042480469,
+          2.8291120529174805
+        ],
+        "paired_accuracy_on_lm_preferred_subset": 1.0
+      },
+      "negative_segment_cosine": {
+        "n": 12,
+        "auroc": 0.5138888888888888,
+        "auprc": 0.5679794377162799,
+        "paired_accuracy": 0.5833333333333334,
+        "positive_scores": [
+          -0.3822419047355652,
+          -0.4591132700443268,
+          -0.2617323100566864,
+          -0.347229540348053,
+          -0.4618121385574341,
+          -0.3836311101913452,
+          -0.3802478313446045,
+          -0.2126362919807434,
+          -0.20432066917419434,
+          -0.3137907087802887,
+          -0.2944141924381256,
+          -0.3582574427127838
+        ],
+        "negative_scores": [
+          -0.35771799087524414,
+          -0.41541120409965515,
+          -0.1356220841407776,
+          -0.258088618516922,
+          -0.4130607843399048,
+          -0.45372146368026733,
+          -0.3707285225391388,
+          -0.22479650378227234,
+          -0.30918288230895996,
+          -0.2976683974266052,
+          -0.3163607716560364,
+          -0.4043349027633667
+        ],
+        "paired_accuracy_on_lm_preferred_subset": 0.5454545454545454
+      },
+      "negative_msp": {
+        "n": 12,
+        "auroc": 0.5243055555555556,
+        "auprc": 0.5191313072269459,
+        "paired_accuracy": 0.625,
+        "positive_scores": [
+          -0.3543020486831665,
+          -0.5952703952789307,
+          -0.19663353264331818,
+          -0.4935420751571655,
+          -0.3975333869457245,
+          -0.3498149812221527,
+          -0.2878851294517517,
+          -0.25118330121040344,
+          -0.1792699098587036,
+          -0.4124073088169098,
+          -0.2064804583787918,
+          -0.30968424677848816
+        ],
+        "negative_scores": [
+          -0.28294506669044495,
+          -0.537787139415741,
+          -0.1961415410041809,
+          -0.4435681104660034,
+          -0.3975333869457245,
+          -0.3051535189151764,
+          -0.2899840474128723,
+          -0.2555006444454193,
+          -0.2516883611679077,
+          -0.3974339962005615,
+          -0.21386326849460602,
+          -0.30302906036376953
+        ],
+        "paired_accuracy_on_lm_preferred_subset": 0.6363636363636364
+      },
+      "lm_preferred_positive_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    }
+  }
+}

@@ -1,0 +1,201 @@
+{
+  "thresholds_ce": [
+    5.5,
+    5.0,
+    4.75,
+    4.5
+  ],
+  "threshold_definition": "first observed checkpoint at or below target; interval censored",
+  "common_training_seconds": 298.35300364999694,
+  "methods": {
+    "vanilla": {
+      "complete": true,
+      "final_step": 1200,
+      "final_val_ce": 5.978418634332075,
+      "best_val_ce": 5.353403041280015,
+      "best_step": 450,
+      "final_gap": 4.158159828066038,
+      "training_seconds": 566.3185142140014,
+      "eval_seconds": 25.308677357000192,
+      "tokens_per_second": 34716.85898753884,
+      "peak_gpu_bytes": 15402125824,
+      "val_ce_at_common_seconds": 5.410441128772242,
+      "best_observed_val_ce_by_common_seconds": 5.353403041280015,
+      "mean_val_ce_over_observed_tokens": 5.601749051099383,
+      "auc_start_tokens": 2457600,
+      "auc_end_tokens": 19660800,
+      "thresholds": {
+        "5.5": {
+          "step": 300,
+          "tokens": 4915200,
+          "seconds": 141.0035266580002
+        },
+        "5.0": null,
+        "4.75": null,
+        "4.5": null
+      }
+    },
+    "dropout": {
+      "complete": true,
+      "final_step": 1200,
+      "final_val_ce": 5.243487351073451,
+      "best_val_ce": 5.2160370587907625,
+      "best_step": 750,
+      "final_gap": 2.3332356139650337,
+      "training_seconds": 573.5999071869968,
+      "eval_seconds": 25.263364698999794,
+      "tokens_per_second": 34276.15617376742,
+      "peak_gpu_bytes": 15572906496,
+      "val_ce_at_common_seconds": 5.237124616007979,
+      "best_observed_val_ce_by_common_seconds": 5.241238212029464,
+      "mean_val_ce_over_observed_tokens": 5.339087586446677,
+      "auc_start_tokens": 2457600,
+      "auc_end_tokens": 19660800,
+      "thresholds": {
+        "5.5": {
+          "step": 450,
+          "tokens": 7372800,
+          "seconds": 214.97209077599848
+        },
+        "5.0": null,
+        "4.75": null,
+        "4.5": null
+      }
+    },
+    "full": {
+      "complete": true,
+      "final_step": 1200,
+      "final_val_ce": 5.9662326170441435,
+      "best_val_ce": 5.350983783553528,
+      "best_step": 450,
+      "final_gap": 4.126513611384629,
+      "training_seconds": 722.0262519689991,
+      "eval_seconds": 26.320033312000305,
+      "tokens_per_second": 27230.03484483298,
+      "peak_gpu_bytes": 18570836992,
+      "val_ce_at_common_seconds": 5.359030550560319,
+      "best_observed_val_ce_by_common_seconds": 5.350983783553528,
+      "mean_val_ce_over_observed_tokens": 5.597023683721483,
+      "auc_start_tokens": 2457600,
+      "auc_end_tokens": 19660800,
+      "thresholds": {
+        "5.5": {
+          "step": 300,
+          "tokens": 4915200,
+          "seconds": 181.84720949500047
+        },
+        "5.0": null,
+        "4.75": null,
+        "4.5": null
+      }
+    },
+    "factorization": {
+      "complete": true,
+      "final_step": 1200,
+      "final_val_ce": 5.973424425920101,
+      "best_val_ce": 5.358864602993604,
+      "best_step": 450,
+      "final_gap": 4.142247335256565,
+      "training_seconds": 666.7839848900044,
+      "eval_seconds": 26.334081580999737,
+      "tokens_per_second": 29486.011130341307,
+      "peak_gpu_bytes": 18222052352,
+      "val_ce_at_common_seconds": 5.376678434318259,
+      "best_observed_val_ce_by_common_seconds": 5.358864602993604,
+      "mean_val_ce_over_observed_tokens": 5.604503004744679,
+      "auc_start_tokens": 2457600,
+      "auc_end_tokens": 19660800,
+      "thresholds": {
+        "5.5": {
+          "step": 300,
+          "tokens": 4915200,
+          "seconds": 166.69169055400198
+        },
+        "5.0": null,
+        "4.75": null,
+        "4.5": null
+      }
+    },
+    "direct_fac": {
+      "complete": true,
+      "final_step": 1200,
+      "final_val_ce": 6.0097278936641505,
+      "best_val_ce": 5.351547238715005,
+      "best_step": 450,
+      "final_gap": 4.249372796959331,
+      "training_seconds": 589.7312283290053,
+      "eval_seconds": 25.3139340190005,
+      "tokens_per_second": 33338.57705943195,
+      "peak_gpu_bytes": 17417129472,
+      "val_ce_at_common_seconds": 5.401130434867755,
+      "best_observed_val_ce_by_common_seconds": 5.351547238715005,
+      "mean_val_ce_over_observed_tokens": 5.611397116751112,
+      "auc_start_tokens": 2457600,
+      "auc_end_tokens": 19660800,
+      "thresholds": {
+        "5.5": {
+          "step": 300,
+          "tokens": 4915200,
+          "seconds": 147.84813963500437
+        },
+        "5.0": null,
+        "4.75": null,
+        "4.5": null
+      }
+    },
+    "direct_full_dropout": {
+      "complete": true,
+      "final_step": 1200,
+      "final_val_ce": 5.243514203726277,
+      "best_val_ce": 5.210972978596518,
+      "best_step": 750,
+      "final_gap": 2.3953306802863836,
+      "training_seconds": 785.7838522359948,
+      "eval_seconds": 25.27070532300013,
+      "tokens_per_second": 25020.621057628025,
+      "peak_gpu_bytes": 17886909952,
+      "val_ce_at_common_seconds": 5.2966378705534725,
+      "best_observed_val_ce_by_common_seconds": 5.297925255747352,
+      "mean_val_ce_over_observed_tokens": 5.330076458265458,
+      "auc_start_tokens": 2457600,
+      "auc_end_tokens": 19660800,
+      "thresholds": {
+        "5.5": {
+          "step": 450,
+          "tokens": 7372800,
+          "seconds": 296.3969056689907
+        },
+        "5.0": null,
+        "4.75": null,
+        "4.5": null
+      }
+    },
+    "direct_fac_dropout": {
+      "complete": false,
+      "final_step": 600,
+      "final_val_ce": 5.239584148415382,
+      "best_val_ce": 5.239584148415382,
+      "best_step": 600,
+      "final_gap": 1.4207276286040882,
+      "training_seconds": 298.35300364999694,
+      "eval_seconds": 12.598668956999973,
+      "tokens_per_second": 32948.888999730705,
+      "peak_gpu_bytes": 16601691648,
+      "val_ce_at_common_seconds": 5.239584148415382,
+      "best_observed_val_ce_by_common_seconds": 5.239584148415382,
+      "mean_val_ce_over_observed_tokens": 5.46939086338078,
+      "auc_start_tokens": 2457600,
+      "auc_end_tokens": 9830400,
+      "thresholds": {
+        "5.5": {
+          "step": 300,
+          "tokens": 4915200,
+          "seconds": 149.06475941099598
+        },
+        "5.0": null,
+        "4.75": null,
+        "4.5": null
+      }
+    }
+  }
+}

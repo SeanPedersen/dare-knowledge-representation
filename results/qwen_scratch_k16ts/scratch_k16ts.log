@@ -1,0 +1,19 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Generating test split:   0%|          | 0/4358 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 4358/4358 [00:00<00:00, 126767.81 examples/s]
+Generating train split:   0%|          | 0/36718 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 36718/36718 [00:00<00:00, 754560.02 examples/s]
+Generating validation split:   0%|          | 0/3760 [00:00<?, ? examples/s]Generating validation split: 100%|██████████| 3760/3760 [00:00<00:00, 624948.80 examples/s]
+Generating train split:   0%|          | 0/19728 [00:00<?, ? examples/s]Generating train split:  86%|████████▌ | 17000/19728 [00:00<00:00, 162884.10 examples/s]Generating train split: 100%|██████████| 19728/19728 [00:00<00:00, 179396.95 examples/s]
+Generating test split:   0%|          | 0/2191 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 2191/2191 [00:00<00:00, 156863.99 examples/s]
+Loaded GPT-2 vocab=50257 | WT2 train=18092 val=256 | CF eval_facts=1200 (1192 subj) | CF train_pairs=2500 (2488 subj) | zero_leakage=VERIFIED
+Small Qwen2.5 built: params=56.16M | device=Tesla T4 | amp=torch.float16 | init_hash=b11932f3217b8633
+SCRATCH_TRAIN qwen_scratch_twostage_dare_k16 step=250/2000 wt_ce=6.513 ev_ce=2.723 cf_ce=6.204 aux=0.0590 pos=0.0000 neg=0.0591
+SCRATCH_TRAIN qwen_scratch_twostage_dare_k16 step=500/2000 wt_ce=6.347 ev_ce=0.808 cf_ce=5.080 aux=0.0361 pos=0.0000 neg=0.0255
+SCRATCH_TRAIN qwen_scratch_twostage_dare_k16 step=750/2000 wt_ce=5.700 ev_ce=0.518 cf_ce=3.420 aux=0.0270 pos=0.0000 neg=0.0148
+SCRATCH_TRAIN qwen_scratch_twostage_dare_k16 step=1000/2000 wt_ce=5.832 ev_ce=0.460 cf_ce=2.534 aux=0.0266 pos=0.0000 neg=0.0090
+SCRATCH_TRAIN qwen_scratch_twostage_dare_k16 step=1250/2000 wt_ce=5.283 ev_ce=0.343 cf_ce=1.390 aux=0.0254 pos=0.0000 neg=0.0065
+SCRATCH_TRAIN qwen_scratch_twostage_dare_k16 step=1500/2000 wt_ce=5.584 ev_ce=0.298 cf_ce=1.063 aux=0.0560 pos=0.1639 neg=0.0318
+SCRATCH_TRAIN qwen_scratch_twostage_dare_k16 step=1750/2000 wt_ce=5.048 ev_ce=0.376 cf_ce=0.849 aux=0.0419 pos=0.0652 neg=0.0287
+SCRATCH_TRAIN qwen_scratch_twostage_dare_k16 step=2000/2000 wt_ce=5.383 ev_ce=0.294 cf_ce=1.119 aux=0.0468 pos=0.0339 neg=0.0272
+ARM_TRAINED qwen_scratch_twostage_dare_k16 ppl=335.076 known=1198/1200 (0.998) para_t1=0.418 para_gt=0.778 time=569.6s
+ARM_EVAL_READY qwen_scratch_twostage_dare_k16 rank=464.4 paraCos=0.296 nbOvlp=0.147 svOvlp=0.273 SIR_nb=2.019 SIR_sv=1.084 ids_hash=98c78335cc0b258b sizes=(12688,1826,1228)
+QWEN_SCRATCH_COMPLETE

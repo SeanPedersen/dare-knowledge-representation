@@ -1,0 +1,59 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:00<01:33,  3.10it/s]Loading weights:  47%|████▋     | 137/290 [00:00<00:00, 418.06it/s]Loading weights:  75%|███████▍  | 217/290 [00:00<00:00, 480.13it/s]Loading weights:  99%|█████████▉| 287/290 [00:00<00:00, 411.87it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 374.76it/s]
+MS_INIT preset=qwen25_05b repo=Qwen/Qwen2.5-0.5B seeds=[0, 1, 2] cap=0.5 device=Tesla T4 amp=torch.float16 proj_dtype=torch.float32
+Generating test split:   0%|          | 0/4358 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 4358/4358 [00:00<00:00, 65828.90 examples/s]
+Generating train split:   0%|          | 0/36718 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 36718/36718 [00:00<00:00, 696764.05 examples/s]
+Generating validation split:   0%|          | 0/3760 [00:00<?, ? examples/s]Generating validation split: 100%|██████████| 3760/3760 [00:00<00:00, 546906.06 examples/s]
+Generating train split:   0%|          | 0/19728 [00:00<?, ? examples/s]Generating train split:  91%|█████████ | 18000/19728 [00:00<00:00, 164430.57 examples/s]Generating train split: 100%|██████████| 19728/19728 [00:00<00:00, 171352.43 examples/s]
+Generating test split:   0%|          | 0/2191 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 2191/2191 [00:00<00:00, 137653.09 examples/s]
+MS_SEED_START seed=0
+/usr/local/lib/python3.13/dist-packages/transformers/modeling_utils.py:3204: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+  warnings.warn(
+LLAMA_ADAPT vanilla_ft step=100 wt_ce=3.062 cf_ce=3.608 stmt_ebm=0.0000 pos=0.0000 neg=0.0000
+LLAMA_ADAPT vanilla_ft step=200 wt_ce=2.620 cf_ce=3.154 stmt_ebm=0.0000 pos=0.0000 neg=0.0000
+LLAMA_ADAPT vanilla_ft step=300 wt_ce=2.726 cf_ce=3.599 stmt_ebm=0.0000 pos=0.0000 neg=0.0000
+LLAMA_ADAPT vanilla_ft step=400 wt_ce=1.892 cf_ce=2.919 stmt_ebm=0.0000 pos=0.0000 neg=0.0000
+/usr/local/lib/python3.13/dist-packages/transformers/modeling_utils.py:3289: FutureWarning: `gradient_checkpointing_disable` is deprecated and will be removed in v6. Use `activation_checkpointing_disable` instead.
+  warnings.warn(
+MS_ARM_READY seed=0 arm=vanilla_ft ppl=15.429 known=2729 time=251.4s
+LLAMA_ADAPT contrastive_dare_ft step=100 wt_ce=3.091 cf_ce=3.713 stmt_ebm=1.2869 pos=0.1613 neg=0.1738
+LLAMA_ADAPT contrastive_dare_ft step=200 wt_ce=2.647 cf_ce=3.181 stmt_ebm=1.2764 pos=0.0778 neg=0.1458
+LLAMA_ADAPT contrastive_dare_ft step=300 wt_ce=2.778 cf_ce=3.661 stmt_ebm=1.2629 pos=0.0721 neg=0.1061
+LLAMA_ADAPT contrastive_dare_ft step=400 wt_ce=1.989 cf_ce=2.948 stmt_ebm=1.2580 pos=0.1012 neg=0.1134
+/usr/local/lib/python3.13/dist-packages/transformers/modeling_utils.py:3289: FutureWarning: `gradient_checkpointing_disable` is deprecated and will be removed in v6. Use `activation_checkpointing_disable` instead.
+  warnings.warn(
+MS_ARM_READY seed=0 arm=contrastive_dare_ft ppl=15.526 known=2484 time=357.0s
+MS_SEED_ARM_DONE seed=0 arm=vanilla_ft SIR_nb=0.98 CF256(t1=0.664,w1=0.531,para=0.549/0.205,nb_t1=0.131,nbKL=4.102,dPPL=+0.287) ZsRE32(em=0.562,repEM=0.469)
+MS_SEED_ARM_DONE seed=0 arm=contrastive_dare_ft SIR_nb=3.73 CF256(t1=0.957,w1=0.938,para=0.959/0.873,nb_t1=0.306,nbKL=2.331,dPPL=+0.273) ZsRE32(em=0.812,repEM=0.688)
+MS_SEED_COMPLETE seed=0 sz=4266B elapsed=1426.5s
+MS_SEED_START seed=1
+/usr/local/lib/python3.13/dist-packages/transformers/modeling_utils.py:3204: FutureWarning: `gradient_checkpointing_enable` is deprecated and will be removed in v6. Use `activation_checkpointing_enable` instead.
+  warnings.warn(
+LLAMA_ADAPT vanilla_ft step=100 wt_ce=2.951 cf_ce=3.274 stmt_ebm=0.0000 pos=0.0000 neg=0.0000
+LLAMA_ADAPT vanilla_ft step=200 wt_ce=2.349 cf_ce=2.962 stmt_ebm=0.0000 pos=0.0000 neg=0.0000
+LLAMA_ADAPT vanilla_ft step=300 wt_ce=2.224 cf_ce=2.976 stmt_ebm=0.0000 pos=0.0000 neg=0.0000
+LLAMA_ADAPT vanilla_ft step=400 wt_ce=2.031 cf_ce=3.208 stmt_ebm=0.0000 pos=0.0000 neg=0.0000
+MS_ARM_READY seed=1 arm=vanilla_ft ppl=15.628 known=2734 time=252.5s
+LLAMA_ADAPT contrastive_dare_ft step=100 wt_ce=2.997 cf_ce=3.358 stmt_ebm=1.2964 pos=0.1232 neg=0.1673
+LLAMA_ADAPT contrastive_dare_ft step=200 wt_ce=2.421 cf_ce=3.013 stmt_ebm=1.2747 pos=0.0667 neg=0.1220
+LLAMA_ADAPT contrastive_dare_ft step=300 wt_ce=2.329 cf_ce=3.016 stmt_ebm=1.2698 pos=0.0535 neg=0.1126
+LLAMA_ADAPT contrastive_dare_ft step=400 wt_ce=2.126 cf_ce=3.154 stmt_ebm=1.2630 pos=0.1172 neg=0.1014
+MS_ARM_READY seed=1 arm=contrastive_dare_ft ppl=15.672 known=2442 time=350.9s
+MS_SEED_ARM_DONE seed=1 arm=vanilla_ft SIR_nb=0.97 CF256(t1=0.621,w1=0.453,para=0.539/0.229,nb_t1=0.163,nbKL=4.294,dPPL=+0.343) ZsRE32(em=0.594,repEM=0.500)
+MS_SEED_ARM_DONE seed=1 arm=contrastive_dare_ft SIR_nb=3.24 CF256(t1=0.926,w1=0.875,para=0.918/0.830,nb_t1=0.354,nbKL=1.996,dPPL=+0.196) ZsRE32(em=0.719,repEM=0.656)
+MS_SEED_COMPLETE seed=1 sz=4300B elapsed=1383.8s
+MS_SEED_START seed=2
+LLAMA_ADAPT vanilla_ft step=100 wt_ce=3.158 cf_ce=2.886 stmt_ebm=0.0000 pos=0.0000 neg=0.0000
+LLAMA_ADAPT vanilla_ft step=200 wt_ce=2.853 cf_ce=3.009 stmt_ebm=0.0000 pos=0.0000 neg=0.0000
+LLAMA_ADAPT vanilla_ft step=300 wt_ce=2.717 cf_ce=2.895 stmt_ebm=0.0000 pos=0.0000 neg=0.0000
+LLAMA_ADAPT vanilla_ft step=400 wt_ce=2.462 cf_ce=2.704 stmt_ebm=0.0000 pos=0.0000 neg=0.0000
+MS_ARM_READY seed=2 arm=vanilla_ft ppl=15.837 known=2707 time=252.2s
+LLAMA_ADAPT contrastive_dare_ft step=100 wt_ce=3.192 cf_ce=2.970 stmt_ebm=1.2946 pos=0.1154 neg=0.1814
+LLAMA_ADAPT contrastive_dare_ft step=200 wt_ce=2.887 cf_ce=3.036 stmt_ebm=1.2789 pos=0.0731 neg=0.1648
+LLAMA_ADAPT contrastive_dare_ft step=300 wt_ce=2.777 cf_ce=2.890 stmt_ebm=1.2677 pos=0.0544 neg=0.1317
+LLAMA_ADAPT contrastive_dare_ft step=400 wt_ce=2.546 cf_ce=2.780 stmt_ebm=1.2595 pos=0.0801 neg=0.1283
+MS_ARM_READY seed=2 arm=contrastive_dare_ft ppl=15.870 known=2482 time=350.9s
+MS_SEED_ARM_DONE seed=2 arm=vanilla_ft SIR_nb=0.97 CF256(t1=0.668,w1=0.516,para=0.623/0.299,nb_t1=0.159,nbKL=4.018,dPPL=+0.415) ZsRE32(em=0.594,repEM=0.406)
+MS_SEED_ARM_DONE seed=2 arm=contrastive_dare_ft SIR_nb=3.40 CF256(t1=0.902,w1=0.766,para=0.932/0.816,nb_t1=0.233,nbKL=2.600,dPPL=+0.268) ZsRE32(em=0.812,repEM=0.781)
+MS_SEED_COMPLETE seed=2 sz=4334B elapsed=1423.0s
+MULTISEED_BENCHMARK_COMPLETE

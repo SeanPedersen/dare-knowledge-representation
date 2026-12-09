@@ -1,0 +1,30 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Generating test split:   0%|          | 0/4358 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 4358/4358 [00:00<00:00, 120593.88 examples/s]
+Generating train split:   0%|          | 0/36718 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 36718/36718 [00:00<00:00, 846147.47 examples/s]
+Generating validation split:   0%|          | 0/3760 [00:00<?, ? examples/s]Generating validation split: 100%|██████████| 3760/3760 [00:00<00:00, 691328.38 examples/s]
+Generating train split:   0%|          | 0/19728 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 19728/19728 [00:00<00:00, 297026.08 examples/s]
+Generating test split:   0%|          | 0/2191 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 2191/2191 [00:00<00:00, 177400.87 examples/s]
+M2_DATA wt2_train=2500 cf_train=5000 cf_eval=3500 zsre_mt=128 mquake_cands=180 (ZERO ZsRE/MQuAKE/CF-test seen)
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:00<00:42,  6.77it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 1448.85it/s]
+M2_ARM_READY pretrained_base ppl=19.015 cf_known=390 time=0.0s
+M2_ADAPT vanilla_ft step=100 wt_ce=3.042 cf_ce=3.725 stmt_ebm=0.0000 pos=0.0000 neg=0.0000
+M2_ADAPT vanilla_ft step=200 wt_ce=2.650 cf_ce=3.179 stmt_ebm=0.0000 pos=0.0000 neg=0.0000
+M2_ADAPT vanilla_ft step=300 wt_ce=2.719 cf_ce=3.095 stmt_ebm=0.0000 pos=0.0000 neg=0.0000
+M2_ADAPT vanilla_ft step=400 wt_ce=1.889 cf_ce=3.004 stmt_ebm=0.0000 pos=0.0000 neg=0.0000
+M2_ARM_READY vanilla_ft ppl=15.575 cf_known=1724 time=116.1s
+M2_ADAPT contrastive_dare_ft step=100 wt_ce=3.078 cf_ce=3.788 stmt_ebm=1.2902 pos=0.1433 neg=0.1578
+M2_ADAPT contrastive_dare_ft step=200 wt_ce=2.665 cf_ce=3.216 stmt_ebm=1.2710 pos=0.1062 neg=0.1319
+M2_ADAPT contrastive_dare_ft step=300 wt_ce=2.777 cf_ce=3.141 stmt_ebm=1.2608 pos=0.0539 neg=0.1008
+M2_ADAPT contrastive_dare_ft step=400 wt_ce=1.993 cf_ce=3.074 stmt_ebm=1.2569 pos=0.1218 neg=0.1095
+M2_ARM_READY contrastive_dare_ft ppl=15.706 cf_known=1561 time=209.1s
+P3_DONE pretrained_base ZsRE_1(em=1.000,repF1=0.961,locF1=0.368) ZsRE_32(em=0.438,repF1=0.440,locF1=0.218) MQ(h1=1.000,bh=0.750,dir=0.208,cot=0.167) sz=807B
+P3_DONE vanilla_ft ZsRE_1(em=1.000,repF1=0.960,locF1=0.338) ZsRE_32(em=0.562,repF1=0.478,locF1=0.213) MQ(h1=1.000,bh=0.771,dir=0.146,cot=0.250) sz=820B
+P3_DONE contrastive_dare_ft ZsRE_1(em=1.000,repF1=0.984,locF1=0.183) ZsRE_32(em=0.844,repF1=0.820,locF1=0.131) MQ(h1=1.000,bh=0.812,dir=0.042,cot=0.125) sz=816B
+P4_AUROC overall(E=0.640, NLL=0.993, MSP=0.646, E+NLL=0.905) conflict(E=0.596, NLL=0.998) novel(E=0.726, NLL=0.985)
+P4_POLICY always_write writes=160/160 fp_known=1.000 acc=0.950 (known=0.984,conf=0.922,nov=0.938) nb_t1=0.781 nbKL=0.746 dPPL=+0.085
+P4_POLICY oracle_gate writes=96/160 fp_known=0.000 acc=0.819 (known=0.656,conf=0.906,nov=0.969) nb_t1=0.599 nbKL=1.059 dPPL=+0.096
+P4_POLICY nll_gate writes=98/160 fp_known=0.172 acc=0.875 (known=0.859,conf=0.891,nov=0.875) nb_t1=0.766 nbKL=0.628 dPPL=+0.022
+P4_POLICY dare_energy_gate writes=159/160 fp_known=0.984 acc=0.950 (known=0.984,conf=0.922,nov=0.938) nb_t1=0.781 nbKL=0.746 dPPL=+0.085
+P4_POLICY dare_plus_nll_gate writes=111/160 fp_known=0.406 acc=0.844 (known=0.859,conf=0.828,nov=0.844) nb_t1=0.731 nbKL=0.722 dPPL=+0.061
+P4_SAVED sz=1664B
+MILESTONE_2_COMPLETE

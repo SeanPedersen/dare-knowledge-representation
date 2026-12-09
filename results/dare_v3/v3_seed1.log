@@ -1,0 +1,29 @@
+V3_TRAIN vanilla 400 ce 0.5789
+V3_TRAIN vanilla 800 ce 0.5155
+V3_TRAIN vanilla 1200 ce 0.5079
+V3_TRAIN vanilla 1600 ce 0.5126
+V3_TRAIN direct_fixed 400 ce 0.5774
+V3_TRAIN direct_fixed 800 ce 0.5106
+V3_TRAIN direct_fixed 1200 ce 0.5076
+V3_TRAIN direct_fixed 1600 ce 0.5117
+V3_TRAIN key_interf_only 400 ce 0.5769
+V3_TRAIN key_interf_only 800 ce 0.5164
+V3_TRAIN key_interf_only 1200 ce 0.5076
+V3_TRAIN key_interf_only 1600 ce 0.5113
+V3_TRAIN direct_orth_interf 400 ce 0.5717
+V3_TRAIN direct_orth_interf 800 ce 0.5108
+V3_TRAIN direct_orth_interf 1200 ce 0.5088
+V3_TRAIN direct_orth_interf 1600 ce 0.5119
+V3_TRAIN direct_key_dare 400 ce 0.5758
+V3_TRAIN direct_key_dare 800 ce 0.5127
+V3_TRAIN direct_key_dare 1200 ce 0.5074
+V3_TRAIN direct_key_dare 1600 ce 0.5125
+/content/kr_v3/experiments/exp_bios_dare_v3.py:295: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/autograd/generated/python_variable_methods.cpp:820.)
+  "cumulative_weight_delta_norm": float((param - original).norm()),
+V3_ARM_DONE 1 vanilla
+V3_ARM_DONE 1 direct_fixed
+V3_ARM_DONE 1 key_interf_only
+V3_ARM_DONE 1 direct_orth_interf
+V3_ARM_DONE 1 direct_key_dare
+V3_SEED_COMPLETE 1

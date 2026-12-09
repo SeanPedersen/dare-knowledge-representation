@@ -1,0 +1,81 @@
+train vanilla 400 lm_loss 0.5494
+train vanilla 800 lm_loss 0.5217
+train vanilla 1200 lm_loss 0.5136
+train vanilla 1600 lm_loss 0.5072
+train dare 400 lm_loss 0.5793
+train dare 800 lm_loss 0.5472
+train dare 1200 lm_loss 0.5206
+train dare 1600 lm_loss 0.5092
+edit 0 vanilla work budget 0.1 success False delta 0.1
+edit 0 vanilla work budget 0.3 success False delta 0.3
+edit 0 vanilla work budget 1.0 success True delta 1.0
+edit 0 dare work budget 0.1 success False delta 0.1
+edit 0 dare work budget 0.3 success False delta 0.3
+edit 0 dare work budget 1.0 success True delta 1.0
+edit 1 vanilla tool budget 0.1 success False delta 0.1
+edit 1 vanilla tool budget 0.3 success False delta 0.3
+edit 1 vanilla tool budget 1.0 success True delta 1.0
+edit 1 dare tool budget 0.1 success False delta 0.1
+edit 1 dare tool budget 0.3 success False delta 0.3
+edit 1 dare tool budget 1.0 success True delta 1.0
+edit 2 vanilla work budget 0.1 success False delta 0.1
+edit 2 vanilla work budget 0.3 success False delta 0.3
+edit 2 vanilla work budget 1.0 success True delta 1.0
+edit 2 dare work budget 0.1 success False delta 0.1
+edit 2 dare work budget 0.3 success False delta 0.3
+edit 2 dare work budget 1.0 success True delta 1.0
+edit 3 vanilla decade budget 0.1 success False delta 0.1
+edit 3 vanilla decade budget 0.3 success False delta 0.3
+edit 3 vanilla decade budget 1.0 success True delta 1.0
+edit 3 dare decade budget 0.1 success False delta 0.1
+edit 3 dare decade budget 0.3 success False delta 0.3
+edit 3 dare decade budget 1.0 success True delta 1.0
+edit 4 vanilla profession budget 0.1 success False delta 0.1
+edit 4 vanilla profession budget 0.3 success False delta 0.3
+edit 4 vanilla profession budget 1.0 success True delta 1.0
+edit 4 dare profession budget 0.1 success False delta 0.1
+edit 4 dare profession budget 0.3 success False delta 0.3
+edit 4 dare profession budget 1.0 success True delta 1.0
+edit 5 vanilla profession budget 0.1 success False delta 0.1
+edit 5 vanilla profession budget 0.3 success False delta 0.3
+edit 5 vanilla profession budget 1.0 success True delta 1.0
+edit 5 dare profession budget 0.1 success False delta 0.1
+edit 5 dare profession budget 0.3 success False delta 0.3
+edit 5 dare profession budget 1.0 success True delta 1.0
+edit 6 vanilla decade budget 0.1 success False delta 0.1
+edit 6 vanilla decade budget 0.3 success False delta 0.3
+edit 6 vanilla decade budget 1.0 success True delta 1.0
+edit 6 dare decade budget 0.1 success False delta 0.1
+edit 6 dare decade budget 0.3 success False delta 0.3
+edit 6 dare decade budget 1.0 success True delta 1.0
+edit 7 vanilla city budget 0.1 success False delta 0.1
+edit 7 vanilla city budget 0.3 success False delta 0.3
+edit 7 vanilla city budget 1.0 success True delta 1.0
+edit 7 dare city budget 0.1 success False delta 0.1
+edit 7 dare city budget 0.3 success False delta 0.3
+edit 7 dare city budget 1.0 success True delta 1.0
+edit 8 vanilla decade budget 0.1 success False delta 0.1
+edit 8 vanilla decade budget 0.3 success False delta 0.3
+edit 8 vanilla decade budget 1.0 success False delta 1.0
+edit 8 dare decade budget 0.1 success False delta 0.1
+edit 8 dare decade budget 0.3 success False delta 0.3
+edit 8 dare decade budget 1.0 success True delta 1.0
+edit 9 vanilla city budget 0.1 success False delta 0.1
+edit 9 vanilla city budget 0.3 success False delta 0.3
+edit 9 vanilla city budget 1.0 success True delta 1.0
+edit 9 dare city budget 0.1 success False delta 0.1
+edit 9 dare city budget 0.3 success False delta 0.3
+edit 9 dare city budget 1.0 success True delta 1.0
+edit 10 vanilla tool budget 0.1 success False delta 0.1
+edit 10 vanilla tool budget 0.3 success False delta 0.3
+edit 10 vanilla tool budget 1.0 success True delta 1.0
+edit 10 dare tool budget 0.1 success False delta 0.1
+edit 10 dare tool budget 0.3 success False delta 0.3
+edit 10 dare tool budget 1.0 success True delta 1.0
+edit 11 vanilla work budget 0.1 success False delta 0.1
+edit 11 vanilla work budget 0.3 success False delta 0.3
+edit 11 vanilla work budget 1.0 success True delta 1.0
+edit 11 dare work budget 0.1 success False delta 0.1
+edit 11 dare work budget 0.3 success False delta 0.3
+edit 11 dare work budget 1.0 success True delta 1.0
+EDITING_COMPLETE 12

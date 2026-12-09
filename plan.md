@@ -1,125 +1,67 @@
-view dense vectors as SDR aka sparse localized activation:
-instead of learning one 1024D dense latent vector space, learn 8x 128D vectors which can be viewed as just 8 points in a shared semantic space (hypergraph aka brain) -> a good SDR like representation would then move these vectors together (fire together, wire together) while still representing knowledge distributed among these 5 points.
+# Decorrelated Associative Relational Energy (DARE + ANNA)
 
-so for this to happen we need matrices that keep related knowledge groups localized and do not jump around much - this then should reduce hallucinations and prevent liminal learning in LLMs. 
+> **Scope:** Overall conceptual vision, representation architecture, and theoretical framing.  
+> For the concrete experimental protocol, metrics, and experiment ladder, see [research_plan.md](research_plan.md).
 
-The central hypothesis is that knowledge should be represented as a sparse, distributed, relationally coherent structure, with locality that preserves factual boundaries rather than merely semantic similarity.
+---
 
-Could we make the internal latent space of an LLM self-organize into stable, sparse, locally connected knowledge regions, without requiring an external knowledge graph?
+## 1. Core Thesis
 
-yes we need a loss term that encourages my desired SDR like structure by assuming and enforcing the 8x 128D group structure and applying my distributed but fire together, wire together view.
+Knowledge in neural networks can be represented more robustly—generalizing faster (**grokking**), resisting **perturbations**, and intrinsically flagging **novelty/outliers**—when organized as a **structured, distributed latent group** rather than a single undifferentiated dense vector.
 
-the idea is that a new input that is unknown (never seen before combination of features) would produce an 8x activation group that is very spread out instead of familiar inputs which would group together
+Instead of learning one monolithic $1024\text{D}$ latent vector, partition the latent representation into $K$ dense subvectors (e.g. $8 \times 128\text{D}$). Inspired by Sparse Distributed Representations (SDRs) and Hebbian locality (*"fire together, wire together"*), familiar inputs should activate **distinct, complementary factors** that map into a **tight, locally coherent relational configuration**—without requiring an external knowledge graph or within-subvector sparsity.
 
-[ANNA](https://the-puzzler.github.io/blog/beautiful-on-the-inside/): aligns representations of similar inputs (within a batch) in a layer.
-LPG: group relationships between the eight subvectors of each input.
+**Central Research Question:**
+> Can a neural network's internal latent space self-organize into distinct yet relationally coherent activation groups—so that familiar knowledge forms stable, perturbation-resistant local regions while unfamiliar combinations of familiar features produce measurable structural dispersion?
 
-This suggests that your objective should have two separate components:
-- A factorization objective that encourages each subvector to capture distinct information.
-- A relational objective that encourages the model to preserve meaningful relationships between the subvectors.
+---
 
-how about each subvector should be decorrelated (orthogonal weight matrices that produce them) but another relational weight matrix learns to group them together capturing the relational familiarity part (so that new unfamiliar inputs would not form a group)?
+## 2. Resolving the Core Geometric Tension
 
-This could be implemented using bilinear interactions, a small attention mechanism, or a graph neural network.
+A naive "group the 8 subvectors together" objective faces a contradiction:
+- If the 8 subvectors are **decorrelated / orthogonal** (so each captures a distinct aspect of the input—e.g. content, texture, foreground, background, or distinct conceptual roles), their pairwise similarity in the raw factor space is $\approx 0$ by construction.
+- Conversely, directly pulling raw subvectors together collapses them into 8 near-identical copies, destroying distributed representation.
 
-The relational matrix can then represent which factors are related in a particular input, rather than merely encoding a fixed pattern of relationships.
+### Architectural Resolution: Two Decoupled Spaces ($Z \to U$)
 
-The most compelling experiment would be to compare:
-- A standard LLM.
-- An LLM with orthogonal factorized projections.
-- An LLM with factorized projections and relational learning.
-- An LLM with factorized projections, relational learning, and familiarity estimation.
+Separate **factor identity** from **relational coherence** across two explicit stages:
 
-combining both (ANNA and LPG) could be interesting!
+1. **Factorization Space ($Z = [z_1, \dots, z_K] \in \mathbb{R}^{K \times D}$):**
+   - Produce $K$ **dense** subvectors via learned orthogonalized projections (or partitioned layers).
+   - Enforce a **factorization objective** ($\mathcal{L}_{\text{fac}}$: cross-slot decorrelation / soft orthogonality + per-slot variance floor) so every subvector preserves distinct, non-collapsed information.
 
-LPG: ideally produces representation where each subvector represents a decorrelated subspace, f.e. for images: content, texture, background, foreground etc - kind of related to the Beta-VAE?
+2. **Relational Grouping Space ($U = [u_1, \dots, u_K] \in \mathbb{R}^{K \times D'}$):**
+   - Map each subvector through its **own independent ("blind") per-slot MLP** $u_k = g_{\phi_k}(z_k)$ with **no cross-slot communication** (preventing a joint MLP from peeking at one slot and copying it $K$ times to fake coherence).
+   - Optimize two opposing forces in $U$-space:
+     - **Intra-sample grouping:** Minimize dispersion across $\{u_1(x), \dots, u_K(x)\}$ for familiar training inputs so co-occurring factors land in the same localized region of $U$.
+     - **Inter-sample anti-collapse:** Keep representations of *different* inputs spread apart across the batch (via VICReg variance/covariance constraints or cross-slot InfoNCE) so $g_{\phi_k}$ cannot cheat by collapsing to a constant vector.
 
-Knowledge in neural networks can be represented more robustly through structured, distributed latent groups than through an undifferentiated dense latent vector. By partitioning latent representations into dense subvectors and learning sparse, localized relationships between them, a model can develop stable relational configurations that preserve distinctions between familiar knowledge and unfamiliar combinations of known information.
+### Why This Enables Intrinsic Novelty Detection
+- **Familiar inputs:** Each blind projector $g_{\phi_k}$ recognizes its factor and maps it to the shared local region corresponding to that known configuration $\implies$ **tight cluster (low dispersion)** in $U$.
+- **Unfamiliar combinations of familiar features (compositional novelty):** Each individual factor $z_k$ is familiar, so each blind $g_{\phi_k}(z_k)$ maps it toward the *different* region where that factor usually lives $\implies$ the $K$ points **spread apart (high dispersion)** in $U$.
+- **Unseen / far-OOD features:** Unfamiliar $z_k$ inputs fail to land in any trained attractor region $\implies$ high dispersion / out-of-basin activations.
 
-And the research question:
-Can an LLM's internal latent representations self-organize into stable, sparse, locally connected knowledge regions through a learned relational objective, without requiring an externally supplied knowledge graph?
+### Known Theoretical Boundary (Triangle Inequality) & Alternatives
+Single-point Euclidean grouping in $U$ shines when knowledge forms **localized clusters / sparse co-occurrence cliques** (real objects, scenes, factual neighborhoods). In **dense many-to-many compositional grids** (where $A$ pairs with $B$, $B$ with $C$, and $C$ with $D$, while $(A, D)$ is forbidden), Euclidean transitivity can pull $A$ and $D$ artificially close.
 
-My recommendation: make the factorization and relational structure two explicit but complementary parts of LPG. The eight subvectors should learn to represent complementary aspects of an input, while the learned graph should encode which aspects are meaningfully related.
+To handle both regimes cleanly, we treat **blind per-slot grouping (`DARE-Group`)** as the primary geometric formulation, alongside two conditional/energy relational formulations (**`DARE-Pred`**: masked cross-slot prediction; **`DARE-EBM`**: bilinear associative energy) that bypass the triangle inequality.
 
-----
+---
 
-Research Plan: Locality-Preserving Distributed Representations
-Objective: Investigate whether explicitly organizing neural network latent representations into locally coherent, distributed activation groups improves generalization, compositional learning, and out-of-distribution (OOD) detection.
-1. Experimental setup
-Dataset: CIFAR-10
-- Train on 5 classes.
-- Test on the same 5 known classes.
-- Treat the remaining 5 classes as unknown.
-- Additionally evaluate unfamiliar combinations of familiar features where possible.
-Architecture:
-- CNN backbone.
-- 1024D latent representation.
-- Reshape into 8 × 128D subvectors.
-- Keep all subvectors dense.
-2. Compare four configurations
-Configuration	Training objective
-A — Baseline:	Standard cross-entropy
-B — ANNA:	Cross-entropy + activation nearest-neighbour alignment
-C — LPG:	Cross-entropy + locality-preserving group loss
-D — Combined	Cross-entropy + ANNA + LPG
-LPG loss objectives:
-- Encourage stable relational structures between the eight subvectors.
-- Encourage related subvectors to develop coherent activation relationships (fire together, wire together).
-- Preserve individual subvector identity and information.
-- Keep unrelated knowledge configurations distinguishable.
-- Encourage familiar inputs to produce consistent group geometries.
-- Allow unfamiliar combinations to produce deviations from learned group geometries.
-Importantly, no sparsity constraint within individual subvectors.
-3. Evaluation dimensions
-A. Classification and generalization
-- Known-class test accuracy.
-- Generalization to unseen examples.
-- Generalization to unfamiliar combinations of familiar features.
-B. OOD detection
-- AUROC.
-- AUPR.
-- FPR95.
-- Known-class rejection rate.
-- Unknown-class detection rate.
-C. Representation structure
-- Pairwise subvector similarity.
-- Group dispersion.
-- Stability of learned relational structures.
-- Consistency of activation patterns across familiar inputs.
-- Separation between familiar and unfamiliar group configurations.
-4. Core hypotheses
-Hypothesis	Expected result
-H1	LPG regularization preserves classification performance.
-H2	LPG produces more coherent and stable internal representations.
-H3	Familiar inputs produce consistent group configurations.
-H4	Unknown inputs produce higher group dispersion.
-H5	Combined ANNA + LPG outperforms either method individually.
-H6	LPG improves detection of unfamiliar combinations of familiar features.
-5. Experimental controls
-- Identical CNN backbone and training budgets.
-- Multiple random seeds.
-- Hyperparameter tuning using validation data only.
-- Compare against maximum softmax probability and energy-based OOD detection.
-- Compare fixed versus learned subvector decompositions.
-- Include a learned-projection ablation.
-- Keep subvectors dense across all primary experiments.
-6. Success criteria
-The approach is promising if it demonstrates:
-1. Comparable known-class classification accuracy.
-2. More coherent and stable internal representations.
-3. Better OOD detection than baseline and ANNA.
-4. Improved detection of unfamiliar combinations of familiar features.
-5. A measurable relationship between group dispersion and input familiarity.
-7. Expected contribution
-Investigate whether locality-preserving distributed representations provide a useful inductive bias for neural networks.
+## 3. Synergy with ANNA: Inter-Sample × Intra-Sample Structure
 
-Central research question:
-Can explicitly organizing dense latent representations into distributed, relationally coherent activation groups improve generalization and enable intrinsic detection of unfamiliar feature combinations?
+DARE complements [**ANNA** (*Activation Nearest-Neighbour Alignment*)](https://the-puzzler.github.io/blog/beautiful-on-the-inside/) along an orthogonal axis:
 
-One important design decision: I would make group coherence relational rather than simply minimizing distances between all eight subvectors. Otherwise, the model could collapse the eight representations into nearly identical vectors, defeating the purpose of distributed representation.
+| Mechanism | Scope | What It Aligns | Expected Effect |
+| :--- | :--- | :--- | :--- |
+| **ANNA** | **Inter-sample** (across a batch) | Pulls $L_2$-normalized activations of similar inputs toward their $k$ nearest neighbors | Smooths local data manifolds; accelerates grokking |
+| **DARE** | **Intra-sample** (across $K$ slots of one input) | Keeps $K$ factors distinct in $Z$ while grouping familiar co-occurrences in $U$ | Enforces compositional/relational boundaries; enables intrinsic novelty detection & perturbation robustness |
+| **ANNA + DARE** | **Both** | Smooths per-factor / group manifolds across samples while enforcing relational coherence within each sample | Faster grokking, wider perturbation-robust basins, and sharper separation between familiar knowledge and novel combinations |
 
-The goal is to preserve eight distinct but coordinated representations.
+---
 
-Training on five classes and testing on all ten is a useful starting point. But I would make one important refinement: distinguish detecting unfamiliar classes from detecting unfamiliar combinations of familiar concepts.
+## 4. Long-Term Vision: Toward Reliable Neural Knowledge & LLMs
 
-The goal isn't merely to detect that an image is out of distribution. It's to see whether the model's unfamiliarity score reflects meaningful semantic novelty in its learned representation.
+If structured distributed representations reliably produce faster grokking, flatter perturbation-robust manifolds, and intrinsic separation of unfamiliar feature combinations on controlled benchmarks, the same inductive bias scales directly to language models:
+- **Factual boundaries over mere semantic similarity:** Keeping distinct conceptual subspaces factorized while scoring their relational coherence provides an intrinsic signal when an LLM encounters an unfamiliar entity–relation–attribute combination—addressing hallucinations and *liminal learning* without bolt-on external knowledge graphs.
+- **Controlled progression:** Validate the core representation geometry first on small, fast, exact benchmarks (synthetic factors, algorithmic/relational grokking, controlled multi-factor vision) before scaling to natural vision and small factual Transformers (detailed in [research_plan.md](research_plan.md)).

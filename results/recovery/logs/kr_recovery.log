@@ -1,0 +1,14 @@
+START recovery_smoke
+END recovery_smoke exit 0
+START recovery_train_direct_fac_dropout
+END recovery_train_direct_fac_dropout exit 0
+START recovery_validation_direct_fac_dropout
+END recovery_validation_direct_fac_dropout exit 0
+START recovery_residual_direct_fac_dropout
+END recovery_residual_direct_fac_dropout exit 0
+START recovery_splice_direct_fac_dropout
+END recovery_splice_direct_fac_dropout exit 0
+START recovery_relational_direct_fac_dropout
+END recovery_relational_direct_fac_dropout exit 0
+METHOD_COMPLETE direct_fac_dropout
+START recovery_train_dropout

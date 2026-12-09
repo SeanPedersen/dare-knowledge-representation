@@ -1,0 +1,19 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loaded WT2 train=2500 val=128 | CF disjoint train_pairs=5000 test_cands=2129 | ZsRE cands=800 (ZERO ZsRE seen in training)
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:00<01:23,  3.45it/s]Loading weights:  47%|████▋     | 137/290 [00:00<00:00, 449.25it/s]Loading weights:  75%|███████▍  | 217/290 [00:00<00:00, 507.15it/s]Loading weights:  99%|█████████▉| 288/290 [00:00<00:00, 517.28it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 440.75it/s]
+ARM_ADAPTED pretrained_base ppl=18.999 cf_known=235/2129 zsre_known=20/800 time=0.0s
+QWEN_CTR vanilla_ft 100 wt_ce 3.061 cf_ce 3.235 aux 0.0 pos 0.0 neg 0.0
+QWEN_CTR vanilla_ft 200 wt_ce 2.623 cf_ce 3.851 aux 0.0 pos 0.0 neg 0.0
+QWEN_CTR vanilla_ft 300 wt_ce 2.765 cf_ce 3.159 aux 0.0 pos 0.0 neg 0.0
+QWEN_CTR vanilla_ft 350 wt_ce 2.703 cf_ce 2.706 aux 0.0 pos 0.0 neg 0.0
+ARM_ADAPTED vanilla_ft ppl=15.314 cf_known=1045/2129 zsre_known=47/800 time=158.1s
+QWEN_CTR contrastive_dare_ft 100 wt_ce 3.077 cf_ce 3.281 aux 0.3424 pos 0.1483 neg 0.2126
+QWEN_CTR contrastive_dare_ft 200 wt_ce 2.647 cf_ce 3.915 aux 0.3117 pos 0.3247 neg 0.1018
+QWEN_CTR contrastive_dare_ft 300 wt_ce 2.798 cf_ce 3.168 aux 0.2791 pos 0.1833 neg 0.1385
+QWEN_CTR contrastive_dare_ft 350 wt_ce 2.763 cf_ce 2.755 aux 0.283 pos 0.2174 neg 0.1282
+ARM_ADAPTED contrastive_dare_ft ppl=15.420 cf_known=995/2129 zsre_known=34/800 time=188.1s
+COMMON_POOLS cf_common=208 zsre_common=5
+ARM_EVAL_READY pretrained_base cf_SIR_nb=0.903 zsre_SIR_nb=0.000 null_frac=0.547 sizes=(1983,1108)
+ARM_EVAL_READY vanilla_ft cf_SIR_nb=0.996 zsre_SIR_nb=0.000 null_frac=0.528 sizes=(1923,1273)
+ARM_EVAL_READY contrastive_dare_ft cf_SIR_nb=2.779 zsre_SIR_nb=0.000 null_frac=0.524 sizes=(1952,1431)
+QWEN_NULLSPACE_ZSRE_COMPLETE

@@ -1,0 +1,120 @@
+{
+  "thresholds_ce": [
+    5.5,
+    5.0,
+    4.75,
+    4.5
+  ],
+  "threshold_definition": "first observed checkpoint at or below target; interval censored",
+  "common_training_seconds": 566.3185142140014,
+  "methods": {
+    "vanilla": {
+      "complete": true,
+      "final_step": 1200,
+      "final_val_ce": 5.978418634332075,
+      "best_val_ce": 5.353403041280015,
+      "best_step": 450,
+      "final_gap": 4.158159828066038,
+      "training_seconds": 566.3185142140014,
+      "eval_seconds": 25.308677357000192,
+      "tokens_per_second": 34716.85898753884,
+      "peak_gpu_bytes": 15402125824,
+      "val_ce_at_common_seconds": 5.978418634332075,
+      "best_observed_val_ce_by_common_seconds": 5.353403041280015,
+      "mean_val_ce_over_observed_tokens": 5.601749051099383,
+      "auc_start_tokens": 2457600,
+      "auc_end_tokens": 19660800,
+      "thresholds": {
+        "5.5": {
+          "step": 300,
+          "tokens": 4915200,
+          "seconds": 141.0035266580002
+        },
+        "5.0": null,
+        "4.75": null,
+        "4.5": null
+      }
+    },
+    "dropout": {
+      "complete": true,
+      "final_step": 1200,
+      "final_val_ce": 5.243487351073451,
+      "best_val_ce": 5.2160370587907625,
+      "best_step": 750,
+      "final_gap": 2.3332356139650337,
+      "training_seconds": 573.5999071869968,
+      "eval_seconds": 25.263364698999794,
+      "tokens_per_second": 34276.15617376742,
+      "peak_gpu_bytes": 15572906496,
+      "val_ce_at_common_seconds": 5.2418307283594645,
+      "best_observed_val_ce_by_common_seconds": 5.2160370587907625,
+      "mean_val_ce_over_observed_tokens": 5.339087586446677,
+      "auc_start_tokens": 2457600,
+      "auc_end_tokens": 19660800,
+      "thresholds": {
+        "5.5": {
+          "step": 450,
+          "tokens": 7372800,
+          "seconds": 214.97209077599848
+        },
+        "5.0": null,
+        "4.75": null,
+        "4.5": null
+      }
+    },
+    "full": {
+      "complete": true,
+      "final_step": 1200,
+      "final_val_ce": 5.9662326170441435,
+      "best_val_ce": 5.350983783553528,
+      "best_step": 450,
+      "final_gap": 4.126513611384629,
+      "training_seconds": 722.0262519689991,
+      "eval_seconds": 26.320033312000305,
+      "tokens_per_second": 27230.03484483298,
+      "peak_gpu_bytes": 18570836992,
+      "val_ce_at_common_seconds": 5.7188166381718695,
+      "best_observed_val_ce_by_common_seconds": 5.350983783553528,
+      "mean_val_ce_over_observed_tokens": 5.597023683721483,
+      "auc_start_tokens": 2457600,
+      "auc_end_tokens": 19660800,
+      "thresholds": {
+        "5.5": {
+          "step": 300,
+          "tokens": 4915200,
+          "seconds": 181.84720949500047
+        },
+        "5.0": null,
+        "4.75": null,
+        "4.5": null
+      }
+    },
+    "factorization": {
+      "complete": true,
+      "final_step": 1200,
+      "final_val_ce": 5.973424425920101,
+      "best_val_ce": 5.358864602993604,
+      "best_step": 450,
+      "final_gap": 4.142247335256565,
+      "training_seconds": 666.7839848900044,
+      "eval_seconds": 26.334081580999737,
+      "tokens_per_second": 29486.011130341307,
+      "peak_gpu_bytes": 18222052352,
+      "val_ce_at_common_seconds": 5.809941000134798,
+      "best_observed_val_ce_by_common_seconds": 5.358864602993604,
+      "mean_val_ce_over_observed_tokens": 5.604503004744679,
+      "auc_start_tokens": 2457600,
+      "auc_end_tokens": 19660800,
+      "thresholds": {
+        "5.5": {
+          "step": 300,
+          "tokens": 4915200,
+          "seconds": 166.69169055400198
+        },
+        "5.0": null,
+        "4.75": null,
+        "4.5": null
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Generating test split:   0%|          | 0/4358 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 4358/4358 [00:00<00:00, 67588.53 examples/s]
+Generating train split:   0%|          | 0/36718 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 36718/36718 [00:00<00:00, 594589.67 examples/s]
+Generating validation split:   0%|          | 0/3760 [00:00<?, ? examples/s]Generating validation split: 100%|██████████| 3760/3760 [00:00<00:00, 498548.45 examples/s]
+Generating train split:   0%|          | 0/19728 [00:00<?, ? examples/s]Generating train split:  30%|███       | 6000/19728 [00:00<00:00, 58858.20 examples/s]Generating train split:  86%|████████▌ | 17000/19728 [00:00<00:00, 77542.41 examples/s]Generating train split: 100%|██████████| 19728/19728 [00:00<00:00, 81386.56 examples/s]
+Generating test split:   0%|          | 0/2191 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 2191/2191 [00:00<00:00, 72179.27 examples/s]
+Loaded GPT-2 vocab=50257 | WT2 train=18092 val=256 | CF eval_facts=1200 (1192 subj) | CF train_pairs=2500 (2488 subj) | zero_leakage=VERIFIED
+Small Qwen2.5 built: params=56.16M | device=Tesla T4 | amp=torch.float16 | init_hash=b11932f3217b8633
+SCRATCH_TRAIN qwen_scratch_vanilla step=250/2000 wt_ce=6.569 ev_ce=2.847 cf_ce=6.221 aux=0.0000 pos=0.0000 neg=0.0000
+SCRATCH_TRAIN qwen_scratch_vanilla step=500/2000 wt_ce=6.328 ev_ce=0.839 cf_ce=5.214 aux=0.0000 pos=0.0000 neg=0.0000
+SCRATCH_TRAIN qwen_scratch_vanilla step=750/2000 wt_ce=5.728 ev_ce=0.523 cf_ce=3.471 aux=0.0000 pos=0.0000 neg=0.0000
+SCRATCH_TRAIN qwen_scratch_vanilla step=1000/2000 wt_ce=5.854 ev_ce=0.441 cf_ce=2.637 aux=0.0000 pos=0.0000 neg=0.0000
+SCRATCH_TRAIN qwen_scratch_vanilla step=1250/2000 wt_ce=5.331 ev_ce=0.321 cf_ce=1.384 aux=0.0000 pos=0.0000 neg=0.0000
+SCRATCH_TRAIN qwen_scratch_vanilla step=1500/2000 wt_ce=5.576 ev_ce=0.289 cf_ce=1.053 aux=0.0000 pos=0.0000 neg=0.0000
+SCRATCH_TRAIN qwen_scratch_vanilla step=1750/2000 wt_ce=5.143 ev_ce=0.376 cf_ce=0.874 aux=0.0000 pos=0.0000 neg=0.0000
+SCRATCH_TRAIN qwen_scratch_vanilla step=2000/2000 wt_ce=5.449 ev_ce=0.293 cf_ce=1.077 aux=0.0000 pos=0.0000 neg=0.0000
+CALIBRATE vanilla ppl=322.361 known=1198/1200 (0.998) para_t1=0.351 para_gt=0.733 nb_t1=0.265 down_norm=27.064
+CALIBRATE geom: {'key_layer': 5, 'key_effective_rank': 61.72121810913086, 'residual_effective_rank': 59.59149932861328, 'paraphrase_key_cosine': 0.19401721598114818, 'neighborhood_key_overlap': 0.13301049009896815, 'same_value_key_overlap': 0.3773445785045624, 'all_pair_key_overlap': 0.03466993570327759, 'edit_sir_neighborhood': 1.4586610111487237, 'edit_sir_same_value': 0.5141645780364706}
+CALIBRATE cap=0.05: succ=0/12 mean_prob=0.000 probs=[0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+CALIBRATE cap=0.1: succ=0/12 mean_prob=0.000 probs=[0.002, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+CALIBRATE cap=0.2: succ=0/12 mean_prob=0.001 probs=[0.01, 0.0, 0.0, 0.001, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+CALIBRATE cap=0.3: succ=0/12 mean_prob=0.005 probs=[0.044, 0.0, 0.0, 0.006, 0.002, 0.002, 0.002, 0.0, 0.0, 0.0, 0.0, 0.0]
+CALIBRATE cap=0.5: succ=0/12 mean_prob=0.075 probs=[0.524, 0.001, 0.0, 0.248, 0.048, 0.056, 0.028, 0.0, 0.0, 0.0, 0.0, 0.001]
+CALIBRATE cap=0.7: succ=2/12 mean_prob=0.288 probs=[0.898, 0.023, 0.0, 0.911, 0.631, 0.666, 0.31, 0.009, 0.002, 0.002, 0.007, 0.0]
+CALIBRATE cap=1.0: succ=5/12 mean_prob=0.578 probs=[0.992, 0.775, 0.001, 0.992, 0.95, 0.924, 0.854, 0.496, 0.066, 0.013, 0.657, 0.213]
+CALIBRATE cap=1.5: succ=11/12 mean_prob=0.851 probs=[0.999, 0.898, 0.007, 0.999, 0.997, 0.995, 0.962, 0.923, 0.854, 0.829, 0.847, 0.897]
+CALIBRATE cap=2.0: succ=11/12 mean_prob=0.870 probs=[1.0, 0.986, 0.005, 1.0, 0.999, 0.998, 0.991, 0.871, 0.846, 0.833, 0.975, 0.932]
+CALIBRATE_DONE

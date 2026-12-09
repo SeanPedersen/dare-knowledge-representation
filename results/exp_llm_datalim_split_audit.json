@@ -1,0 +1,30 @@
+{
+  "window_tokens": 64,
+  "train_sha256": "a37df93d6b7db9ed5c32f08b6a2ead03b22c8673bb94f6d83c015c74d69f284d",
+  "val_sha256": "6097d65f47791232176594651ecfefbd955e1874bf021483b954b9f2e4e9aaf0",
+  "training_windows": 1999937,
+  "validation_windows": 239509,
+  "matching_validation_windows": 89,
+  "matching_validation_spans_half_open": [
+    [
+      200589,
+      200719
+    ],
+    [
+      200784,
+      200869
+    ]
+  ],
+  "matching_validation_token_count": 215,
+  "matching_training_spans_half_open": [
+    [
+      1383718,
+      1383848
+    ],
+    [
+      1383907,
+      1383992
+    ]
+  ],
+  "matching_training_token_count": 215
+}
