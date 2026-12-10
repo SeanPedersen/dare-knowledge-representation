@@ -23,8 +23,31 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Stage preprint as site root
-        run: install -D preprint/drega_continual_editing_preprint.html site/index.html
+      - name: Sync the preprint to the DREGA Pages repository
+        env:
+          DREGA_PAGES_DEPLOY_KEY: ${{ secrets.DREGA_PAGES_DEPLOY_KEY }}
+        shell: bash
+        run: |
+          ssh_dir=$(mktemp -d)
+          trap 'unlink "$ssh_dir/deploy_key"; unlink "$ssh_dir/known_hosts"; rmdir "$ssh_dir"' EXIT
+          umask 077
+          printf '%s\n' "$DREGA_PAGES_DEPLOY_KEY" > "$ssh_dir/deploy_key"
+          curl --fail --silent --show-error https://api.github.com/meta |
+            jq -r '.ssh_keys[] | select(startswith("ssh-ed25519 ")) | "github.com " + .' > "$ssh_dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$ssh_dir/known_hosts -i $ssh_dir/deploy_key"
+          publication="$RUNNER_TEMP/drega-pages"
+          git clone --depth 1 --branch main git@github.com:SeanPedersen/drega-knowledge-representation.git "$publication"
+          install -m 644 preprint/drega_continual_editing_preprint.html "$publication/index.html"
+          git -C "$publication" add -- index.html
+          if ! git -C "$publication" diff --cached --quiet; then
+            git -C "$publication" -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "Sync preprint from ${GITHUB_SHA:0:12}"
+            git -C "$publication" push origin main
+          fi
+
+      - name: Stage the redirect at the former preprint URL
+        run: install -D preprint/redirect.html site/index.html
 
       - uses: actions/upload-pages-artifact@v5
         with:
