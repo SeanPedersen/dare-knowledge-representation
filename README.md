@@ -7,7 +7,7 @@
 
 All training-time DARE hooks are removed after training, leaving a **100% standard Transformer checkpoint (`Qwen2` / `Llama`) with zero inference or edit-time overhead**.
 
-- **Preprint (source of truth):** [`preprint/dare_continual_editing_preprint.html`](preprint/dare_continual_editing_preprint.html) ([read online](https://seanpedersen.github.io/dare-knowledge-representation/))
+- **Preprint (source of truth):** [`preprint/drega_continual_editing_preprint.html`](preprint/drega_continual_editing_preprint.html) ([read online](https://seanpedersen.github.io/dare-knowledge-representation/))
 - **8B SOTA Complementarity (AlphaEdit & ENCORE, 3 seeds):** [`results/exp_llama3_8b_alphaedit_sota_report.md`](results/exp_llama3_8b_alphaedit_sota_report.md)
 - **100% Unlabeled From-Scratch Scale-Native Study (`WikiText-103`):** [`results/exp_dare_scale_scratch_report.md`](results/exp_dare_scale_scratch_report.md)
 - **94M FineWeb-Edu From-Scratch Pilot (`200M` tokens, `+1.28%` overhead):** [`results/exp_fineweb_scratch_pilot_report.md`](results/exp_fineweb_scratch_pilot_report.md)

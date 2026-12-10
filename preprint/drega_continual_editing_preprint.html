@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DREGA: Decorrelated Representations with Energy-based Grouped Activations</title>
+<style>
+  :root {
+    --text: #1a1d21;
+    --muted: #525866;
+    --border: #d8dee6;
+    --bg: #ffffff;
+    --subtle: #f6f8fa;
+    --accent: #1d4ed8;
+    --accent-soft: #eff6ff;
+    --drega: #0f766e;
+    --drega-soft: #f0fdfa;
+    --vanilla: #b45309;
+    --base: #475569;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 2.2rem 1.25rem 4rem;
+    background: #eef1f5;
+    color: var(--text);
+    font-family: "Georgia", "Liberation Serif", "Times New Roman", serif;
+    line-height: 1.58;
+    font-size: 15.5px;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .paper {
+    max-width: 900px;
+    margin: 0 auto;
+    background: var(--bg);
+    padding: 3.2rem 3.6rem;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+    border-radius: 6px;
+  }
+  header {
+    text-align: center;
+    border-bottom: 1.5px solid var(--border);
+    padding-bottom: 1.4rem;
+    margin-bottom: 1.6rem;
+  }
+  .venue-tag {
+    display: inline-block;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    font-weight: 600;
+    margin-bottom: 0.85rem;
+  }
+  h1 {
+    font-size: 1.88rem;
+    line-height: 1.24;
+    margin: 0 0 0.7rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .authors {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.93rem;
+    color: var(--muted);
+    margin: 0.3rem 0;
+  }
+  .abstract {
+    background: var(--subtle);
+    border-left: 3.5px solid var(--accent);
+    padding: 1.1rem 1.35rem;
+    margin: 1.4rem 0 2rem;
+    border-radius: 0 4px 4px 0;
+  }
+  .abstract-title {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    font-weight: 700;
+    color: var(--accent);
+    margin: 0 0 0.45rem;
+  }
+  .abstract p { margin: 0.45rem 0; font-size: 0.95rem; }
+  h2 {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 1.22rem;
+    color: #0f172a;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.3rem;
+    margin: 2.15rem 0 0.85rem;
+  }
+  h3 {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 1.0rem;
+    color: #1e293b;
+    margin: 1.35rem 0 0.5rem;
+  }
+  p { margin: 0.65rem 0; }
+  ul, ol { margin: 0.5rem 0 0.9rem 1.3rem; padding: 0; }
+  li { margin: 0.38rem 0; }
+  code {
+    overflow-wrap: anywhere;
+    font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+    font-size: 0.86em;
+    background: #f1f5f9;
+    padding: 0.1rem 0.32rem;
+    border-radius: 3px;
+    color: #0f172a;
+  }
+  .eq {
+    margin: 0.9rem 0;
+    padding: 0.65rem 1rem;
+    background: #fafbfc;
+    border: 1px solid #e5e9f0;
+    border-radius: 4px;
+    text-align: center;
+    font-family: "Cambria Math", "STIX Two Math", "Georgia", serif;
+    font-size: 1.02rem;
+    overflow-x: auto;
+  }
+  .pillar-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.85rem;
+    margin: 1rem 0 1.3rem;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.88rem;
+  }
+  .pillar-card {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--drega);
+    border-radius: 5px;
+    padding: 0.85rem 1rem;
+  }
+  .pillar-card h4 {
+    margin: 0 0 0.35rem;
+    font-size: 0.92rem;
+    color: #0f172a;
+  }
+  .pillar-card svg { width: 100%; height: auto; display: block; margin: 0.3rem 0 0.6rem; }
+  .pillar-card p {
+    margin: 0;
+    font-size: 0.84rem;
+    text-align: left;
+    color: #334155;
+    line-height: 1.45;
+  }
+  .figure {
+    margin: 1.45rem 0 1.65rem;
+    padding: 1rem 1.05rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #ffffff;
+  }
+  .figure svg { width: 100%; height: auto; display: block; }
+  .fig-caption {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 0.65rem;
+    line-height: 1.45;
+  }
+  .table-wrap {
+    margin: 1.2rem 0;
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font: 0.86rem/1.45 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  caption {
+    margin-bottom: 0.45rem;
+    color: var(--muted);
+    text-align: left;
+  }
+  th, td {
+    border-bottom: 1px solid var(--border);
+    padding: 0.52rem 0.55rem;
+    text-align: right;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { background: var(--subtle); }
+  tbody th { font-weight: 500; }
+  .table-wrap:focus-visible { outline: 2px solid var(--accent); }
+  .note { color: var(--muted); font-size: 0.9rem; }
+  h2, h3 { scroll-margin-top: 1rem; }
+  .fold {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 0.88rem;
+    margin: 0.6rem 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--subtle);
+  }
+  .fold summary { cursor: pointer; padding: 0.6rem 0.9rem; font-weight: 700; color: #0f172a; }
+  .toc-list { list-style: none; margin: 0; padding: 0 0.9rem 0.7rem; }
+  .toc-list ul { list-style: none; margin-left: 1.2rem; }
+  .toc-list li { margin: 0.25rem 0; }
+  .fold dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4rem 1rem;
+    margin: 0;
+    padding: 0 0.9rem 0.8rem;
+  }
+  .fold dt { font-weight: 700; }
+  .fold dd { margin: 0; color: var(--muted); }
+  .fold dd strong { color: var(--text); }
+  .term {
+    cursor: help;
+    text-decoration: underline dotted;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+  }
+  #tooltip {
+    position: fixed;
+    z-index: 10;
+    max-width: min(320px, calc(100vw - 16px));
+    padding: 0.55rem 0.7rem;
+    background: #0f172a;
+    color: #fff;
+    border-radius: 6px;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.25);
+    font: 0.8rem/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    text-align: left;
+    pointer-events: none;
+  }
+  #tooltip[hidden] { display: none; }
+  @media (max-width: 720px) {
+    body { padding: 0; }
+    .paper { padding: 1.5rem 1.1rem; border-radius: 0; }
+    h1 { font-size: 1.55rem; }
+    .pillar-grid { grid-template-columns: 1fr; }
+    .fold dl { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+    .fold dd { margin-bottom: 0.5rem; }
+    th, td { padding: 0.4rem; }
+  }
+  @media print {
+    body { background: #fff; padding: 0; font-size: 10.5pt; }
+    .paper { box-shadow: none; padding: 0; max-width: none; }
+    .figure, .pillar-card { break-inside: avoid; }
+    .table-wrap { break-inside: avoid; overflow: visible; }
+    h2 { break-after: avoid; }
+    .fold, #tooltip { display: none; }
+    .term { text-decoration: none; }
+  }
+</style>
+</head>
+<body>
+<article class="paper">
+<header>
+  <div class="venue-tag">Working Preprint &middot; December 2026</div>
+  <h1>DREGA: Decorrelated Representations with Energy-based Grouped Activations</h1>
+  <p class="authors">Sean Pedersen &middot; <a href="mailto:sean@digger.so">sean@digger.so</a></p>
+  <p class="authors"><a href="https://github.com/SeanPedersen/dare-knowledge-representation">Code and results</a></p>
+</header>
+
+<section class="abstract" aria-labelledby="abstract">
+  <h2 class="abstract-title" id="abstract">Abstract</h2>
+  <p>DREGA shapes dense activations during training by encouraging decorrelated subvectors and adding a relational objective suited to the model. We test two settings from scratch. On CIFAR-10, a ResNet-9 with spatial slots, decorrelation, and a learned energy increases accuracy under the tested 10-step projected gradient attack at 4/255 from 1.8% to 10.3%, with clean accuracy of 92.4% versus 92.3%. On a 94M-parameter Qwen2 trained on 200M tokens of FineWeb-Edu and WikiText-103, an all-layer variant raises CounterFact edit success from 55.0% to 68.2% and cuts post-edit perplexity drift from +7.89 to +4.32 at near-baseline pre-edit perplexity. Its paraphrase and rephrase accuracy decline. These experiments show gains in attack resistance and edit locality in their respective settings. The language results are from one training seed.</p>
+</section>
+
+<nav class="fold" id="toc" aria-label="Table of contents">
+  <details>
+    <summary>Table of contents</summary>
+    <ul class="toc-list">
+      <li><a href="#sec-1">1. Introduction</a>
+        <ul>
+          <li><a href="#sec-1-1">1.1 From Sparse Distributed Representations to modular dense parameters</a></li>
+          <li><a href="#sec-1-2">1.2 Weight-space editing as a falsifiable test of modular knowledge</a></li>
+          <li><a href="#sec-1-3">1.3 The SwiGLU key bottleneck under AlphaEdit and ENCORE</a></li>
+        </ul>
+      </li>
+      <li><a href="#sec-2">2. Training objective</a></li>
+      <li><a href="#sec-3">3. Vision training on CIFAR-10</a></li>
+      <li><a href="#sec-4">4. Language pretraining on FineWeb-Edu</a></li>
+      <li><a href="#sec-5">5. Model quantization</a></li>
+      <li><a href="#sec-6">6. What the experiments establish</a></li>
+      <li><a href="#sec-7">7. Future work and next steps</a></li>
+      <li><a href="#references">References and reproducibility</a></li>
+    </ul>
+  </details>
+</nav>
+
+<details class="fold" id="glossary">
+  <summary>Glossary</summary>
+  <dl>
+  <dt>AlphaEdit</dt>
+  <dd><strong>Null-space-constrained knowledge editing.</strong> An editing method that projects weight updates to preserve behavior on protected inputs.</dd>
+  <dt>ANNA</dt>
+  <dd><strong>Activation Nearest-Neighbour Alignment.</strong> A representation-geometry regularizer from the same family as DREGA.</dd>
+  <dt>ARC</dt>
+  <dd><strong>AI2 Reasoning Challenge.</strong> Multiple-choice grade-school science questions; ARC-Easy is the easier subset.</dd>
+  <dt>AUROC</dt>
+  <dd><strong>Area Under the Receiver Operating Characteristic curve.</strong> How well a score separates two classes: 0.5 is chance, 1.0 is perfect.</dd>
+  <dt>BioS</dt>
+  <dd><strong>Synthetic biographies.</strong> Generated facts about fictional people, used for controlled editing tests.</dd>
+  <dt data-match="CF|CounterFact">CF</dt>
+  <dd><strong>CounterFact.</strong> Benchmark of counterfactual statements used to test knowledge editing.</dd>
+  <dt>CIFAR</dt>
+  <dd><strong>Canadian Institute For Advanced Research image dataset.</strong> CIFAR-10 holds small colour images in 10 classes.</dd>
+  <dt>CKA</dt>
+  <dd><strong>Centered Kernel Alignment.</strong> Similarity between two sets of representations, from 0 (unrelated) to 1 (equivalent up to rotation and scale). Low inter-slot CKA means slots carry different information.</dd>
+  <dt>CNN</dt>
+  <dd><strong>Convolutional Neural Network.</strong> Network built from local filters, mainly used for images.</dd>
+  <dt data-match="CR|Cov Refresh">CR</dt>
+  <dd><strong>Covariance Refresh.</strong> Recomputing the key covariance behind the null-space projection as edits accumulate.</dd>
+  <dt>DREGA</dt>
+  <dd><strong>Decorrelated Representations with Energy-based Grouped Activations.</strong> A training approach combining cross-slot decorrelation with relational losses. The CNN experiment learns a slot energy. The FineWeb experiments use cosine losses on SwiGLU keys.</dd>
+  <dt>E(Z)</dt>
+  <dd><strong>DREGA relational energy.</strong> Learned score over slot combinations: low for familiar tuples, high for novel ones.</dd>
+  <dt>EBM</dt>
+  <dd><strong>Energy-Based Model.</strong> Model that assigns a scalar energy to inputs, lower meaning more plausible.</dd>
+  <dt>Eff</dt>
+  <dd><strong>Efficacy.</strong> Whether the edited prompt now yields the new answer.</dd>
+  <dt>EM</dt>
+  <dd><strong>Exact Match.</strong> Share of answers that match the target exactly.</dd>
+  <dt>EMNLP</dt>
+  <dd><strong>Empirical Methods in Natural Language Processing.</strong> Research conference.</dd>
+  <dt>ENCORE</dt>
+  <dd><strong>Early stopping and Norm-Constrained Robust knowledge Editing.</strong> Sequential editing method that stops each edit early and caps the update norm.</dd>
+  <dt>F1</dt>
+  <dd><strong>F1 score.</strong> Harmonic mean of precision and recall, here over generated tokens (ed: edit prompt, rep: rephrased prompt).</dd>
+  <dt>FER</dt>
+  <dd><strong>Fractured Entangled Representation.</strong> Hypothesis that gradient descent yields redundant, entangled features instead of modular ones.</dd>
+  <dt>FIFO</dt>
+  <dd><strong>First In, First Out.</strong> Queue that drops its oldest entries first; here it stores past keys to compare against.</dd>
+  <dt>FLOPs</dt>
+  <dd><strong>Floating-Point Operations.</strong> Measure of compute spent.</dd>
+  <dt data-match="FP16|FP8|FP">FP16</dt>
+  <dd><strong>Floating-point precision.</strong> Number formats: FP16 uses 16 bits, FP8 uses 8 bits.</dd>
+  <dt data-match="FT|vanilla_ft">FT</dt>
+  <dd><strong>Fine-Tuning.</strong> Further training of a pretrained model. vanilla_ft is the matched control without DREGA.</dd>
+  <dt>g128</dt>
+  <dd><strong>Group size 128.</strong> Weights are quantized with a separate scale per group of 128 values.</dd>
+  <dt>GAP</dt>
+  <dd><strong>Global Average Pooling.</strong> Averaging each CNN feature map over all spatial positions.</dd>
+  <dt>GE</dt>
+  <dd><strong>Generation Entropy.</strong> Weighted bigram and trigram entropy of generated text; higher means less repetitive.</dd>
+  <dt>GEMM</dt>
+  <dd><strong>General Matrix Multiply.</strong> Dense matrix multiplication, highly optimized on GPUs.</dd>
+  <dt>Gen</dt>
+  <dd><strong>Generalization.</strong> Whether an edit also holds for unseen paraphrases of the prompt.</dd>
+  <dt>GPT</dt>
+  <dd><strong>Generative Pre-trained Transformer.</strong> Decoder-only Transformer language model.</dd>
+  <dt>GPU</dt>
+  <dd><strong>Graphics Processing Unit.</strong> Accelerator used for training and inference.</dd>
+  <dt>GSM8K</dt>
+  <dd><strong>Grade School Math 8K.</strong> Benchmark of grade-school math word problems.</dd>
+  <dt>ICLR</dt>
+  <dd><strong>International Conference on Learning Representations.</strong> Research conference.</dd>
+  <dt data-match="INT4|INT8">INT4</dt>
+  <dd><strong>Integer quantization.</strong> Storing values as 4-bit or 8-bit integers to save memory and compute.</dd>
+  <dt>KL</dt>
+  <dd><strong>Kullback-Leibler divergence.</strong> How far one probability distribution has moved from another; 0 means unchanged.</dd>
+  <dt data-match="Kurt.|kurtosis">Kurtosis</dt>
+  <dd><strong>Kurtosis.</strong> Heaviness of a distribution's tails. A Gaussian scores 3; higher means more outliers.</dd>
+  <dt>LLM</dt>
+  <dd><strong>Large Language Model.</strong> Large neural network trained to predict text.</dd>
+  <dt>LM</dt>
+  <dd><strong>Language Model.</strong> Model that predicts the next token of text.</dd>
+  <dt>LoRA</dt>
+  <dd><strong>Low-Rank Adaptation.</strong> Fine-tuning through small low-rank weight updates that can be merged back afterwards.</dd>
+  <dt>MEMIT</dt>
+  <dd><strong>Mass-Editing Memory in a Transformer.</strong> Method that writes many facts into several MLP layers at once.</dd>
+  <dt>MLP</dt>
+  <dd><strong>Multi-Layer Perceptron.</strong> The feed-forward block of a Transformer layer.</dd>
+  <dt>MMLU</dt>
+  <dd><strong>Massive Multitask Language Understanding.</strong> Multiple-choice benchmark across many academic subjects.</dd>
+  <dt>MPES</dt>
+  <dd><strong>Most-Probable Early Stopping.</strong> Stop editing a fact once the new answer is the model's top prediction.</dd>
+  <dt>MQuAKE</dt>
+  <dd><strong>Multi-hop Question Answering for Knowledge Editing.</strong> Tests whether edited facts carry through chains of reasoning.</dd>
+  <dt>n&gt;t</dt>
+  <dd><strong>New over true.</strong> The new (edited) answer is more probable than the original true answer.</dd>
+  <dt data-match="nb|Nb|nb_t1">nb</dt>
+  <dd><strong>Neighborhood.</strong> Related but unedited facts that should stay unchanged. nb_t1 is their preserved top-1 accuracy.</dd>
+  <dt>nbKL</dt>
+  <dd><strong>Neighborhood KL divergence.</strong> Shift of next-token probabilities on neighborhood prompts after editing; lower is better.</dd>
+  <dt>NeurIPS</dt>
+  <dd><strong>Neural Information Processing Systems.</strong> Research conference.</dd>
+  <dt data-match="NLL|token_nll">NLL</dt>
+  <dd><strong>Negative Log-Likelihood.</strong> How surprised the model is by the actual text; lower is better.</dd>
+  <dt>NS</dt>
+  <dd><strong>Null Space.</strong> Directions an update can use without changing outputs for protected keys.</dd>
+  <dt>Ovlp</dt>
+  <dd><strong>Overlap.</strong> Mean absolute cosine similarity between keys; lower means less interference.</dd>
+  <dt data-match="para|Para|para_t1">para</dt>
+  <dd><strong>Paraphrase.</strong> A reworded prompt asking for the same fact. para_t1 is its top-1 accuracy.</dd>
+  <dt>per-ch</dt>
+  <dd><strong>Per-channel.</strong> Weights are quantized with a separate scale for each channel.</dd>
+  <dt>PGD</dt>
+  <dd><strong>Projected Gradient Descent.</strong> Gradient-based adversarial attack; PGD-10 uses 10 steps.</dd>
+  <dt data-match="PPL|ΔPPL">PPL</dt>
+  <dd><strong>Perplexity.</strong> How uncertain a language model is on held-out text; lower is better. ΔPPL is the change after editing or quantization.</dd>
+  <dt>QA</dt>
+  <dd><strong>Question Answering.</strong> Task of answering natural-language questions.</dd>
+  <dt>QAT</dt>
+  <dd><strong>Quantization-Aware Training.</strong> Training that simulates quantization so the model tolerates it.</dd>
+  <dt>QK Norm</dt>
+  <dd><strong>Query-Key Normalization.</strong> Normalizing attention queries and keys to stabilize training.</dd>
+  <dt>ReLU</dt>
+  <dd><strong>Rectified Linear Unit.</strong> max(0, x). In the alignment losses it switches the penalty off once the margin is met.</dd>
+  <dt>RL</dt>
+  <dd><strong>Reinforcement Learning.</strong> Training from reward signals.</dd>
+  <dt>ROME</dt>
+  <dd><strong>Rank-One Model Editing.</strong> Edits one fact with a rank-one update to one MLP layer.</dd>
+  <dt>RTN</dt>
+  <dd><strong>Round-To-Nearest.</strong> Simplest quantization: round each value to the closest grid level.</dd>
+  <dt>SAE</dt>
+  <dd><strong>Sparse Autoencoder.</strong> Network that decomposes activations into sparse, more interpretable features.</dd>
+  <dt>SDR</dt>
+  <dd><strong>Sparse Distributed Representation.</strong> Encoding with few active units out of many, robust to noise and overlap.</dd>
+  <dt>SFT</dt>
+  <dd><strong>Supervised Fine-Tuning.</strong> Fine-tuning on example input-output pairs.</dd>
+  <dt>SGD</dt>
+  <dd><strong>Stochastic Gradient Descent.</strong> Standard optimizer that follows gradients of random mini-batches.</dd>
+  <dt>SHA-256</dt>
+  <dd><strong>Secure Hash Algorithm, 256-bit.</strong> Fingerprint used to check that two runs saw identical data.</dd>
+  <dt>SiLU</dt>
+  <dd><strong>Sigmoid Linear Unit.</strong> Smooth activation function, x · sigmoid(x).</dd>
+  <dt data-match="SIR|SIR_nb|SIR_sv">SIR</dt>
+  <dd><strong>Signal-to-Interference Ratio.</strong> Edit SIR: key similarity to paraphrases divided by key similarity to other facts. Higher means cleaner edits.</dd>
+  <dt>Spec</dt>
+  <dd><strong>Specificity.</strong> Whether neighboring facts keep their original answer after an edit.</dd>
+  <dt data-match="SV|sv">SV</dt>
+  <dd><strong>Same Value.</strong> Other facts that share the same answer, the hardest neighbors to leave untouched.</dd>
+  <dt>SwiGLU</dt>
+  <dd><strong>Swish-Gated Linear Unit.</strong> Gated MLP block of modern Transformers. Its gated activations act as lookup keys for stored facts.</dd>
+  <dt>t1</dt>
+  <dd><strong>Top-1.</strong> The expected token is the model's single most probable prediction.</dd>
+  <dt>t&gt;n</dt>
+  <dd><strong>True over new.</strong> The original true answer stays more probable than the injected new one.</dd>
+  <dt>tok</dt>
+  <dd><strong>Token accuracy.</strong> Share of target tokens predicted correctly.</dd>
+  <dt>UFO</dt>
+  <dd><strong>Unified Factored Organizers.</strong> A representation-geometry regularizer from the same family as DREGA.</dd>
+  <dt>VRAM</dt>
+  <dd><strong>Video RAM.</strong> Memory on the GPU.</dd>
+  <dt data-match="W1|Wave-1">W1</dt>
+  <dd><strong>First edit wave.</strong> The earliest edits of a sequence, re-tested at the end to measure forgetting.</dd>
+  <dt data-match="W4A8|W4A16|W4">W4A8</dt>
+  <dd><strong>Weight and activation bit widths.</strong> W4A8: 4-bit weights with 8-bit activations. A16 keeps activations at 16 bits.</dd>
+  <dt>WT103</dt>
+  <dd><strong>WikiText-103.</strong> A Wikipedia text corpus used for training and held-out perplexity.</dd>
+  <dt>WT2</dt>
+  <dd><strong>WikiText-2.</strong> Small Wikipedia text corpus used to measure fluency.</dd>
+  <dt>ZsRE</dt>
+  <dd><strong>Zero-shot Relation Extraction.</strong> Question-answering benchmark used to test knowledge editing.</dd>
+  </dl>
+</details>
+
+<section aria-labelledby="sec-1">
+<h2 id="sec-1">1. Introduction</h2>
+
+<p>
+  Language models are pretrained at great cost and then frozen, because changing their weights in place breaks unrelated capabilities. We think the cause is parameter geometry: unconstrained gradient descent stores knowledge in dense, polysemantic superposition, where different entities, attributes and skills share directions. The resulting representations are <em>brittle</em> (sensitive to perturbations and distribution shift, prone to confident hallucination) and <em>entangled</em> (hard to update selectively or reuse in another model).
+</p>
+<p>
+  A related claim is the Fractured Entangled Representation (FER) hypothesis (<a href="https://arxiv.org/abs/2505.11581" target="_blank" rel="noopener">Kumar et al., 2025</a>): networks optimized by gradient descent tend to develop redundant, fractured features instead of unified, modular representations that can be reused and controlled separately, which would help explain their brittleness (adversarial examples, hallucinations). Its direct evidence, however, comes from a minimal single-image-generation setup that compares SGD-trained networks with evolved ones, so we treat it as a motivating hypothesis rather than an established result for deep networks in general.
+</p>
+<p>
+  DREGA tests whether training for lower interference makes knowledge easier to edit and representations more robust to perturbations. The same geometry also motivates two longer-term goals:
+</p>
+<ul>
+  <li><strong>Continual weight-space editing.</strong> Inserting and correcting facts directly in the weights over thousands of sequential edits, so that edits carry over to unseen paraphrases while neighboring facts, fluency and earlier edits are preserved.</li>
+  <li><strong>Modular knowledge transfer.</strong> Isolating factual memories, and later multi-layer circuits, in well-conditioned, identifiable subspaces that can be aligned and moved between models without joint retraining.</li>
+</ul>
+
+<h3 id="sec-1-1">1.1 From Sparse Distributed Representations to modular dense parameters</h3>
+<p>
+  To get modular representations in standard dense architectures without losing capacity or adding inference cost, DREGA borrows from Sparse Distributed Representations (SDR), as used in models of biological and neuromorphic memory (<a href="https://arxiv.org/abs/1503.07469" target="_blank" rel="noopener">Ahmad &amp; Hawkins, 2015</a>; <a href="https://arxiv.org/abs/1601.00720" target="_blank" rel="noopener">Ahmad &amp; Hawkins, 2016</a>). SDRs are fault-tolerant and have little cross-talk because they combine independent co-active components with Hebbian associative binding (<em>"fire together, wire together"</em>; Hebb, 1949). DREGA carries both principles over to dense networks:
+</p>
+
+<div class="pillar-grid">
+  <div class="pillar-card">
+    <h4>1. Factorized Representation (Dense SDR Components)</h4>
+    <svg viewBox="0 0 320 172" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" role="img" aria-label="Activation vector h split into four slots; training removes the correlation between slots">
+      <text x="160" y="13" text-anchor="middle" font-size="10" fill="#334155">h &#8712; &#8477;<tspan baseline-shift="super" font-size="7">d</tspan> split into K slots</text>
+      <rect x="26" y="19" width="268" height="28" rx="4" fill="none" stroke="#cbd5e1"/>
+      <g><rect x="30" y="22" width="14" height="22" rx="2" fill="#475569" fill-opacity="0.85"/><rect x="45" y="22" width="14" height="22" rx="2" fill="#475569" fill-opacity="0.35"/><rect x="60" y="22" width="14" height="22" rx="2" fill="#475569" fill-opacity="0.65"/><rect x="75" y="22" width="14" height="22" rx="2" fill="#475569" fill-opacity="0.2"/><rect x="97" y="22" width="14" height="22" rx="2" fill="#475569" fill-opacity="0.85"/><rect x="112" y="22" width="14" height="22" rx="2" fill="#475569" fill-opacity="0.35"/><rect x="127" y="22" width="14" height="22" rx="2" fill="#475569" fill-opacity="0.65"/><rect x="142" y="22" width="14" height="22" rx="2" fill="#475569" fill-opacity="0.2"/><rect x="164" y="22" width="14" height="22" rx="2" fill="#475569" fill-opacity="0.85"/><rect x="179" y="22" width="14" height="22" rx="2" fill="#475569" fill-opacity="0.35"/><rect x="194" y="22" width="14" height="22" rx="2" fill="#475569" fill-opacity="0.65"/><rect x="209" y="22" width="14" height="22" rx="2" fill="#475569" fill-opacity="0.2"/><rect x="231" y="22" width="14" height="22" rx="2" fill="#475569" fill-opacity="0.85"/><rect x="246" y="22" width="14" height="22" rx="2" fill="#475569" fill-opacity="0.35"/><rect x="261" y="22" width="14" height="22" rx="2" fill="#475569" fill-opacity="0.65"/><rect x="276" y="22" width="14" height="22" rx="2" fill="#475569" fill-opacity="0.2"/><animate attributeName="opacity" values="1;1;0;0;1" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></g>
+      <g opacity="0"><rect x="30" y="22" width="14" height="22" rx="2" fill="#0f766e" fill-opacity="0.9"/><rect x="45" y="22" width="14" height="22" rx="2" fill="#0f766e" fill-opacity="0.2"/><rect x="60" y="22" width="14" height="22" rx="2" fill="#0f766e" fill-opacity="0.55"/><rect x="75" y="22" width="14" height="22" rx="2" fill="#0f766e" fill-opacity="0.7"/><rect x="97" y="22" width="14" height="22" rx="2" fill="#1d4ed8" fill-opacity="0.3"/><rect x="112" y="22" width="14" height="22" rx="2" fill="#1d4ed8" fill-opacity="0.85"/><rect x="127" y="22" width="14" height="22" rx="2" fill="#1d4ed8" fill-opacity="0.2"/><rect x="142" y="22" width="14" height="22" rx="2" fill="#1d4ed8" fill-opacity="0.6"/><rect x="164" y="22" width="14" height="22" rx="2" fill="#b45309" fill-opacity="0.6"/><rect x="179" y="22" width="14" height="22" rx="2" fill="#b45309" fill-opacity="0.35"/><rect x="194" y="22" width="14" height="22" rx="2" fill="#b45309" fill-opacity="0.9"/><rect x="209" y="22" width="14" height="22" rx="2" fill="#b45309" fill-opacity="0.15"/><rect x="231" y="22" width="14" height="22" rx="2" fill="#6d28d9" fill-opacity="0.2"/><rect x="246" y="22" width="14" height="22" rx="2" fill="#6d28d9" fill-opacity="0.7"/><rect x="261" y="22" width="14" height="22" rx="2" fill="#6d28d9" fill-opacity="0.4"/><rect x="276" y="22" width="14" height="22" rx="2" fill="#6d28d9" fill-opacity="0.9"/><animate attributeName="opacity" values="0;0;1;1;0" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></g>
+      <text x="59.5" y="58" text-anchor="middle" font-size="10" font-weight="700" fill="#0f766e">Z₁</text><text x="126.5" y="58" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">Z₂</text><text x="193.5" y="58" text-anchor="middle" font-size="10" font-weight="700" fill="#b45309">Z₃</text><text x="260.5" y="58" text-anchor="middle" font-size="10" font-weight="700" fill="#6d28d9">Z₄</text>
+      <rect x="28" y="72" width="83" height="83" rx="3" fill="#f8fafc" stroke="#e2e8f0"/>
+      <rect x="30" y="74" width="19" height="19" rx="2" fill="#0f766e" fill-opacity="0.9"/><rect x="50" y="74" width="19" height="19" rx="2" fill="#dc2626" fill-opacity="0.8"><animate attributeName="fill-opacity" values="0.8;0.8;0.06;0.06;0.8" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></rect><rect x="70" y="74" width="19" height="19" rx="2" fill="#dc2626" fill-opacity="0.8"><animate attributeName="fill-opacity" values="0.8;0.8;0.06;0.06;0.8" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></rect><rect x="90" y="74" width="19" height="19" rx="2" fill="#dc2626" fill-opacity="0.8"><animate attributeName="fill-opacity" values="0.8;0.8;0.06;0.06;0.8" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></rect><rect x="30" y="94" width="19" height="19" rx="2" fill="#dc2626" fill-opacity="0.8"><animate attributeName="fill-opacity" values="0.8;0.8;0.06;0.06;0.8" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></rect><rect x="50" y="94" width="19" height="19" rx="2" fill="#1d4ed8" fill-opacity="0.9"/><rect x="70" y="94" width="19" height="19" rx="2" fill="#dc2626" fill-opacity="0.8"><animate attributeName="fill-opacity" values="0.8;0.8;0.06;0.06;0.8" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></rect><rect x="90" y="94" width="19" height="19" rx="2" fill="#dc2626" fill-opacity="0.8"><animate attributeName="fill-opacity" values="0.8;0.8;0.06;0.06;0.8" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></rect><rect x="30" y="114" width="19" height="19" rx="2" fill="#dc2626" fill-opacity="0.8"><animate attributeName="fill-opacity" values="0.8;0.8;0.06;0.06;0.8" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></rect><rect x="50" y="114" width="19" height="19" rx="2" fill="#dc2626" fill-opacity="0.8"><animate attributeName="fill-opacity" values="0.8;0.8;0.06;0.06;0.8" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></rect><rect x="70" y="114" width="19" height="19" rx="2" fill="#b45309" fill-opacity="0.9"/><rect x="90" y="114" width="19" height="19" rx="2" fill="#dc2626" fill-opacity="0.8"><animate attributeName="fill-opacity" values="0.8;0.8;0.06;0.06;0.8" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></rect><rect x="30" y="134" width="19" height="19" rx="2" fill="#dc2626" fill-opacity="0.8"><animate attributeName="fill-opacity" values="0.8;0.8;0.06;0.06;0.8" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></rect><rect x="50" y="134" width="19" height="19" rx="2" fill="#dc2626" fill-opacity="0.8"><animate attributeName="fill-opacity" values="0.8;0.8;0.06;0.06;0.8" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></rect><rect x="70" y="134" width="19" height="19" rx="2" fill="#dc2626" fill-opacity="0.8"><animate attributeName="fill-opacity" values="0.8;0.8;0.06;0.06;0.8" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></rect><rect x="90" y="134" width="19" height="19" rx="2" fill="#6d28d9" fill-opacity="0.9"/>
+      <text x="69.5" y="167" text-anchor="middle" font-size="9" fill="#475569">slot &#215; slot correlation</text>
+      <g>
+        <text x="130" y="88" font-size="10.5" font-weight="700" fill="#475569">Before training</text>
+        <text x="130" y="104" font-size="9.5" fill="#334155">slots hold redundant copies</text>
+        <text x="130" y="120" font-size="9.5" font-weight="700" fill="#dc2626">inter-slot CKA &#8776; 0.88</text>
+        <animate attributeName="opacity" values="1;1;0;0;1" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/>
+      </g>
+      <g opacity="0">
+        <text x="130" y="88" font-size="10.5" font-weight="700" fill="#0f766e">After training</text>
+        <text x="130" y="104" font-size="9.5" fill="#334155">each slot holds distinct information</text>
+        <text x="130" y="120" font-size="9.5" font-weight="700" fill="#0f766e">inter-slot CKA &lt; 0.01</text>
+        <animate attributeName="opacity" values="0;0;1;1;0" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/>
+      </g>
+      <text x="130" y="146" font-size="9" fill="#64748b">loss drives off-diagonal entries to 0</text>
+    </svg>
+    <p>Split intermediate activation vectors <code>h &isin; R<sup>d</sup></code> into <code>K</code> dense subvectors (slots) and train them to be mutually decorrelated (<code>CKA &rarr; 0</code>) so each subvector captures distinct, non-redundant information instead of redundant entangled copies.</p>
+  </div>
+  <div class="pillar-card">
+    <h4>2. Relational Familiarity via Energy Basins (Hebbian Binding)</h4>
+    <svg viewBox="0 0 320 172" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" role="img" aria-label="Energy landscape: training carves low-energy basins for real slot combinations and raises the energy of slot-shuffled chimeras">
+
+      <path d="M10 95 C40 95,50 100,70 100 C90 100,130 92,160 92 C190 92,230 100,250 100 C270 100,280 95,310 95" fill="none" stroke="#1d4ed8" stroke-width="2.2"><animate attributeName="d" values="M10 95 C40 95,50 100,70 100 C90 100,130 92,160 92 C190 92,230 100,250 100 C270 100,280 95,310 95;M10 95 C40 95,50 100,70 100 C90 100,130 92,160 92 C190 92,230 100,250 100 C270 100,280 95,310 95;M10 80 C40 80,45 140,70 140 C95 140,130 72,160 72 C190 72,225 140,250 140 C275 140,280 80,310 80;M10 80 C40 80,45 140,70 140 C95 140,130 72,160 72 C190 72,225 140,250 140 C275 140,280 80,310 80;M10 95 C40 95,50 100,70 100 C90 100,130 92,160 92 C190 92,230 100,250 100 C270 100,280 95,310 95" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></path>
+      <path d="M54.0 22 Q62.0 14 70.0 22" fill="none" stroke="#0f766e" stroke-width="1.4"/><path d="M70.0 22 Q78.0 14 86.0 22" fill="none" stroke="#0f766e" stroke-width="1.4"/><path d="M54.0 22 Q70.0 6 86.0 22" fill="none" stroke="#0f766e" stroke-width="1.4"/><rect x="47.5" y="22" width="13" height="13" rx="2" fill="#0f766e"/><rect x="63.5" y="22" width="13" height="13" rx="2" fill="#1d4ed8"/><rect x="79.5" y="22" width="13" height="13" rx="2" fill="#b45309"/><text x="70" y="46" text-anchor="middle" font-size="9" font-weight="700" fill="#0f766e">fact A</text><path d="M144.0 22 Q152.0 14 160.0 22" fill="none" stroke="#dc2626" stroke-width="1.4" stroke-dasharray="2,2"/><path d="M160.0 22 Q168.0 14 176.0 22" fill="none" stroke="#dc2626" stroke-width="1.4" stroke-dasharray="2,2"/><path d="M144.0 22 Q160.0 6 176.0 22" fill="none" stroke="#0f766e" stroke-width="1.4"/><rect x="137.5" y="22" width="13" height="13" rx="2" fill="#0f766e"/><rect x="153.5" y="22" width="13" height="13" rx="2" fill="#93c5fd"/><rect x="169.5" y="22" width="13" height="13" rx="2" fill="#b45309"/><text x="160" y="46" text-anchor="middle" font-size="9" font-weight="700" fill="#dc2626">chimera</text><path d="M234.0 22 Q242.0 14 250.0 22" fill="none" stroke="#0f766e" stroke-width="1.4"/><path d="M250.0 22 Q258.0 14 266.0 22" fill="none" stroke="#0f766e" stroke-width="1.4"/><path d="M234.0 22 Q250.0 6 266.0 22" fill="none" stroke="#0f766e" stroke-width="1.4"/><rect x="227.5" y="22" width="13" height="13" rx="2" fill="#5eead4"/><rect x="243.5" y="22" width="13" height="13" rx="2" fill="#93c5fd"/><rect x="259.5" y="22" width="13" height="13" rx="2" fill="#fcd34d"/><text x="250" y="46" text-anchor="middle" font-size="9" font-weight="700" fill="#0f766e">fact B</text><line x1="70" y1="50" x2="70" y2="89" stroke="#94a3b8" stroke-dasharray="2,2"><animate attributeName="y2" values="89;89;129;129;89" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></line><circle cx="70" cy="95" r="5" fill="#0f766e"><animate attributeName="cy" values="95;95;135;135;95" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></circle><line x1="160" y1="50" x2="160" y2="81" stroke="#94a3b8" stroke-dasharray="2,2"><animate attributeName="y2" values="81;81;61;61;81" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></line><circle cx="160" cy="87" r="5" fill="#dc2626"><animate attributeName="cy" values="87;87;67;67;87" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></circle><line x1="250" y1="50" x2="250" y2="89" stroke="#94a3b8" stroke-dasharray="2,2"><animate attributeName="y2" values="89;89;129;129;89" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></line><circle cx="250" cy="95" r="5" fill="#0f766e"><animate attributeName="cy" values="95;95;135;135;95" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></circle>
+      <text x="8" y="66" font-size="9" fill="#64748b">E(Z)</text>
+      <g opacity="0">
+        <text x="70" y="154" text-anchor="middle" font-size="9" fill="#0f766e">low E</text>
+        <text x="250" y="154" text-anchor="middle" font-size="9" fill="#0f766e">low E</text>
+        <text x="170" y="64" font-size="9" font-weight="700" fill="#dc2626">high E &#8594; novel</text>
+        <animate attributeName="opacity" values="0;0;1;1;0" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/>
+      </g>
+      <text x="160" y="168" text-anchor="middle" font-size="9.5" fill="#475569">untrained: flat energy<animate attributeName="opacity" values="1;1;0;0;1" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></text>
+      <text x="160" y="168" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1d4ed8" opacity="0">trained: familiar tuples sit in basins<animate attributeName="opacity" values="0;0;1;1;0" dur="7s" repeatCount="indefinite" keyTimes="0;0.3;0.45;0.88;1"/></text>
+    </svg>
+    <p>Jointly learn a pairwise associative energy <code>E(Z)</code> over subvector interactions trained against slot-shuffled chimeric negatives: familiar combinations carve <strong>low-energy basins</strong> while unfamiliar combinations land on <strong>high-energy peaks</strong>, yielding an intrinsic single-pass novelty signal.</p>
+  </div>
+</div>
+
+<p>
+  DREGA belongs to a family of representation-geometry regularizers that aim to make representations modular, generalizable and robust, together with <a href="https://arxiv.org/abs/2611.11862v1" target="_blank" rel="noopener">Unified Factored Organizers (UFO)</a>, <a href="https://the-puzzler.github.io/blog/beautiful-on-the-inside/" target="_blank" rel="noopener">Activation Nearest-Neighbour Alignment (ANNA)</a> and <a href="https://yihuaihong.github.io/manifolds/" target="_blank" rel="noopener">Manifold Pretraining Engineering</a>. In earlier experiments without editing (code in our repository), DREGA gave <code>5.7&times;</code> higher <code>PGD-10</code> adversarial accuracy without adversarial training and <code>+5.6 pts</code> black-box Square Attack robustness on CIFAR-10, <code>+9.5 pts</code> held-out QA generalization on a <code>13M</code> BioS GPT, and an AUROC of <code>0.743</code> (vs. <code>0.579</code> for NLL) for detecting article-splice chimeras on an <code>82M</code> WikiText-103 LM.
+</p>
+
+<!-- FIGURE 1: CONCEPTUAL ARCHITECTURE SVG -->
+<div class="figure">
+  <svg viewBox="0 0 840 330" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">
+    <defs>
+      <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+      </marker>
+      <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+      </marker>
+      <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+      </marker>
+      <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+      </marker>
+    </defs>
+
+    <!-- LEFT PANEL: SDR -> DREGA RESIDUAL STREAM & ENERGY BASINS -->
+    <rect x="6" y="6" width="404" height="318" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="208" y="27" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">(a) Direct DREGA: Dense SDR Slots &amp; Hebbian Energy Basins</text>
+
+    <!-- Residual vector h -->
+    <rect x="26" y="42" width="110" height="34" rx="5" fill="#e2e8f0" stroke="#64748b" stroke-width="1.2"/>
+    <text x="81" y="57" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Residual State h</text>
+    <text x="81" y="70" text-anchor="middle" font-size="9.5" fill="#475569">d = 4096 (Llama-3-8B)</text>
+
+    <!-- Arrow h -> K slots -->
+    <line x1="136" y1="59" x2="162" y2="59" stroke="#475569" stroke-width="1.6" marker-end="url(#arr-slate)"/>
+
+    <!-- K Factorized Subvectors -->
+    <g transform="translate(166, 40)">
+      <rect x="0" y="0" width="38" height="38" rx="4" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.3"/>
+      <text x="19" y="23" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">Z&#x2081;</text>
+      <rect x="43" y="0" width="38" height="38" rx="4" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.3"/>
+      <text x="62" y="23" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">Z&#x2082;</text>
+      <rect x="86" y="0" width="38" height="38" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1.3"/>
+      <text x="105" y="23" text-anchor="middle" font-size="10.5" font-weight="700" fill="#b45309">Z&#x2083;</text>
+      <text x="136" y="23" text-anchor="middle" font-size="12" font-weight="700" fill="#64748b">&hellip;</text>
+      <rect x="148" y="0" width="40" height="38" rx="4" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.3"/>
+      <text x="168" y="23" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6d28d9">Z&#x2096;</text>
+      <text x="94" y="51" text-anchor="middle" font-size="9.5" fill="#475569">Orthogonal mix Q = exp(A &minus; A&#x1D40;) &isin; O(K)</text>
+    </g>
+
+    <!-- Two downward branches -->
+    <line x1="215" y1="95" x2="112" y2="122" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arr-teal)"/>
+    <line x1="305" y1="95" x2="305" y2="122" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arr-blue)"/>
+
+    <!-- Branch 1: Decorrelation -->
+    <rect x="24" y="126" width="174" height="72" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.3"/>
+    <text x="111" y="144" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">1. Cross-Slot Decorrelation</text>
+    <text x="111" y="159" text-anchor="middle" font-size="9.5" fill="#334155">Scale-free correlation &rarr; 0</text>
+    <text x="111" y="173" text-anchor="middle" font-size="9.5" fill="#334155">Inter-slot CKA: 0.88 &rarr; &lt;0.01</text>
+    <text x="111" y="188" text-anchor="middle" font-size="9" font-weight="600" fill="#0f766e">(non-redundant dense SDR slots)</text>
+
+    <!-- Branch 2: Bilinear Energy -->
+    <rect x="210" y="126" width="184" height="72" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.3"/>
+    <text x="302" y="144" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">2. Pairwise Relational Energy</text>
+    <text x="302" y="159" text-anchor="middle" font-size="9.5" fill="#334155">E(Z) = &minus;&Sigma; &#x1E91;&#x2090;&#x1D40; W&#x2090;&#x2098; &#x1E91;&#x2098; (cosine)</text>
+    <text x="302" y="173" text-anchor="middle" font-size="9.5" fill="#334155">Real tuple vs. slot-shuffled chimera</text>
+    <text x="302" y="188" text-anchor="middle" font-size="9" font-weight="600" fill="#1d4ed8">(Hebbian familiarity &amp; novelty score)</text>
+
+    <!-- Energy Landscape Illustration -->
+    <rect x="24" y="210" width="370" height="98" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
+    <text x="36" y="226" font-size="10" font-weight="700" fill="#334155">Learned Energy Landscape E(Z):</text>
+    <!-- Smooth basin curve -->
+    <path d="M 38 242 C 66 242, 76 292, 112 292 C 148 292, 158 238, 206 238 C 254 238, 264 292, 300 292 C 336 292, 348 242, 380 242" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
+    <!-- Familiar real facts in basins -->
+    <circle cx="112" cy="288" r="5" fill="#0f766e"/>
+    <text x="112" y="304" text-anchor="middle" font-size="9" font-weight="700" fill="#0f766e">Familiar Fact A (low E)</text>
+    <circle cx="300" cy="288" r="5" fill="#0f766e"/>
+    <text x="300" y="304" text-anchor="middle" font-size="9" font-weight="700" fill="#0f766e">Familiar Fact B (low E)</text>
+    <!-- Chimeric negative on high ridge -->
+    <circle cx="206" cy="238" r="5" fill="#dc2626"/>
+    <text x="206" y="228" text-anchor="middle" font-size="9" font-weight="700" fill="#dc2626">Chimeric / Unfamiliar (high E)</text>
+
+    <!-- RIGHT PANEL: SWIGLU KEY SPACE (COLLAPSED VS DREGA) -->
+    <rect x="422" y="6" width="412" height="318" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+    <text x="628" y="27" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">(b) SwiGLU Key Geometry (<tspan font-family="JetBrains Mono, Fira Code, Consolas, monospace" font-size="11.5">DREGA</tspan>) &rarr; Clean Edits</text>
+
+    <!-- Top subbox: Standard Collapsed Keys -->
+    <rect x="438" y="42" width="380" height="108" rx="6" fill="#fff7ed" stroke="#fdba74" stroke-width="1.2"/>
+    <text x="450" y="59" font-size="10.5" font-weight="700" fill="#9a3412">Standard Pretrained / Vanilla-FT SwiGLU Keys (Low Edit SIR)</text>
+    <!-- Origin and overlapping vectors -->
+    <circle cx="495" cy="130" r="3" fill="#475569"/>
+    <line x1="495" y1="130" x2="588" y2="82" stroke="#b45309" stroke-width="2.4" marker-end="url(#arr-amber)"/>
+    <line x1="495" y1="130" x2="600" y2="95" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="4,2" marker-end="url(#arr-amber)"/>
+    <line x1="495" y1="130" x2="565" y2="115" stroke="#64748b" stroke-width="2" marker-end="url(#arr-slate)"/>
+    <text x="594" y="80" font-size="9.5" font-weight="700" fill="#9a3412">k(Entity A)</text>
+    <text x="606" y="99" font-size="9.5" font-weight="700" fill="#dc2626">k(Neighbor B) &larr; collides!</text>
+    <text x="572" y="122" font-size="9.5" fill="#475569">k(Paraphrase A') &larr; misaligned</text>
+    <text x="450" y="143" font-size="9.2" fill="#7c2d12">Editing A via &Delta;W &prop; r&#x2090; k&#x2090;&#x1D40; leaks onto Neighbor B &amp; requires larger ||&Delta;W||&#x2097;</text>
+
+    <!-- Bottom subbox: DREGA Orthogonalized Keys -->
+    <rect x="438" y="160" width="380" height="114" rx="6" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.3"/>
+    <text x="450" y="177" font-size="10.5" font-weight="700" fill="#0f766e">DREGA SwiGLU Keys (High Edit SIR, +61% on Llama-3-8B)</text>
+    <!-- Origin and orthogonal vectors -->
+    <circle cx="495" cy="252" r="3" fill="#475569"/>
+    <!-- Entity A + Paraphrase A' aligned tightly -->
+    <line x1="495" y1="252" x2="578" y2="195" stroke="#0f766e" stroke-width="2.6" marker-end="url(#arr-teal)"/>
+    <line x1="495" y1="252" x2="586" y2="202" stroke="#14b8a6" stroke-width="2.0" stroke-dasharray="4,2" marker-end="url(#arr-teal)"/>
+    <!-- Neighbor B orthogonal -->
+    <line x1="495" y1="252" x2="598" y2="252" stroke="#1d4ed8" stroke-width="2.4" marker-end="url(#arr-blue)"/>
+    <!-- Right-angle arc/box -->
+    <path d="M 518 252 A 23 23 0 0 0 513 239" fill="none" stroke="#0f766e" stroke-width="1.2"/>
+    <text x="526" y="242" font-size="8.5" font-weight="700" fill="#0f766e">&perp; top-k=8</text>
+    <text x="585" y="194" font-size="9.5" font-weight="700" fill="#0f766e">k(A) &amp; k(A') aligned (m=0.85)</text>
+    <text x="605" y="256" font-size="9.5" font-weight="700" fill="#1d4ed8">k(Neighbor B) orthogonal</text>
+    <text x="450" y="268" font-size="9.2" fill="#115e59">AlphaEdit / ENCORE edit transfers cleanly to A' with minimal leakage onto B</text>
+
+    <!-- Zero overhead footer badge -->
+    <rect x="438" y="282" width="380" height="30" rx="5" fill="#0f172a"/>
+    <text x="628" y="301" text-anchor="middle" font-size="10.2" font-weight="700" fill="#ffffff">Hooks removed after training: standard checkpoint, no inference or edit overhead</text>
+  </svg>
+  <div class="fig-caption">
+    <strong>Figure 1. Original DREGA language architecture.</strong>
+    <em>(a)</em> Residual hidden states are split into <code>K</code> dense subvectors (analogous to co-active SDR components), mixed by an orthogonal matrix <code>Q</code>, decorrelated across slots, and scored by a pairwise cosine bilinear energy <code>E(Z)</code> that assigns low energy to real feature combinations and high energy to slot-shuffled chimeras.
+    <em>(b)</em> In parallel, repulsion of the <code>top-k=8</code> colliding keys (against the batch and a FIFO queue) and margin-capped subject alignment spread apart the SwiGLU keys entering <code>mlp.down_proj</code>. The goal is to raise <code>Edit SIR</code> and reduce interference during editing.
+  </div>
+</div>
+
+<p class="note">The animations illustrate the DREGA design principles, and Figure 1 shows the earlier language implementation. The FineWeb experiments below use orthogonal slot decorrelation and fixed cosine losses on SwiGLU keys. The CNN experiment uses learned slot energy.</p>
+
+<h3 id="sec-1-2">1.2 Weight-space editing as a falsifiable test of modular knowledge</h3>
+<p>
+  Lower inter-slot CKA or readable Sparse Autoencoder (SAE) features are useful diagnostics, but they do not prove that knowledge is modular. <a href="https://arxiv.org/abs/2503.09532" target="_blank" rel="noopener">SAEBench</a> and work on <a href="https://arxiv.org/abs/2409.14507" target="_blank" rel="noopener">feature absorption</a> show that SAE features can split, absorb each other and have exceptions, unless they are compared at matched reconstruction fidelity and sparsity together with causal ablation or patching.
+</p>
+<p>
+  Continual weight-space editing gives a more direct test. We edit learned facts in the weights, starting with synthetic biographies (with attribute, same-value and unrelated controls) and moving to Wikipedia-based benchmarks, and measure four things at matched edit success and budget: (1) efficacy and paraphrase generalization, (2) locality on unrelated facts, same-entity attributes and shared-value neighbors, (3) persistence and portability over hundreds to thousands of sequential edits, and (4) edit cost (<code>||&Delta;W||<sub>F</sub></code>, compute and fluency drift <code>&Delta;PPL</code>).
+</p>
+
+<h3 id="sec-1-3">1.3 The SwiGLU key bottleneck under AlphaEdit and ENCORE</h3>
+<p>
+  Lifelong editing methods, from <a href="https://arxiv.org/abs/2202.05262" target="_blank" rel="noopener">ROME</a> and <a href="https://arxiv.org/abs/2210.07229" target="_blank" rel="noopener">MEMIT</a> to <a href="https://arxiv.org/abs/2410.02355" target="_blank" rel="noopener">AlphaEdit (ICLR 2025 Outstanding Paper)</a> and <a href="https://aclanthology.org/2025.findings-emnlp.1234.pdf" target="_blank" rel="noopener">ENCORE (EMNLP 2025)</a>, act only at edit time, on the frozen key space of the pretrained model. Their closed-form MLP update &Delta;<em>W</em><sub><em>l</em></sub> &isin; &Ropf;<sup><em>d</em><sub><em>h</em></sub>&times;<em>d</em><sub><em>k</em></sub></sup> has the form:
+</p>
+<div class="eq">
+  &Delta;<em>W</em><sub><em>l</em></sub> = <em>R</em><sub><em>l</em></sub> <em>K</em><sub>1</sub><sup>&top;</sup> <em>P</em><sub><em>l</em></sub> (<em>K</em><sub><em>p</em></sub> <em>K</em><sub><em>p</em></sub><sup>&top;</sup> <em>P</em><sub><em>l</em></sub> + <em>K</em><sub>1</sub> <em>K</em><sub>1</sub><sup>&top;</sup> <em>P</em><sub><em>l</em></sub> + &lambda;<em>I</em>)<sup>&minus;1</sup>
+</div>
+<p>
+  Transfer to a paraphrase <em>i'</em> grows with &langle;<em>k</em><sub><em>i</em></sub>, <em>k</em><sub><em>i'</em></sub>&rangle;, and leakage onto a neighboring entity <em>j</em> grows with |&langle;<em>k</em><sub><em>i</em></sub>, <em>k</em><sub><em>j</em></sub>&rangle;|. We summarize this trade-off as the <strong>Editing Signal-to-Interference Ratio (Edit SIR)</strong>:
+</p>
+<div class="eq">
+  Edit SIR<sub>nb</sub> = E[cos(<em>k</em><sub><em>i</em></sub>, <em>k</em><sub><em>i'</em></sub>)] / E[|cos(<em>k</em><sub><em>i</em></sub>, <em>k</em><sub><em>j</em></sub>)|], &nbsp;&nbsp;&nbsp;&nbsp;
+  Edit SIR<sub>sv</sub> = E[cos(<em>k</em><sub><em>i</em></sub>, <em>k</em><sub><em>i'</em></sub>)] / E<sub><em>y</em><sub><em>i</em></sub>=<em>y</em><sub><em>j</em></sub>, <em>i</em>&ne;<em>j</em></sub>[|cos(<em>k</em><sub><em>i</em></sub>, <em>k</em><sub><em>j</em></sub>)|]
+</div>
+<p>Edit SIR describes key geometry before editing. The experiments below separately measure what an edit changes, whether it transfers to a rephrasing, and what it leaves intact.</p>
+</section>
+
+<section aria-labelledby="sec-2">
+<h2 id="sec-2">2. Training objective</h2>
+<p>Decorrelated Representations with Energy-based Grouped Activations (DREGA) adds auxiliary losses to the ordinary task loss. It represents a dense activation as a set of subvectors, or slots. The factorization loss penalizes cross-slot correlations after standardizing features. The two experiments instantiate the relational term differently.</p>
+<ul>
+  <li><strong>CNN.</strong> Learned spatial attention pools a feature map into eight 64-dimensional slots. Both spatial-slot arms also regularize projection orthogonality. A cosine bilinear energy head learns to score intact slot combinations below combinations assembled by shuffling slots across images. We report a spatial-slot factorization arm and a spatial-slot factorization-plus-energy arm.</li>
+  <li><strong>Transformer.</strong> We split a token's 640-dimensional residual into sixteen 40-dimensional slots and mix them orthogonally before computing the decorrelation loss. The relational terms act on SwiGLU keys. They repel highly similar keys from different sequences and align keys for distant repeats of a token within a sequence. The all-layer outlier variant also uses slot interference and hinged key and residual kurtosis penalties. The FineWeb experiments use fixed cosine key losses and omit the learned energy head. Removing the training hooks leaves a standard Qwen2 checkpoint.</li>
+</ul>
+</section>
+
+<section aria-labelledby="sec-3">
+<h2 id="sec-3">3. Vision training on CIFAR-10</h2>
+<p>We compare ResNet-9 variants trained for 30 epochs on all 50,000 CIFAR-10 training images with standard classification supervision and no adversarial training. Results are means over two seeds. Clean accuracy uses the 10,000-image test set. The attack results use a 2,000-image test subset and 10-step projected gradient descent (PGD) with an ℓ∞ perturbation budget.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="CIFAR-10 results">
+<table>
+  <caption>Table 1. CIFAR-10 accuracy in percent under clean and attacked inputs.</caption>
+  <thead><tr><th scope="col">Recipe</th><th scope="col">Clean</th><th scope="col">PGD 1/255</th><th scope="col">PGD 2/255</th><th scope="col">PGD 4/255</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Vanilla CNN</th><td>92.3</td><td>49.5</td><td>15.8</td><td>1.8</td></tr>
+    <tr><th scope="row">Spatial slots + decorrelation</th><td>92.6</td><td>51.4</td><td>19.9</td><td>8.9</td></tr>
+    <tr><th scope="row">Spatial slots + decorrelation + energy</th><td>92.4</td><td>52.0</td><td>21.4</td><td>10.3</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The largest gain occurs at 4/255, where the full variant improves accuracy by 8.5 percentage points. The comparison with vanilla changes both the classification readout and the loss. Within the spatial-slot architecture, adding the energy term improves the reported PGD accuracies, with a 0.2-point clean accuracy decrease. These results cover the tested attack settings. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_cifar10_v2_report.md">CNN protocol and results</a></p>
+</section>
+
+<section aria-labelledby="sec-4">
+<h2 id="sec-4">4. Language pretraining on FineWeb-Edu</h2>
+<p>We train a 94.1M-parameter, 12-layer Qwen2 on 200M tokens from a 70/30 mixture of FineWeb-Edu and WikiText-103. The seed-0 runs share initialization and batch order. CounterFact and ZsRE editing examples are held out of the training pipeline. We apply AlphaEdit to layers 3–6 across recipes, including those trained with all-layer regularization. Each benchmark runs 500 sequential edits in batches of 100.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="FineWeb sequential editing results">
+<table>
+  <caption>Table 2. Selected completed pretraining arms, evaluated with the same AlphaEdit protocol. DREGA variants were explored on the same training seed.</caption>
+  <thead><tr><th scope="col">Metric</th><th scope="col">Vanilla</th><th scope="col">Four-layer DREGA</th><th scope="col">All-layer DREGA with outlier penalties</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Pre-edit PPL, FineWeb / WT103</th><td>45.35 / 33.58</td><td>46.45 / 34.19</td><td>45.50 / 33.50</td></tr>
+    <tr><th scope="row">CounterFact edit success, top-1 (%)</th><td>55.0</td><td>66.0</td><td>68.2</td></tr>
+    <tr><th scope="row">CounterFact paraphrase top-1 (%)</th><td>24.6</td><td>26.3</td><td>20.1</td></tr>
+    <tr><th scope="row">CounterFact neighborhood KL</th><td>0.822</td><td>0.681</td><td>0.731</td></tr>
+    <tr><th scope="row">CounterFact first-batch retention, top-1 (%)</th><td>30.0</td><td>40.0</td><td>39.0</td></tr>
+    <tr><th scope="row">CounterFact post-edit WT103 ΔPPL</th><td>+7.89</td><td>+3.85</td><td>+4.32</td></tr>
+    <tr><th scope="row">ZsRE exact rephrase accuracy (%)</th><td>29.4</td><td>25.4</td><td>21.6</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The four-layer recipe improves CounterFact edit success and paraphrase accuracy while reducing collateral drift. The all-layer outlier recipe keeps pre-edit perplexity near vanilla and preserves much of the locality gain. Its edits generalize less well to rephrasings. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_fineweb_scratch_pilot_report.md">Language protocol and full benchmark tables</a></p>
+</section>
+
+<section aria-labelledby="sec-5">
+<h2 id="sec-5">5. Model quantization</h2>
+<p><strong>DREGA reduced the quantization penalty for some 56M recipes. The 94M FineWeb runs show no consistent reduction.</strong> Here, the penalty is the percentage increase in WikiText-103 perplexity (PPL) after rounding the trained model to low precision.</p>
+<ul>
+  <li><strong>56M pilot.</strong> The 32-slot DREGA arm reduced the penalty in all three tested formats. With 4-bit weights and 8-bit activations (W4A8), the increase fell from <strong>1.34% to 1.05%</strong>. Stronger key repulsion in a separate arm raised it to 1.71%. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_dare_scale_tune_and_1b_report.md">56M tuning report</a></li>
+  <li><strong>94M FineWeb pilot.</strong> The outlier arm finished at <strong>34.30 W4A8 PPL</strong> versus vanilla's <strong>34.34</strong>, because it started at slightly lower PPL. Quantization itself cost the outlier arm <strong>2.39%</strong>, versus <strong>2.28%</strong> for vanilla. Extending the key losses to every layer also lowered layer-0 key kurtosis while increasing all three penalties. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_fineweb_scratch_pilot_report.md">FineWeb quantization results</a></li>
+</ul>
+<details>
+<summary>Full quantization results by recipe</summary>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Post-training quantization results">
+<table>
+  <caption>Table 3. Relative PPL increase after round-to-nearest quantization, without quantization-aware training. W4A16 uses 4-bit weights and 16-bit activations. Lower increases are better. Compare each recipe with vanilla in the same regime.</caption>
+  <thead><tr><th scope="col">Training regime and recipe</th><th scope="col">Unquantized PPL</th><th scope="col">W4A16 group 128</th><th scope="col">W4A16 per channel</th><th scope="col">W4A8 group 128</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">56M vanilla</th><td>125.45</td><td>+1.32%</td><td>+2.30%</td><td>+1.34%</td></tr>
+    <tr><th scope="row">56M DREGA, 8 slots</th><td>123.18</td><td>+1.12%</td><td>+2.64%</td><td>+1.17%</td></tr>
+    <tr><th scope="row">56M DREGA, 16 slots</th><td>123.73</td><td>+1.19%</td><td>+1.99%</td><td>+1.19%</td></tr>
+    <tr><th scope="row">56M DREGA, 32 slots</th><td>123.62</td><td>+1.01%</td><td>+1.84%</td><td>+1.05%</td></tr>
+    <tr><th scope="row">56M DREGA, 16 slots, stronger repulsion</th><td>124.23</td><td>+1.66%</td><td>+2.35%</td><td>+1.71%</td></tr>
+    <tr><th scope="row">94M FineWeb vanilla</th><td>33.58</td><td>+2.20%</td><td>+3.17%</td><td>+2.28%</td></tr>
+    <tr><th scope="row">94M FineWeb four-layer DREGA</th><td>34.19</td><td>+2.27%</td><td>+3.44%</td><td>+2.34%</td></tr>
+    <tr><th scope="row">94M FineWeb original all-layer DREGA</th><td>33.53</td><td>+2.20%</td><td>+3.28%</td><td>+2.27%</td></tr>
+    <tr><th scope="row">94M FineWeb DREGA with all-layer key losses</th><td>33.74</td><td>+2.53%</td><td>+3.76%</td><td>+2.58%</td></tr>
+    <tr><th scope="row">94M FineWeb DREGA with extra edit-layer factorization</th><td>33.84</td><td>+2.34%</td><td>+3.53%</td><td>+2.39%</td></tr>
+    <tr><th scope="row">94M FineWeb all-layer DREGA with outlier penalties</th><td>33.50</td><td>+2.32%</td><td>+3.30%</td><td>+2.39%</td></tr>
+  </tbody>
+</table>
+</div>
+</details>
+</section>
+
+<section aria-labelledby="sec-6">
+<h2 id="sec-6">6. What the experiments establish</h2>
+<p>DREGA changes measurable behavior when trained from scratch in both model families. The CNN experiment measures robustness to input perturbations. The language experiment measures edit locality and retention, alongside mixed results on paraphrase generalization. These are distinct outcomes, and the two recipes use different relational objectives. The evidence supports a training approach that can improve specific behaviors while retaining clean task performance in selected configurations.</p>
+</section>
+
+<section aria-labelledby="sec-7">
+<h2 id="sec-7">7. Future work and next steps</h2>
+<ol>
+  <li><strong>Replicate the from-scratch results.</strong> Finish the matched four-layer versus twelve-layer FineWeb comparison and repeat the strongest recipe against vanilla on fresh seeds. On CIFAR-10, add a cross-entropy-only spatial-slot control and test whether the robustness gain holds under stronger evaluations.</li>
+  <li><strong>Isolate what improves editing.</strong> Compare decorrelation alone, the key losses alone, and their combination. Test learned energy separately, with the layer set fixed. Measure edit efficacy, locality, retention, and rephrase accuracy together. Use post-training quantization as a separate outcome.</li>
+  <li><strong>Test larger runs and knowledge transfer.</strong> Scale after the smaller runs establish a reproducible benefit. At larger scale, match training compute and check held-out PPL, editing, and throughput. Start cross-model transfer with individual facts. Multi-layer circuit transfer is a longer-term hypothesis.</li>
+</ol>
+<div class="figure">
+  <svg viewBox="0 0 820 205" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif">
+    <defs>
+      <marker id="arr-fw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="#1d4ed8"/>
+      </marker>
+    </defs>
+
+    <!-- Model A box -->
+    <rect x="14" y="20" width="215" height="164" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+    <text x="121" y="42" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">Source Model A (DREGA)</text>
+    <text x="121" y="58" text-anchor="middle" font-size="9.5" fill="#334155">Decorrelated slots + high Edit SIR</text>
+    <rect x="30" y="72" width="183" height="44" rx="5" fill="#ffffff" stroke="#5eead4" stroke-width="1.2"/>
+    <text x="121" y="90" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Localized MLP Memory &Delta;z&#x2090;</text>
+    <text x="121" y="105" text-anchor="middle" font-size="9" fill="#475569">(atomic factual edits / knowledge)</text>
+    <rect x="30" y="126" width="183" height="44" rx="5" fill="#ffffff" stroke="#93c5fd" stroke-width="1.2"/>
+    <text x="121" y="144" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Multi-Layer Attn+MLP Circuit</text>
+    <text x="121" y="159" text-anchor="middle" font-size="9" fill="#475569">(reasoning / complex capabilities)</text>
+
+    <!-- Middle Bridge: Unpaired Alignment -->
+    <rect x="282" y="20" width="256" height="164" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+    <text x="410" y="42" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">Unpaired Cross-LLM Alignment</text>
+    <text x="410" y="58" text-anchor="middle" font-size="9.5" fill="#334155">iKey / Plato's Imprint (no paired data)</text>
+    <rect x="298" y="72" width="224" height="44" rx="5" fill="#ffffff" stroke="#93c5fd" stroke-width="1.2"/>
+    <text x="410" y="90" text-anchor="middle" font-size="10" font-weight="700" fill="#1e40af">Near-Term: Residual Map T&#x2095;</text>
+    <text x="410" y="105" text-anchor="middle" font-size="9" fill="#475569">&Delta;z&#x2098; = T&#x2095; &Delta;z&#x2090; (aided by DREGA identifiability)</text>
+    <rect x="298" y="126" width="224" height="44" rx="5" fill="#fffbeb" stroke="#fcd34d" stroke-width="1.2"/>
+    <text x="410" y="144" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">Frontier: Multi-Layer Circuit Map</text>
+    <text x="410" y="159" text-anchor="middle" font-size="9" fill="#78350f">Align coupled attention + MLP sub-networks</text>
+
+    <!-- Model B box -->
+    <rect x="591" y="20" width="215" height="164" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+    <text x="698" y="42" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">Target Model B (DREGA)</text>
+    <text x="698" y="58" text-anchor="middle" font-size="9.5" fill="#334155">Own SwiGLU keys K&#x2098; + null-space P&#x2098;</text>
+    <rect x="607" y="72" width="183" height="44" rx="5" fill="#ffffff" stroke="#5eead4" stroke-width="1.2"/>
+    <text x="698" y="90" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">AlphaEdit / ENCORE Write</text>
+    <text x="698" y="105" text-anchor="middle" font-size="9" fill="#475569">Fact transplant without retraining</text>
+    <rect x="607" y="126" width="183" height="44" rx="5" fill="#ffffff" stroke="#93c5fd" stroke-width="1.2"/>
+    <text x="698" y="144" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Transferred Skill / Circuit</text>
+    <text x="698" y="159" text-anchor="middle" font-size="9" fill="#475569">Preserving Model B fluency &amp; locality</text>
+
+    <!-- Arrows -->
+    <line x1="229" y1="94" x2="278" y2="94" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arr-fw)"/>
+    <line x1="538" y1="94" x2="587" y2="94" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arr-fw)"/>
+    <line x1="229" y1="148" x2="278" y2="148" stroke="#1d4ed8" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-fw)"/>
+    <line x1="538" y1="148" x2="587" y2="148" stroke="#1d4ed8" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-fw)"/>
+  </svg>
+  <div class="fig-caption">
+    <strong>Figure 2. Research roadmap for cross-model knowledge transfer.</strong>
+    The solid arrows show the proposed single-fact experiment. The dashed arrows show the longer-term circuit-transfer hypothesis.
+  </div>
+</div>
+</section>
+
+<section aria-labelledby="references">
+<h2 id="references">References and reproducibility</h2>
+<ol class="refs">
+  <li>Ahmad, S., &amp; Hawkins, J. (2015). <a href="https://arxiv.org/abs/1503.07469" target="_blank" rel="noopener"><em>Properties of Sparse Distributed Representations and their Application to Hierarchical Temporal Memory</em></a>. arXiv:1503.07469.</li>
+  <li>Ahmad, S., &amp; Hawkins, J. (2016). <a href="https://arxiv.org/abs/1601.00720" target="_blank" rel="noopener"><em>How do neurons operate on sparse distributed representations? A mathematical theory of sparsity, neurons and active dendrites</em></a>. arXiv:1601.00720.</li>
+  <li>Kumar, A., Clune, J., Lehman, J., &amp; Stanley, K. O. (2025). <a href="https://arxiv.org/abs/2505.11581" target="_blank" rel="noopener"><em>Questioning Representational Optimism in Deep Learning: The Fractured Entangled Representation Hypothesis</em></a>. arXiv:2505.11581.</li>
+  <li>Hebb, D. O. (1949). <em>The Organization of Behavior: A Neuropsychological Theory</em>. Wiley.</li>
+  <li>Fang, J., Jiang, H., Wang, K., Ma, Y., Wang, X., He, X., &amp; Chua, T.-S. (2025). <a href="https://arxiv.org/abs/2410.02355" target="_blank" rel="noopener"><em>AlphaEdit: Null-Space Constrained Knowledge Editing for Language Models</em></a>. ICLR 2025 (Outstanding Paper).</li>
+  <li>Gupta, A., Prateepamornkul, P., Lu, M., Alaa, A., Hartvigsen, T., &amp; Anumanchipalli, G. (2025). <a href="https://aclanthology.org/2025.findings-emnlp.1234.pdf" target="_blank" rel="noopener"><em>Lifelong Knowledge Editing requires Better Regularization</em> (ENCORE)</a>. Findings of EMNLP 2025, pp. 22653&ndash;22675.</li>
+  <li>Meng, K., Bau, D., Andonian, A., &amp; Belinkov, Y. (2022). <a href="https://arxiv.org/abs/2202.05262" target="_blank" rel="noopener"><em>Locating and Editing Factual Associations in GPT</em> (ROME)</a>. NeurIPS 2022.</li>
+  <li>Meng, K., Sharma, A. S., Andonian, A., Belinkov, Y., &amp; Bau, D. (2023). <a href="https://arxiv.org/abs/2210.07229" target="_blank" rel="noopener"><em>Mass-Editing Memory in a Transformer</em> (MEMIT)</a>. ICLR 2023.</li>
+  <li>Zhong, Z., Wu, Z., Manning, C. D., Potts, C., &amp; Chen, D. (2023). <a href="https://arxiv.org/abs/2305.14795" target="_blank" rel="noopener"><em>MQuAKE: Assessing Knowledge Editing in Language Models via Multi-Hop Questions</em></a>. EMNLP 2023.</li>
+  <li>Karvonen, A., Rager, C., Lin, J., Tigges, C., Bloom, J., Chanin, D., Lau, Y.-T., Farrell, E., McDougall, C., Ayonrinde, K., Wearden, M., Conmy, A., Marks, S., &amp; Nanda, N. (2025). <a href="https://arxiv.org/abs/2503.09532" target="_blank" rel="noopener"><em>SAEBench: A Comprehensive Benchmark for Sparse Autoencoders in Language Model Interpretability</em></a>.</li>
+  <li>Chanin, D., Wilken-Smith, J., Dulka, T., Bhatnagar, H., &amp; Bloom, J. (2024). <a href="https://arxiv.org/abs/2409.14507" target="_blank" rel="noopener"><em>A is for Absorption: Studying Feature Splitting and Absorption in Sparse Autoencoders</em></a>.</li>
+  <li><a href="https://arxiv.org/abs/2611.11862v1" target="_blank" rel="noopener"><em>Are UFOs Real? Introducing Unified Factored Organizers</em></a>. arXiv:2611.11862v1.</li>
+  <li>Hong, Y. <a href="https://yihuaihong.github.io/manifolds/" target="_blank" rel="noopener"><em>Manifold Pretraining Engineering: Right Geometry, Right Time, Right Place</em></a>.</li>
+  <li><a href="https://the-puzzler.github.io/blog/beautiful-on-the-inside/" target="_blank" rel="noopener"><em>Beautiful on the Inside</em></a>.</li>
+  <li>Zheng, Y., et al. <a href="https://yjzheng.com/ikey/" target="_blank" rel="noopener"><em>iKey: Aligning Language Models with No Paired Data</em></a>.</li>
+  <li>Divergent Labs. <a href="https://github.com/divergentlabsxyz/platos-imprint" target="_blank" rel="noopener"><em>Plato's Imprint</em></a>.</li>
+</ol>
+<h3>Code and results</h3>
+<ul>
+  <li><a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_cifar10_v2_results.json">CIFAR-10 results</a> and <a href="https://github.com/SeanPedersen/dare-knowledge-representation/tree/main/results/fineweb_scratch_pilot">FineWeb checkpoints' evaluation artifacts</a>.</li>
+  <li><a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_llama3_8b_alphaedit_sota_report.md">Separate technical report on post-training Llama-3 adaptation</a>.</li>
+</ul>
+</section>
+</article>
+<div id="tooltip" role="tooltip" hidden></div>
+<script>
+// Marks every glossary shorthand in the paper and shows its definition on hover, focus or tap.
+(() => {
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const GAP_PX = 8;
+  const paper = document.querySelector(".paper");
+  const tooltip = document.getElementById("tooltip");
+
+  const definitions = new Map();
+  for (const dt of document.querySelectorAll("#glossary dt")) {
+    const dd = dt.nextElementSibling;
+    dd.id = `def-${definitions.size}`;
+    for (const match of (dt.dataset.match ?? dt.textContent).split("|")) definitions.set(match, dd);
+  }
+
+  const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const alternatives = [...definitions.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp);
+  // whole words only, allowing a plural "s"
+  const shorthand = new RegExp(`(?<!\\w)(${alternatives.join("|")})(?=s?(?!\\w))`, "g");
+
+  const walker = document.createTreeWalker(paper, NodeFilter.SHOW_TEXT);
+  const textNodes = [];
+  while (walker.nextNode()) {
+    if (!walker.currentNode.parentElement.closest("#toc, #glossary, style, script")) textNodes.push(walker.currentNode);
+  }
+
+  const alreadyFocusable = new Set();
+  const createTerm = (text, parent) => {
+    const definition = definitions.get(text);
+    const isSvg = parent.namespaceURI === SVG_NS;
+    const term = isSvg ? document.createElementNS(SVG_NS, "tspan") : document.createElement("span");
+    term.classList.add("term");
+    term.textContent = text;
+    term.dataset.def = definition.id;
+    // only the first occurrence joins the tab order, to keep keyboard navigation usable
+    if (!alreadyFocusable.has(definition) && !parent.closest("a, summary, svg")) {
+      alreadyFocusable.add(definition);
+      term.tabIndex = 0;
+      term.setAttribute("aria-describedby", definition.id);
+    }
+    return term;
+  };
+
+  for (const node of textNodes) {
+    const parts = node.data.split(shorthand);
+    if (parts.length === 1) continue;
+    // split() with one capture group puts the matches at odd indices
+    node.replaceWith(...parts.map((part, i) => (i % 2 ? createTerm(part, node.parentElement) : part)));
+  }
+
+  let activeTerm = null;
+  const hide = () => {
+    activeTerm = null;
+    tooltip.hidden = true;
+  };
+  const place = () => {
+    if (!activeTerm) return;
+    tooltip.style.left = tooltip.style.top = "0";
+    const anchor = activeTerm.getBoundingClientRect();
+    const { offsetWidth: width, offsetHeight: height } = tooltip;
+    const centered = anchor.left + (anchor.width - width) / 2;
+    const above = anchor.top - height - GAP_PX;
+    tooltip.style.left = `${Math.max(GAP_PX, Math.min(centered, document.documentElement.clientWidth - width - GAP_PX))}px`;
+    tooltip.style.top = `${above >= GAP_PX ? above : anchor.bottom + GAP_PX}px`;
+  };
+  const show = (term) => {
+    activeTerm = term;
+    const definition = document.getElementById(term.dataset.def);
+    tooltip.replaceChildren(...[...definition.childNodes].map((node) => node.cloneNode(true)));
+    tooltip.hidden = false;
+    place();
+  };
+  const showOrHide = (event) => {
+    const term = event.target.closest(".term");
+    if (term) show(term);
+    else hide();
+  };
+
+  document.addEventListener("pointerover", showOrHide);
+  document.addEventListener("pointerout", (event) => {
+    if (activeTerm && event.target.closest(".term") === activeTerm &&
+        !activeTerm.contains(event.relatedTarget) && document.activeElement !== activeTerm) hide();
+  });
+  document.addEventListener("focusin", showOrHide);
+  document.addEventListener("click", showOrHide);
+  document.addEventListener("focusout", hide);
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") hide(); });
+  document.addEventListener("scroll", place, { capture: true, passive: true });
+})();
+</script>
+</body>
+</html>
