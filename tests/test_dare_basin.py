@@ -23,6 +23,7 @@ from kr.dare_basin import (  # noqa: E402
     hinged_key_kurtosis_loss,
     sample_content_positions_masked,
 )
+from kr.losses import slot_interference_loss  # noqa: E402
 from kr.qwen_dare import sample_content_positions_fast  # noqa: E402
 
 
@@ -191,6 +192,24 @@ def test_sample_content_positions_masked() -> None:
     assert bool((cols >= 2).all())
 
 
+def test_slot_interference_exact_gram_equivalence() -> None:
+    torch.manual_seed(6)
+    for batch, slots_k, slot_d in ((64, 8, 16), (8, 8, 32)):
+        x_fast = torch.randn(batch, slots_k, slot_d, requires_grad=True)
+        x_ref = x_fast.detach().clone().requires_grad_(True)
+
+        loss_fast = slot_interference_loss(x_fast)
+        z = x_ref / x_ref.norm(dim=-1, keepdim=True).clamp_min(1e-6)
+        gram = torch.einsum("bkd,ckd->bck", z, z)
+        off_diag = ~torch.eye(batch, dtype=torch.bool)
+        loss_ref = gram[off_diag].square().mean()
+
+        assert torch.allclose(loss_fast, loss_ref, atol=1e-5, rtol=1e-5)
+        loss_fast.backward()
+        loss_ref.backward()
+        assert torch.allclose(x_fast.grad, x_ref.grad, atol=1e-5, rtol=1e-5)
+
+
 if __name__ == "__main__":
     test_fast_factorized_energy_exact_equivalence()
     test_group_basin_loss_finite_and_differentiable()
@@ -199,4 +218,5 @@ if __name__ == "__main__":
     test_aux_ramp_cooldown_schedule()
     test_dare_basin_adapter_all_layers_and_clean_removal()
     test_sample_content_positions_masked()
-    print("ALL 7 DARE_BASIN UNIT TESTS PASSED")
+    test_slot_interference_exact_gram_equivalence()
+    print("ALL 8 DARE_BASIN UNIT TESTS PASSED")

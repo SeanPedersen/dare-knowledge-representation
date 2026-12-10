@@ -314,6 +314,7 @@ class BasinArmConfig:
     cooldown_min_scale: float = 0.25
     ramp_steps: int = 200
     repeat_start_frac: float = 0.20
+    every_n_steps: int = 1
 
 
 class DAREBasinAdapter(nn.Module):
@@ -406,11 +407,19 @@ class DAREBasinAdapter(nn.Module):
         self._captured_hidden.clear()
         self._captured_keys.clear()
 
-    def _mixed_slots(self, layer_idx: int, rows: Tensor, cols: Tensor) -> Tensor:
+    def _mixed_slots(self, layer_idx: int, rows: Tensor, cols: Tensor, mix: Tensor | None = None) -> Tensor:
         h = self._captured_hidden[layer_idx][rows, cols].float()
         slots = h.reshape(-1, self.num_groups, self.slot_dim)
-        mix = orthogonal_mix_matrix(self.direct_skew[str(layer_idx)])
+        if mix is None:
+            mix = orthogonal_mix_matrix(self.direct_skew[str(layer_idx)])
         return torch.einsum("nkd,kj->njd", slots, mix)
+
+    def _batched_orthogonal_mixes(self, layer_indices: list[int]) -> dict[int, Tensor]:
+        if not layer_indices:
+            return {}
+        stacked = torch.stack([self.direct_skew[str(l)].float() for l in layer_indices], dim=0)
+        mixes = torch.linalg.matrix_exp(stacked - stacked.transpose(-1, -2))
+        return {l: mixes[i] for i, l in enumerate(layer_indices)}
 
     def compute_loss(
         self,
@@ -442,11 +451,11 @@ class DAREBasinAdapter(nn.Module):
 
         mixed_cache: dict[int, Tensor] = {}
         if rows.numel() >= 2:
-            for layer_idx in self.all_res_layers:
-                if layer_idx not in self._captured_hidden:
-                    continue
+            active_res = [l for l in self.all_res_layers if l in self._captured_hidden]
+            mixes_by_layer = self._batched_orthogonal_mixes(active_res)
+            for layer_idx in active_res:
                 lkey = str(layer_idx)
-                mixed = self._mixed_slots(layer_idx, rows, cols)
+                mixed = self._mixed_slots(layer_idx, rows, cols, mix=mixes_by_layer[layer_idx])
                 mixed_cache[layer_idx] = mixed
                 q_slots = self.slot_queues[lkey].valid()
                 w_l = self.layer_scales[layer_idx]

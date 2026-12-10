@@ -203,6 +203,63 @@ BASIN_ARM_SPECS: dict[str, BasinArmConfig] = {
         cooldown_frac=0.15,
         cooldown_min_scale=0.25,
     ),
+    "dare_allL_kneg045": BasinArmConfig(
+        name="dare_allL_kneg045",
+        use_dare=True,
+        residual_layers=ALL_8_LAYERS,
+        key_layers=(2, 3, 4, 5, 6),
+        basin_layers=(),
+        num_groups=16,
+        edge_scale=0.5,
+        fac_weight=0.04,
+        slot_interf_weight=0.03,
+        key_neg_weight=0.45,
+        key_kurt_weight=0.012,
+        key_kurt_target=12.0,
+        repeat_pos_weight=0.08,
+        repeat_margin=0.78,
+        cooldown_frac=0.15,
+        cooldown_min_scale=0.25,
+        every_n_steps=1,
+    ),
+    "dare_allL_kneg025": BasinArmConfig(
+        name="dare_allL_kneg025",
+        use_dare=True,
+        residual_layers=ALL_8_LAYERS,
+        key_layers=(2, 3, 4, 5, 6),
+        basin_layers=(),
+        num_groups=16,
+        edge_scale=0.5,
+        fac_weight=0.04,
+        slot_interf_weight=0.03,
+        key_neg_weight=0.25,
+        key_kurt_weight=0.010,
+        key_kurt_target=12.0,
+        repeat_pos_weight=0.08,
+        repeat_margin=0.78,
+        cooldown_frac=0.15,
+        cooldown_min_scale=0.25,
+        every_n_steps=1,
+    ),
+    "dare_allL_kneg045_e2": BasinArmConfig(
+        name="dare_allL_kneg045_e2",
+        use_dare=True,
+        residual_layers=ALL_8_LAYERS,
+        key_layers=(2, 3, 4, 5, 6),
+        basin_layers=(),
+        num_groups=16,
+        edge_scale=0.5,
+        fac_weight=0.04,
+        slot_interf_weight=0.03,
+        key_neg_weight=0.45,
+        key_kurt_weight=0.012,
+        key_kurt_target=12.0,
+        repeat_pos_weight=0.08,
+        repeat_margin=0.78,
+        cooldown_frac=0.15,
+        cooldown_min_scale=0.25,
+        every_n_steps=2,
+    ),
     "dare_allL_unified_basin": BasinArmConfig(
         name="dare_allL_unified_basin",
         use_dare=True,
@@ -402,15 +459,17 @@ def train_basin_arm(
 
         optimizer.zero_grad(set_to_none=True)
         aux_stats: dict[str, float] = {}
+        dare_step_active = (adapter is not None) and (
+            cfg.every_n_steps <= 1 or (step % cfg.every_n_steps == 0)
+        )
 
         if adapter is not None:
-            adapter.capture_enabled = True
+            adapter.capture_enabled = dare_step_active
         with torch.amp.autocast(device_type=device.type, dtype=dtype, enabled=device.type == "cuda"):
             wt_logits = model(input_ids=wt_inp, use_cache=False).logits
             wt_ce = F.cross_entropy(wt_logits.reshape(-1, wt_logits.shape[-1]), wt_tgt.reshape(-1))
 
-        aux_loss = wt_ce.new_zeros((), dtype=torch.float32)
-        if adapter is not None:
+        if dare_step_active and adapter is not None:
             if args.sample_content:
                 rows, cols, docs = sample_content_positions_masked(
                     wt_inp, content_mask_dev, tokens_per_seq=args.tokens_per_seq
@@ -438,8 +497,9 @@ def train_basin_arm(
                 collect_stats=is_log,
             )
             adapter.capture_enabled = bool(args.include_fact_stream)
-
-        scaler.scale(WT_STREAM_WEIGHT * (wt_ce.float() + aux_loss)).backward()
+            scaler.scale(WT_STREAM_WEIGHT * (wt_ce.float() + aux_loss)).backward()
+        else:
+            scaler.scale(WT_STREAM_WEIGHT * wt_ce.float()).backward()
 
         with torch.amp.autocast(device_type=device.type, dtype=dtype, enabled=device.type == "cuda"):
             fact_logits = model(input_ids=fact_inp, attention_mask=fact_mask, use_cache=False).logits
@@ -448,8 +508,7 @@ def train_basin_arm(
                 fact_tgt.reshape(-1),
                 ignore_index=-100,
             )
-        f_aux = fact_ce.new_zeros((), dtype=torch.float32)
-        if adapter is not None and args.include_fact_stream:
+        if dare_step_active and adapter is not None and args.include_fact_stream:
             f_rows, f_cols, f_docs = sample_content_positions_fast(fact_mask, tokens_per_seq=2, all_valid=False)
             f_aux, _ = adapter.compute_loss(
                 f_rows,
@@ -462,7 +521,9 @@ def train_basin_arm(
                 collect_stats=False,
             )
             adapter.capture_enabled = False
-        scaler.scale(FACT_STREAM_WEIGHT * (fact_ce.float() + f_aux)).backward()
+            scaler.scale(FACT_STREAM_WEIGHT * (fact_ce.float() + f_aux)).backward()
+        else:
+            scaler.scale(FACT_STREAM_WEIGHT * fact_ce.float()).backward()
         scaler.unscale_(optimizer)
         params_clip = list(model.parameters()) + (list(adapter.parameters()) if adapter is not None else [])
         torch.nn.utils.clip_grad_norm_(params_clip, 1.0)

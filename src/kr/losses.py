@@ -256,13 +256,19 @@ def slot_interference_loss(slots: Tensor, eps: float = 1e-6) -> Tensor:
     function of per-item overlap, so it is penalised directly here.
     """
     z = slots.float()
-    z = z / z.norm(dim=-1, keepdim=True).clamp_min(eps)
-    batch = z.shape[0]
+    batch, num_slots, slot_dim = z.shape
     if batch < 2:
         return z.new_zeros(())
-    gram = torch.einsum("bkd,ckd->bck", z, z)  # [B, B, K] per-slot cosine similarity
-    off_diagonal = ~torch.eye(batch, dtype=torch.bool, device=z.device)
-    return gram[off_diagonal].square().mean()
+    z = z / z.norm(dim=-1, keepdim=True).clamp_min(eps)
+    z_kbd = z.transpose(0, 1)  # [K, B, D]
+    # ||Z_k Z_k^T||_F^2 == ||Z_k^T Z_k||_F^2; pick the smaller Gram matrix for cache locality.
+    if slot_dim < batch:
+        gram = torch.bmm(z_kbd.transpose(1, 2), z_kbd)  # [K, D, D]
+    else:
+        gram = torch.bmm(z_kbd, z_kbd.transpose(1, 2))  # [K, B, B]
+    diag_sq = z.square().sum(dim=-1).square().sum()
+    denom = float(batch * (batch - 1) * num_slots)
+    return (gram.square().sum() - diag_sq).clamp_min(0.0) / denom
 
 
 def routing_balance_loss(gate: Tensor) -> Tensor:
