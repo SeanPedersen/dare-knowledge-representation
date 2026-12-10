@@ -10,12 +10,15 @@ All training-time DARE hooks are removed after training, leaving a **100% standa
 - **Preprint (source of truth):** [`preprint/dare_continual_editing_preprint.html`](preprint/dare_continual_editing_preprint.html) ([read online](https://seanpedersen.github.io/dare-knowledge-representation/))
 - **8B SOTA Complementarity (AlphaEdit & ENCORE, 3 seeds):** [`results/exp_llama3_8b_alphaedit_sota_report.md`](results/exp_llama3_8b_alphaedit_sota_report.md)
 - **100% Unlabeled From-Scratch Scale-Native Study (`WikiText-103`):** [`results/exp_dare_scale_scratch_report.md`](results/exp_dare_scale_scratch_report.md)
+- **94M FineWeb-Edu From-Scratch Pilot (`200M` tokens, `+1.28%` overhead):** [`results/exp_fineweb_scratch_pilot_report.md`](results/exp_fineweb_scratch_pilot_report.md)
+- **All-Layer DARE, Early-Layer Control & Energy/Group Basin Study (`56.2M`):** [`results/exp_dare_all_layers_basin_report.md`](results/exp_dare_all_layers_basin_report.md)
 - **Full Research Summary:** [`results/DARE_intermediate_summary.md`](results/DARE_intermediate_summary.md)
 
 ## Repository Structure
 
 - `src/kr/losses.py` — Vectorized DARE / factorization / energy objectives.
 - `src/kr/dare_scale.py` — Lean, zero-EBM, 100% unlabeled scale-native DARE (`DAREScaleAdapter`, same-document repeat alignment, and `SDR-SwiGLU`).
+- `src/kr/dare_basin.py` — All-layer zero-sync DARE adapter (`DAREBasinAdapter`), content-token sampler, hinged SwiGLU key-kurtosis outlier cap, DARE-Group InfoNCE basin, and $O(BKr)$ factorized chimeric EBM.
 - `src/kr/qwen_dare.py` — General-text `DirectKeyDAREAdapter`, FIFO `FeatureQueue`, and hard-collision SwiGLU key repulsion.
 - `src/kr/nullspace_edit.py` & `src/kr/alphaedit_solver.py` — Multi-layer null-space projection and exact Woodbury closed-form AlphaEdit / ENCORE solvers.
 - `experiments/` — Reproducible training and evaluation runners (`exp_dare_scale_scratch.py`, `exp_llama3_8b_alphaedit.py`, etc.).
