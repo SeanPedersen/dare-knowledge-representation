@@ -16,15 +16,15 @@ ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_RESULTS = ROOT / "results" / "slotmem_v2"
 ARMS = (
     "vanilla",
-    "side_dare",
+    "side_drega",
     "direct_fixed",
     "onpath_dense",
     "onpath_top1",
-    "onpath_dense_nodare",
-    "onpath_top1_nodare",
+    "onpath_dense_nodrega",
+    "onpath_top1_nodrega",
 )
 # Kept local so this stays importable without torch (the VM runs the torch tests).
-MEMORY_ARMS = ("onpath_dense", "onpath_top1", "onpath_dense_nodare", "onpath_top1_nodare")
+MEMORY_ARMS = ("onpath_dense", "onpath_top1", "onpath_dense_nodrega", "onpath_top1_nodrega")
 CONTROL_GROUPS = (
     "same_entity_other_attributes",
     "other_entities_old_value",

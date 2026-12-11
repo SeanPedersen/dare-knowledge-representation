@@ -17,13 +17,13 @@ QWEN_CTR contrastive_key_only_ft 200 wt_ce 2.64 cf_ce 3.896 aux 0.2721 pos 0.329
 QWEN_CTR contrastive_key_only_ft 300 wt_ce 2.793 cf_ce 3.185 aux 0.2487 pos 0.1849 neg 0.1518
 QWEN_CTR contrastive_key_only_ft 350 wt_ce 2.76 cf_ce 2.729 aux 0.2349 pos 0.2057 neg 0.1276
 ARM_ADAPTED contrastive_key_only_ft ppl=15.359 known=1003/2129 time=146.1s
-QWEN_CTR contrastive_dare_ft 100 wt_ce 3.077 cf_ce 3.281 aux 0.3424 pos 0.1483 neg 0.2126
-QWEN_CTR contrastive_dare_ft 200 wt_ce 2.647 cf_ce 3.915 aux 0.3117 pos 0.3247 neg 0.1018
-QWEN_CTR contrastive_dare_ft 300 wt_ce 2.798 cf_ce 3.168 aux 0.2791 pos 0.1833 neg 0.1385
-QWEN_CTR contrastive_dare_ft 350 wt_ce 2.763 cf_ce 2.755 aux 0.283 pos 0.2174 neg 0.1282
-ARM_ADAPTED contrastive_dare_ft ppl=15.420 known=995/2129 time=183.0s
+QWEN_CTR contrastive_drega_ft 100 wt_ce 3.077 cf_ce 3.281 aux 0.3424 pos 0.1483 neg 0.2126
+QWEN_CTR contrastive_drega_ft 200 wt_ce 2.647 cf_ce 3.915 aux 0.3117 pos 0.3247 neg 0.1018
+QWEN_CTR contrastive_drega_ft 300 wt_ce 2.798 cf_ce 3.168 aux 0.2791 pos 0.1833 neg 0.1385
+QWEN_CTR contrastive_drega_ft 350 wt_ce 2.763 cf_ce 2.755 aux 0.283 pos 0.2174 neg 0.1282
+ARM_ADAPTED contrastive_drega_ft ppl=15.420 known=995/2129 time=183.0s
 QWEN_CTR_DONE pretrained_base paraCos= 0.525 nbOvlp= 0.615 SIR_nb= 0.854
 QWEN_CTR_DONE vanilla_ft paraCos= 0.676 nbOvlp= 0.695 SIR_nb= 0.972
 QWEN_CTR_DONE contrastive_key_only_ft paraCos= 0.779 nbOvlp= 0.306 SIR_nb= 2.547
-QWEN_CTR_DONE contrastive_dare_ft paraCos= 0.778 nbOvlp= 0.29 SIR_nb= 2.684
+QWEN_CTR_DONE contrastive_drega_ft paraCos= 0.778 nbOvlp= 0.29 SIR_nb= 2.684
 QWEN_CONTRASTIVE_COMPLETE

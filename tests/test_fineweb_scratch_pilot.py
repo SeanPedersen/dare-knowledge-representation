@@ -18,20 +18,20 @@ from exp_fineweb_scratch_pilot import (  # noqa: E402
     PILOT_ARMS,
     PILOT_NUM_LAYERS,
     PILOT_TARGET_LAYERS,
-    _build_dare_adapter,
+    _build_drega_adapter,
     build_pilot_qwen_model,
     compute_batch_hash,
     evaluate_pilot_arm,
     hash_model_weights,
     train_pilot_arm,
 )
-from kr.dare_scale import build_content_token_mask  # noqa: E402
+from kr.drega_scale import build_content_token_mask  # noqa: E402
 
 
 def test_strong_coverage_pair_preserves_edit_layer_coefficients() -> None:
-    replay = PILOT_ARMS["dare_strong_replay"]
-    expanded = PILOT_ARMS["dare_strong_alllayers"]
-    assert replay == replace(PILOT_ARMS["dare_strong"], name=replay.name)
+    replay = PILOT_ARMS["drega_strong_replay"]
+    expanded = PILOT_ARMS["drega_strong_alllayers"]
+    assert replay == replace(PILOT_ARMS["drega_strong"], name=replay.name)
     assert expanded.training_layers is not None
     assert set(expanded.training_layers) == set(range(PILOT_NUM_LAYERS))
     count_ratio = len(expanded.training_layers) / len(PILOT_TARGET_LAYERS)
@@ -47,10 +47,10 @@ def test_strong_coverage_pair_preserves_edit_layer_coefficients() -> None:
     )
     device = torch.device("cpu")
     torch.manual_seed(11)
-    control_adapter = _build_dare_adapter(model, replay, PILOT_TARGET_LAYERS, device)
+    control_adapter = _build_drega_adapter(model, replay, PILOT_TARGET_LAYERS, device)
     control_adapter.remove()
     torch.manual_seed(11)
-    expanded_adapter = _build_dare_adapter(model, expanded, PILOT_TARGET_LAYERS, device)
+    expanded_adapter = _build_drega_adapter(model, expanded, PILOT_TARGET_LAYERS, device)
     assert expanded_adapter.target_layers == expanded.training_layers
     for layer in PILOT_TARGET_LAYERS:
         torch.testing.assert_close(expanded_adapter.direct_skew[str(layer)], control_adapter.direct_skew[str(layer)])
@@ -58,7 +58,7 @@ def test_strong_coverage_pair_preserves_edit_layer_coefficients() -> None:
 
 
 def test_strong_loss_ablations_only_disable_selected_terms() -> None:
-    for name in ("dare_strong_replay", "dare_strong_alllayers"):
+    for name in ("drega_strong_replay", "drega_strong_alllayers"):
         combined = PILOT_ARMS[name]
         fac_only = PILOT_ARMS[f"{name}_fac_only"]
         relations_only = PILOT_ARMS[f"{name}_relations_only"]
@@ -184,11 +184,11 @@ def test_pilot_train_matched_batches_and_hook_cleanup() -> None:
         eval_every=4,
     )
 
-    m_dare = build_pilot_qwen_model(vocab_size=256, eos_token_id=0, seed=3, num_layers=4, hidden_size=128, intermediate_size=256, num_heads=4, num_kv_heads=2)
-    m_dare.load_state_dict(init_state)
-    info_dare = train_pilot_arm(
-        model=m_dare,
-        arm=PILOT_ARMS["dare_bal"],
+    m_drega = build_pilot_qwen_model(vocab_size=256, eos_token_id=0, seed=3, num_layers=4, hidden_size=128, intermediate_size=256, num_heads=4, num_kv_heads=2)
+    m_drega.load_state_dict(init_state)
+    info_drega = train_pilot_arm(
+        model=m_drega,
+        arm=PILOT_ARMS["drega_bal"],
         train_chunks=train_chunks,
         val_sets=val_sets,
         content_mask=content_mask,
@@ -206,9 +206,9 @@ def test_pilot_train_matched_batches_and_hook_cleanup() -> None:
         eval_every=4,
     )
 
-    assert info_van["batch_hash"] == info_dare["batch_hash"]
+    assert info_van["batch_hash"] == info_drega["batch_hash"]
     assert info_van["batch_hash"] == compute_batch_hash(24, 4, 4, 2, 0)
-    for layer in m_dare.model.layers:
+    for layer in m_drega.model.layers:
         assert len(layer._forward_hooks) == 0
         assert len(layer.mlp.down_proj._forward_pre_hooks) == 0
 
@@ -263,7 +263,7 @@ def test_gate2_basin_arm_trains_logs_aux_and_removes_hooks() -> None:
 def test_gate2_arm_spec_matches_issue_recipe() -> None:
     arm = PILOT_ARMS[GATE2_ARM_NAME]
     cfg = arm.basin
-    assert cfg is not None and arm.use_dare
+    assert cfg is not None and arm.use_drega
     assert cfg.residual_layers == tuple(range(12))
     assert cfg.key_layers == (2, 3, 4, 5, 6, 7, 8, 9)
     assert cfg.basin_layers == () and cfg.group_weight == 0.0 and cfg.ebm_weight == 0.0

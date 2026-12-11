@@ -49,8 +49,8 @@ def logits_with(model,prefix,replacement=None):
 
 out={'protocol':{'layer':2,'token':'answer position','train_entities':160,'test_entities':160,'latent_features':1024,'topk':32,'sae_steps':1000,'batch_size':128,'seed':2026,'intervention':'gradient-selected active feature subtraction; random active feature norm-matched control','checkpoints':'VM only'},'models':{}}
 entries=[(i,a,0) for i in train for a in range(5)]; eval_entries=[(i,a,0) for i in test for a in range(5)]
-for name in ('vanilla','dare'):
- model=init_model(corpus,512,4,8,name=='dare').to(device).eval()
+for name in ('vanilla','drega'):
+ model=init_model(corpus,512,4,8,name=='drega').to(device).eval()
  state=torch.load('/content/checkpoints/bios_pilot/'+name+'.pt',map_location=device,weights_only=True);model.load_state_dict(state['model'])
  for p in model.parameters():p.requires_grad_(False)
  x=get_residual(model,entries); y=get_residual(model,eval_entries); mean=x.mean(0); scale=(x-mean).square().mean().sqrt().clamp_min(1e-8)

@@ -1,7 +1,7 @@
 [project]
 name = "knowledge-representation"
 version = "0.1.0"
-description = "Experiments on Decorrelated Associative Relational Energy (DARE + ANNA)"
+description = "Experiments on Decorrelated Representations with Energy-based Grouped Activations (DREGA + ANNA)"
 requires-python = ">=3.12"
 dependencies = [
     "torch>=2.3.0",

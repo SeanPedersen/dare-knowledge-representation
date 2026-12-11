@@ -35,8 +35,8 @@ from kr.grokking import (
 from kr.losses import (
     anna_loss,
     factorization_loss,
-    dare_ebm_loss,
-    dare_pred_loss,
+    drega_ebm_loss,
+    drega_pred_loss,
     projection_orthogonality_loss,
 )
 from kr.metrics import (
@@ -55,7 +55,7 @@ class GrokMethodSpec:
     """Configuration for one Experiment 1 condition."""
 
     name: str
-    dare_variant: str = "none"  # none | pred | ebm
+    drega_variant: str = "none"  # none | pred | ebm
     ebm_normalize: bool = False
     use_anna: bool = False
     lambda_anna: float = 0.0
@@ -69,31 +69,31 @@ GROK_METHODS: tuple[GrokMethodSpec, ...] = (
     GrokMethodSpec(name="B_anna", use_anna=True, lambda_anna=0.1),
     GrokMethodSpec(name="C0_fac_only", lambda_fac=0.2, lambda_ortho=0.05),
     GrokMethodSpec(
-        name="C3_dare_pred",
-        dare_variant="pred",
+        name="C3_drega_pred",
+        drega_variant="pred",
         lambda_fac=0.2,
         lambda_ortho=0.05,
         lambda_rel=0.1,
     ),
     GrokMethodSpec(
-        name="C4_dare_ebm",
-        dare_variant="ebm",
+        name="C4_drega_ebm",
+        drega_variant="ebm",
         ebm_normalize=False,
         lambda_fac=0.2,
         lambda_ortho=0.05,
         lambda_rel=0.1,
     ),
     GrokMethodSpec(
-        name="C4n_dare_ebm_cos",
-        dare_variant="ebm",
+        name="C4n_drega_ebm_cos",
+        drega_variant="ebm",
         ebm_normalize=True,
         lambda_fac=0.2,
         lambda_ortho=0.05,
         lambda_rel=0.1,
     ),
     GrokMethodSpec(
-        name="D_anna_plus_dare_ebm",
-        dare_variant="ebm",
+        name="D_anna_plus_drega_ebm",
+        drega_variant="ebm",
         ebm_normalize=False,
         use_anna=True,
         lambda_anna=0.1,
@@ -102,8 +102,8 @@ GROK_METHODS: tuple[GrokMethodSpec, ...] = (
         lambda_rel=0.1,
     ),
     GrokMethodSpec(
-        name="D2_anna_dare_ebm_cos",
-        dare_variant="ebm",
+        name="D2_anna_drega_ebm_cos",
+        drega_variant="ebm",
         ebm_normalize=True,
         use_anna=True,
         lambda_anna=0.1,
@@ -119,13 +119,13 @@ def compute_rel_loss_and_score(
     slots: Tensor,
     spec: GrokMethodSpec,
 ) -> tuple[Tensor, Tensor]:
-    if spec.dare_variant == "ebm":
+    if spec.drega_variant == "ebm":
         assert model.ebm_head is not None
-        return dare_ebm_loss(model.ebm_head, slots, margin=1.0)
-    if spec.dare_variant == "pred":
+        return drega_ebm_loss(model.ebm_head, slots, margin=1.0)
+    if spec.drega_variant == "pred":
         assert model.pred_head is not None
         pred = model.pred_head(slots)
-        return dare_pred_loss(slots, pred)
+        return drega_pred_loss(slots, pred)
     zero = slots.new_tensor(0.0)
     return zero, torch.zeros(slots.shape[0], device=slots.device)
 
@@ -221,11 +221,11 @@ def train_grokking_seed(
         hidden_dim=256,
         num_slots=8,
         slot_dim=32,
-        dare_variant=spec.dare_variant,
+        drega_variant=spec.drega_variant,
         ebm_normalize=spec.ebm_normalize,
     ).to(device)
 
-    # Keep weight decay consistent on backbone/embeddings; mild wd on auxiliary DARE heads.
+    # Keep weight decay consistent on backbone/embeddings; mild wd on auxiliary DREGA heads.
     aux_params, main_params = [], []
     for name, param in model.named_parameters():
         if name.startswith(("ebm_head.", "pred_head.")):
@@ -256,7 +256,7 @@ def train_grokking_seed(
         logits, slots = model(x_tr)
         loss = F.cross_entropy(logits, y_tr)
 
-        needs_reg = spec.use_anna or spec.lambda_fac > 0.0 or (spec.lambda_rel > 0.0 and spec.dare_variant != "none")
+        needs_reg = spec.use_anna or spec.lambda_fac > 0.0 or (spec.lambda_rel > 0.0 and spec.drega_variant != "none")
         if needs_reg:
             # Subsample reg_batch_size rows for fast, scale-invariant ANNA/cov/EBM statistics.
             if n_train > reg_batch_size:
@@ -271,7 +271,7 @@ def train_grokking_seed(
                 loss = loss + spec.lambda_fac * factorization_loss(reg_slots)
             if spec.lambda_ortho > 0.0 and model.latent.weight is not None:
                 loss = loss + spec.lambda_ortho * projection_orthogonality_loss(model.latent.weight)
-            if spec.lambda_rel > 0.0 and spec.dare_variant != "none":
+            if spec.lambda_rel > 0.0 and spec.drega_variant != "none":
                 rel_loss, _ = compute_rel_loss_and_score(model, reg_slots, spec)
                 loss = loss + spec.lambda_rel * rel_loss
 
@@ -335,11 +335,11 @@ def train_grokking_seed(
                     knn_ood_scores(slots_tr, slots_far, k=10),
                 ),
             }
-            if spec.dare_variant != "none":
+            if spec.drega_variant != "none":
                 _, nov_va = compute_rel_loss_and_score(model, slots_va, spec)
                 _, nov_comp = compute_rel_loss_and_score(model, slots_comp, spec)
                 _, nov_far = compute_rel_loss_and_score(model, slots_far, spec)
-                scorers["dare"] = (nov_va, nov_comp, nov_far)
+                scorers["drega"] = (nov_va, nov_comp, nov_far)
 
             for s_name, (s_id, s_c, s_f) in scorers.items():
                 metrics[f"comp_auroc_{s_name}"] = auroc(s_id, s_c)
@@ -384,7 +384,7 @@ def print_1b_table(task_name: str, results: dict[str, dict[str, dict[str, float]
     print(f"\n=== {task_name} ===")
     header = (
         f"{'Method':<22} | {'ValAcc':>6} | {'Grok%':>5} | {'t_g95':>6} | {'CKA':>5} | "
-        f"{'CmpDARE':>6} {'CmpMSP':>6} {'CmpkNN':>6} | {'FarDARE':>6} | {'EmbN':>5} {'Drift':>5} {'WFlat':>5}"
+        f"{'CmpDREGA':>6} {'CmpMSP':>6} {'CmpkNN':>6} | {'FarDREGA':>6} | {'EmbN':>5} {'Drift':>5} {'WFlat':>5}"
     )
     print(header)
     print("-" * len(header))
@@ -395,8 +395,8 @@ def print_1b_table(task_name: str, results: dict[str, dict[str, dict[str, float]
         print(
             f"{name:<22} | {s['final_val_acc']['mean']:6.3f} | {s['grok_rate_95']['mean'] * 100:5.0f} | "
             f"{s['t_grok_95']['median']:6.0f} | {s['mean_inter_slot_cka']['mean']:5.3f} | "
-            f"{fval('comp_auroc_dare')} {s['comp_auroc_msp']['mean']:6.3f} {s['comp_auroc_knn']['mean']:6.3f} | "
-            f"{fval('far_auroc_dare')} | {s['emb_noise_aurc']['mean']:5.3f} {s['emb_latent_drift']['mean']:5.3f} "
+            f"{fval('comp_auroc_drega')} {s['comp_auroc_msp']['mean']:6.3f} {s['comp_auroc_knn']['mean']:6.3f} | "
+            f"{fval('far_auroc_drega')} | {s['emb_noise_aurc']['mean']:5.3f} {s['emb_latent_drift']['mean']:5.3f} "
             f"{s['weight_flatness_aurc']['mean']:5.3f}"
         )
 
@@ -509,12 +509,12 @@ def main() -> None:
         kg_results[spec.name] = summary
         all_results[task_name] = kg_results
         save_checkpoint()
-        cmp_dare = summary.get("comp_auroc_dare", {}).get("mean", float("nan"))
-        far_dare = summary.get("far_auroc_dare", {}).get("mean", float("nan"))
+        cmp_drega = summary.get("comp_auroc_drega", {}).get("mean", float("nan"))
+        far_drega = summary.get("far_auroc_drega", {}).get("mean", float("nan"))
         print(
             f"  done {spec.name:<22} ({time.time() - t_m:5.1f}s) | "
             f"val={summary['final_val_acc']['mean']:.3f} grok%={summary['grok_rate_95']['mean'] * 100:3.0f} "
-            f"t_g95={summary['t_grok_95']['median']:5.0f} cmpDARE={cmp_dare:.3f} farDARE={far_dare:.3f} "
+            f"t_g95={summary['t_grok_95']['median']:5.0f} cmpDREGA={cmp_drega:.3f} farDREGA={far_drega:.3f} "
             f"cmpkNN={summary['comp_auroc_knn']['mean']:.3f} embN={summary['emb_noise_aurc']['mean']:.3f}",
             flush=True,
         )

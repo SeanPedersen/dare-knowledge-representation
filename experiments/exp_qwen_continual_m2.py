@@ -1,8 +1,8 @@
 """Milestone 2: Multi-Token ZsRE + Multi-Hop MQuAKE (Pillar 3) + Closed-Loop E(Z) Gating (Pillar 4).
 
 Benchmarks Pillars 3 and 4 on ``Qwen/Qwen2.5-0.5B``:
-1. Adaptation: Strictly paired ``pretrained_base``, ``vanilla_ft``, and ``contrastive_dare_ft``
-   (multi-layer ``key_layers=(13..18)``, ``dare_layers=(14..18)``, identical SHA-256 LM batches
+1. Adaptation: Strictly paired ``pretrained_base``, ``vanilla_ft``, and ``contrastive_drega_ft``
+   (multi-layer ``key_layers=(13..18)``, ``drega_layers=(14..18)``, identical SHA-256 LM batches
    on WikiText-2 + disjoint CounterFact-train; ZERO ZsRE, MQuAKE, or CounterFact-test seen).
    Includes unsupervised post-answer statement EBM training (``compute_statement_ebm_loss``) on
    disjoint CounterFact-train statements so ``E(Z)`` is calibrated for Pillar 4.
@@ -34,8 +34,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "experiments"))
 
-from exp_qwen_contrastive_dare import ARM_TO_MODE, TRAINABLE_START_LAYER  # noqa: E402
-from exp_qwen_dare_edit import (  # noqa: E402
+from exp_qwen_contrastive_drega import ARM_TO_MODE, TRAINABLE_START_LAYER  # noqa: E402
+from exp_qwen_drega_edit import (  # noqa: E402
     MODEL_ID,
     build_wikitext_chunks,
     evaluate_wikitext_ppl,
@@ -48,7 +48,7 @@ from kr.closed_loop import (  # noqa: E402
     score_statement_batch,
 )
 from kr.continual_eval import (  # noqa: E402
-    MULTI_DARE_LAYERS,
+    MULTI_DREGA_LAYERS,
     MULTI_KEY_LAYERS,
     load_disjoint_counterfact_pools,
 )
@@ -65,16 +65,16 @@ from kr.nullspace_edit import (  # noqa: E402
     edit_qwen_mlp_nullspace_multi,
     estimate_key_covariances_multi,
 )
-from kr.qwen_dare import DirectKeyDAREAdapter, sample_content_positions  # noqa: E402
+from kr.qwen_drega import DirectKeyDREGAAdapter, sample_content_positions  # noqa: E402
 from kr.qwen_scratch import amp_dtype_safe, atomic_json_gz  # noqa: E402
 
-DEFAULT_ARMS = ("pretrained_base", "vanilla_ft", "contrastive_dare_ft")
+DEFAULT_ARMS = ("pretrained_base", "vanilla_ft", "contrastive_drega_ft")
 CLOSED_LOOP_POLICIES = (
     "always_write",
     "oracle_gate",
     "nll_gate",
-    "dare_energy_gate",
-    "dare_plus_nll_gate",
+    "drega_energy_gate",
+    "drega_plus_nll_gate",
 )
 
 
@@ -112,7 +112,7 @@ def adapt_m2_arm(
     pad_id: int,
     args,
     device: torch.device,
-) -> tuple[float, dict, str, DirectKeyDAREAdapter | None]:
+) -> tuple[float, dict, str, DirectKeyDREGAAdapter | None]:
     """Adapt layers 8..23 + norm; returns detached adapter on CPU for Pillar 4 monitoring."""
     model.load_state_dict(torch.load(base_ckpt_path, map_location="cpu", weights_only=True), strict=True)
     gc.collect()
@@ -132,10 +132,10 @@ def adapt_m2_arm(
         p.requires_grad_(True)
 
     torch.manual_seed(args.seed + 303)
-    adapter = DirectKeyDAREAdapter(
+    adapter = DirectKeyDREGAAdapter(
         model,
         mode=mode,
-        dare_layers=MULTI_DARE_LAYERS,
+        drega_layers=MULTI_DREGA_LAYERS,
         key_layers=MULTI_KEY_LAYERS,
         queue_size=args.queue_size,
         direct_weight=args.direct_weight,
@@ -233,7 +233,7 @@ def adapt_m2_arm(
             )
 
     adapter.remove()
-    saved_adapter = adapter.cpu().eval() if mode == "direct_key_dare" else None
+    saved_adapter = adapter.cpu().eval() if mode == "direct_key_drega" else None
     del optimizer, schedule
     if saved_adapter is None:
         del adapter
@@ -432,7 +432,7 @@ def main() -> None:
         "device": torch.cuda.get_device_name(),
         "amp_dtype": str(amp_dtype_safe(device)),
         "key_layers": list(MULTI_KEY_LAYERS),
-        "dare_layers": list(MULTI_DARE_LAYERS),
+        "drega_layers": list(MULTI_DREGA_LAYERS),
         "mt_budget": args.mt_budget,
         "p4_budget": args.p4_budget,
         "disjoint_verified": True,
@@ -443,8 +443,8 @@ def main() -> None:
         "methods": {},
     }
 
-    dare_adapter_cpu: DirectKeyDAREAdapter | None = None
-    dare_known_indices: list[int] = []
+    drega_adapter_cpu: DirectKeyDREGAAdapter | None = None
+    drega_known_indices: list[int] = []
     fp = None
 
     for arm in selected:
@@ -457,12 +457,12 @@ def main() -> None:
             fp = local_fp
             meta["sampling_sha256"] = fp
         if saved_adapter is not None:
-            dare_adapter_cpu = saved_adapter
+            drega_adapter_cpu = saved_adapter
 
         val_ppl = evaluate_wikitext_ppl(model, val_chunks, device)
         known = filter_known_cases(model, eval_candidates, pad_id, device)
-        if arm == "contrastive_dare_ft":
-            dare_known_indices = known
+        if arm == "contrastive_drega_ft":
+            drega_known_indices = known
         meta["methods"][arm] = {
             "train_seconds": elapsed,
             "wikitext2_val_ppl": val_ppl,
@@ -554,18 +554,18 @@ def main() -> None:
             flush=True,
         )
 
-    # Pass 3: Pillar 4 — Closed-Loop Novelty-Triggered Continual Writing on contrastive_dare_ft.
-    if dare_adapter_cpu is not None and "contrastive_dare_ft" in selected:
-        load_arm_weights("contrastive_dare_ft")
-        adapter = dare_adapter_cpu.to(device).eval()
+    # Pass 3: Pillar 4 — Closed-Loop Novelty-Triggered Continual Writing on contrastive_drega_ft.
+    if drega_adapter_cpu is not None and "contrastive_drega_ft" in selected:
+        load_arm_weights("contrastive_drega_ft")
+        adapter = drega_adapter_cpu.to(device).eval()
 
         # Disjoint validation stream (80 events) for threshold calibration + test stream (160 events).
         val_events, val_ids = build_closed_loop_events(
-            eval_candidates, dare_known_indices, seed=args.seed + 500, n_known=32, n_conflict=32, n_novel=16
+            eval_candidates, drega_known_indices, seed=args.seed + 500, n_known=32, n_conflict=32, n_novel=16
         )
         test_events, _ = build_closed_loop_events(
             eval_candidates,
-            dare_known_indices,
+            drega_known_indices,
             seed=args.seed + 900,
             n_known=64,
             n_conflict=64,
@@ -585,12 +585,12 @@ def main() -> None:
             test_scores, [e["category"] for e in test_events], thresholds["combo_stats"]
         )
         print(
-            f"P4_AUROC overall(E={test_aurocs['dare_energy']['overall_auroc']:.3f}, "
+            f"P4_AUROC overall(E={test_aurocs['drega_energy']['overall_auroc']:.3f}, "
             f"NLL={test_aurocs['token_nll']['overall_auroc']:.3f}, "
             f"MSP={test_aurocs['one_minus_msp']['overall_auroc']:.3f}, "
-            f"E+NLL={test_aurocs['dare_plus_nll_z']['overall_auroc']:.3f}) "
-            f"conflict(E={test_aurocs['dare_energy']['conflict_auroc']:.3f}, NLL={test_aurocs['token_nll']['conflict_auroc']:.3f}) "
-            f"novel(E={test_aurocs['dare_energy']['novel_auroc']:.3f}, NLL={test_aurocs['token_nll']['novel_auroc']:.3f})",
+            f"E+NLL={test_aurocs['drega_plus_nll_z']['overall_auroc']:.3f}) "
+            f"conflict(E={test_aurocs['drega_energy']['conflict_auroc']:.3f}, NLL={test_aurocs['token_nll']['conflict_auroc']:.3f}) "
+            f"novel(E={test_aurocs['drega_energy']['novel_auroc']:.3f}, NLL={test_aurocs['token_nll']['novel_auroc']:.3f})",
             flush=True,
         )
 

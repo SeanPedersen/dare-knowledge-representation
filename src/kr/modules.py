@@ -1,4 +1,4 @@
-"""Neural network modules for factorized latent representations and DARE heads."""
+"""Neural network modules for factorized latent representations and DREGA heads."""
 
 from __future__ import annotations
 
@@ -123,7 +123,7 @@ class BilinearEnergyHead(nn.Module):
 
 
 class StructuredMLPClassifier(nn.Module):
-    """Compact MLP backbone with factorized K x D latent space and optional DARE head."""
+    """Compact MLP backbone with factorized K x D latent space and optional DREGA head."""
 
     def __init__(
         self,
@@ -132,14 +132,14 @@ class StructuredMLPClassifier(nn.Module):
         hidden_dim: int = 128,
         num_slots: int = 4,
         slot_dim: int = 16,
-        dare_variant: str = "none",
+        drega_variant: str = "none",
         group_dim: int = 16,
         partition_mode: str = "learned",
     ) -> None:
         super().__init__()
         self.num_slots = num_slots
         self.slot_dim = slot_dim
-        self.dare_variant = dare_variant
+        self.drega_variant = drega_variant
 
         self.encoder = nn.Sequential(
             nn.Linear(input_dim, hidden_dim),
@@ -154,14 +154,14 @@ class StructuredMLPClassifier(nn.Module):
         self.pred_head: MaskedSlotPredictor | None = None
         self.ebm_head: BilinearEnergyHead | None = None
 
-        if dare_variant == "group":
+        if drega_variant == "group":
             self.group_head = BlindSlotGroupingHead(num_slots, slot_dim, hidden_dim=slot_dim * 2, group_dim=group_dim)
-        elif dare_variant == "pred":
+        elif drega_variant == "pred":
             self.pred_head = MaskedSlotPredictor(num_slots, slot_dim, hidden_dim=slot_dim * 2)
-        elif dare_variant == "ebm":
+        elif drega_variant == "ebm":
             self.ebm_head = BilinearEnergyHead(num_slots, slot_dim)
-        elif dare_variant != "none":
-            raise ValueError(f"Unknown dare_variant: {dare_variant!r}")
+        elif drega_variant != "none":
+            raise ValueError(f"Unknown drega_variant: {drega_variant!r}")
 
     def encode_slots(self, x: Tensor) -> Tensor:
         return self.latent(self.encoder(x))

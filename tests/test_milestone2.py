@@ -25,7 +25,7 @@ from kr.multihop_eval import (  # noqa: E402
     run_zsre_multitoken_eval,
 )
 from kr.nullspace_edit import build_nullspace_projectors_multi, estimate_key_covariances_multi  # noqa: E402
-from kr.qwen_dare import DirectKeyDAREAdapter  # noqa: E402
+from kr.qwen_drega import DirectKeyDREGAAdapter  # noqa: E402
 
 
 class _TinyTokenizer:
@@ -146,7 +146,7 @@ def test_closed_loop_energy_scoring_zero_logit_perturbation_and_gating():
     torch.manual_seed(5)
     device = torch.device("cpu")
     model = _MockLM()
-    adapter = DirectKeyDAREAdapter(model, mode="direct_key_dare", dare_layers=(2, 3), key_layers=(1, 2), queue_size=8)
+    adapter = DirectKeyDREGAAdapter(model, mode="direct_key_drega", drega_layers=(2, 3), key_layers=(1, 2), queue_size=8)
 
     # Verify read-only monitoring probe causes EXACTLY zero logit perturbation.
     test_ids = torch.tensor([[4, 5, 6, 7]])
@@ -184,11 +184,11 @@ def test_closed_loop_energy_scoring_zero_logit_perturbation_and_gating():
     adapter._attach(model)
     scores = score_statement_batch(model, adapter, events, pad_id=0, device=device, batch_size=3)
     adapter.remove()
-    assert len(scores["dare_energy"]) == len(events)
+    assert len(scores["drega_energy"]) == len(events)
     assert len(scores["token_nll"]) == len(events)
 
     aurocs = evaluate_detection_aurocs(scores, cats)
-    assert "overall_auroc" in aurocs["dare_energy"]
+    assert "overall_auroc" in aurocs["drega_energy"]
     assert "conflict_auroc" in aurocs["token_nll"]
 
     thresh = calibrate_gate_thresholds(scores, cats)
@@ -196,7 +196,7 @@ def test_closed_loop_energy_scoring_zero_logit_perturbation_and_gating():
     covs = estimate_key_covariances_multi(model, chunks, (1, 2), device, batch_size=2, max_chunks=4)
     projs, _ = build_nullspace_projectors_multi(covs, ridge_scale=0.05)
 
-    for pol in ("always_write", "oracle_gate", "nll_gate", "dare_energy_gate", "dare_plus_nll_gate"):
+    for pol in ("always_write", "oracle_gate", "nll_gate", "drega_energy_gate", "drega_plus_nll_gate"):
         res = run_closed_loop_stream(
             model,
             adapter,

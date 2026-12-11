@@ -1,4 +1,4 @@
-"""Pure, vectorized loss functions for ANNA and DARE representation objectives."""
+"""Pure, vectorized loss functions for ANNA and DREGA representation objectives."""
 
 from __future__ import annotations
 
@@ -139,7 +139,7 @@ def projection_orthogonality_loss(weights: Tensor, eps: float = 1e-6) -> Tensor:
     return (gram[off_slot_mask].pow(2).sum(dim=(-2, -1)) / slot_dim).mean()
 
 
-def dare_group_loss(
+def drega_group_loss(
     grouped: Tensor,
     anti_collapse: str = "infonce",
     temperature: float = 0.2,
@@ -148,7 +148,7 @@ def dare_group_loss(
     cov_weight: float = 1.0,
     eps: float = 1e-6,
 ) -> tuple[Tensor, Tensor]:
-    """DARE-Group objective over blind per-slot projections U of shape [B, K, D_u].
+    """DREGA-Group objective over blind per-slot projections U of shape [B, K, D_u].
 
     Minimizes intra-sample dispersion across the K projected points while enforcing
     inter-sample anti-collapse across the batch.
@@ -206,8 +206,8 @@ def dare_group_loss(
     raise ValueError(f"Unknown anti_collapse mode: {anti_collapse!r}")
 
 
-def dare_pred_loss(slots: Tensor, predicted_slots: Tensor) -> tuple[Tensor, Tensor]:
-    """DARE-Pred objective: cross-slot masked prediction with stop-grad on targets.
+def drega_pred_loss(slots: Tensor, predicted_slots: Tensor) -> tuple[Tensor, Tensor]:
+    """DREGA-Pred objective: cross-slot masked prediction with stop-grad on targets.
 
     Returns:
         (scalar_loss, per_sample_novelty_score[B])
@@ -232,13 +232,13 @@ def _make_slot_shuffled_negatives(slots: Tensor) -> Tensor:
     return negatives
 
 
-def dare_ebm_loss(
+def drega_ebm_loss(
     energy_fn: Callable[[Tensor], Tensor],
     slots: Tensor,
     margin: float = 1.0,
     energy_reg: float = 1e-2,
 ) -> tuple[Tensor, Tensor]:
-    """DARE-EBM objective: contrastive margin over bilinear relational energy.
+    """DREGA-EBM objective: contrastive margin over bilinear relational energy.
 
     Returns:
         (scalar_loss, per_sample_novelty_score[B])

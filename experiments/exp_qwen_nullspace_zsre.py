@@ -1,16 +1,16 @@
 """Real-LLM Qwen2.5-0.5B Null-Space (MEMIT/AlphaEdit) Stacking + 48-Edit + Zero-Shot ZsRE Study.
 
 Tests the two strongest remaining questions for real pretrained LLMs (``Qwen/Qwen2.5-0.5B``):
-1. Does ``contrastive_dare_ft`` (zero inference overhead) **amplify** state-of-the-art
+1. Does ``contrastive_drega_ft`` (zero inference overhead) **amplify** state-of-the-art
    null-space / covariance-projected editing (``P = lambda * (C_WT2 + lambda * I)^{-1}``)
    over **long-horizon 48-fact sequential CounterFact editing without reset**
    (``2 x 48 = 96`` consecutive edits, checkpoints ``1, 8, 16, 24, 32, 48``)?
-2. Does ``contrastive_dare_ft`` (adapted strictly on WikiText-2 + disjoint CounterFact-train;
+2. Does ``contrastive_drega_ft`` (adapted strictly on WikiText-2 + disjoint CounterFact-train;
    **ZERO ZsRE data seen**) transfer **zero-shot** to a completely different real-world
    natural-language QA editing benchmark (**ZsRE**)?
 
 Protocol:
-- 3 core strictly paired arms: ``pretrained_base``, ``vanilla_ft``, ``contrastive_dare_ft``
+- 3 core strictly paired arms: ``pretrained_base``, ``vanilla_ft``, ``contrastive_drega_ft``
   (optionally ``contrastive_key_only_ft`` via ``--arms``).
 - Identical adaptation batches (SHA-256 verified), zero CounterFact-test or ZsRE leakage.
 - Incremental per-arm ``<50 KB`` ``.json.gz`` artifact saving.
@@ -33,13 +33,13 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "experiments"))
 
-from exp_qwen_contrastive_dare import (  # noqa: E402
-    DARE_LAYERS,
+from exp_qwen_contrastive_drega import (  # noqa: E402
+    DREGA_LAYERS,
     TRAINABLE_START_LAYER,
     adapt_contrastive_arm,
     filter_disjoint_train_pairs,
 )
-from exp_qwen_dare_edit import (  # noqa: E402
+from exp_qwen_drega_edit import (  # noqa: E402
     EDIT_LAYER,
     KEY_LAYER,
     MODEL_ID,
@@ -56,10 +56,10 @@ from kr.nullspace_edit import (  # noqa: E402
     edit_qwen_mlp_nullspace,
     estimate_key_covariance,
 )
-from kr.qwen_dare import next_token_logits_batch  # noqa: E402
+from kr.qwen_drega import next_token_logits_batch  # noqa: E402
 from kr.qwen_scratch import amp_dtype_safe, atomic_json_gz  # noqa: E402
 
-DEFAULT_ARMS = ("pretrained_base", "vanilla_ft", "contrastive_dare_ft")
+DEFAULT_ARMS = ("pretrained_base", "vanilla_ft", "contrastive_drega_ft")
 CF_SEQ_CHECKPOINTS = (1, 8, 16, 24, 32, 48)
 ZSRE_SEQ_CHECKPOINTS = (1, 4, 8, 16)
 ZSRE_RAW_URL = "https://huggingface.co/datasets/zjunlp/KnowEdit/resolve/main/benchmark/ZsRE/ZsRE-test-all.json"
@@ -450,7 +450,7 @@ def main() -> None:
         "lr": args.lr,
         "device": torch.cuda.get_device_name(),
         "amp_dtype": str(amp_dtype_safe(device)),
-        "dare_layers": list(DARE_LAYERS),
+        "drega_layers": list(DREGA_LAYERS),
         "key_layer": KEY_LAYER,
         "edit_layer": EDIT_LAYER,
         "ridge_scale": args.ridge_scale,

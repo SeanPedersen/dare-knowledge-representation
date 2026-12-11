@@ -10,13 +10,13 @@ import torch
 from sklearn.metrics import average_precision_score
 from exp_llm_wikitext import load_wikitext_tokens, pack_blocks, LLMSpec, build_real_text_ood_splits, score_passages
 from exp_llm_datalim import make_model
-from kr.direct import DirectDARELLM
+from kr.direct import DirectDREGALLM
 from kr.metrics import auroc, knn_ood_scores
 
 
 @torch.no_grad()
 def collect(model, blocks, refs, batch_size, device):
-    per_layer={i:[] for i in model.direct_layers} if isinstance(model,DirectDARELLM) and model.direct_use_ebm else {}
+    per_layer={i:[] for i in model.direct_layers} if isinstance(model,DirectDREGALLM) and model.direct_use_ebm else {}
     hooks=[]
     for layer in per_layer:
         def capture(module, inputs, output, index=layer):
@@ -28,12 +28,12 @@ def collect(model, blocks, refs, batch_size, device):
     finally:
         for hook in hooks:hook.remove()
     if per_layer:
-        for layer,parts in per_layer.items(): values[f'dare_E{layer}']=torch.cat(parts)
+        for layer,parts in per_layer.items(): values[f'drega_E{layer}']=torch.cat(parts)
         terms=[]
         for layer in per_layer:
-            x=values[f'dare_E{layer}']
+            x=values[f'drega_E{layer}']
             terms.append((x-refs[layer][0])/refs[layer][1] if refs is not None else x)
-        values['dare_energy']=torch.stack(terms).mean(0)
+        values['drega_energy']=torch.stack(terms).mean(0)
     return values
 
 
@@ -64,12 +64,12 @@ def main():
         model=make_model(spec,vocab,opts['seq_len'],opts['dim'],opts['layers'],opts['heads'],opts['hidden'])
         model.load_state_dict(ckpt['model']);del ckpt;model.to(device).eval()
         base=collect(model,ref,None,16,device)
-        layers=model.direct_layers if isinstance(model,DirectDARELLM) and model.direct_use_ebm else model.dare_layers if model.use_ebm else ()
-        refs={i:(base[f'dare_E{i}'].mean(),base[f'dare_E{i}'].std().clamp_min(1e-6)) for i in layers}
+        layers=model.direct_layers if isinstance(model,DirectDREGALLM) and model.direct_use_ebm else model.drega_layers if model.use_ebm else ()
+        refs={i:(base[f'drega_E{i}'].mean(),base[f'drega_E{i}'].std().clamp_min(1e-6)) for i in layers}
         a=collect(model,normal,refs or None,16,device);b=collect(model,splice,refs or None,16,device);c=collect(model,shuffle,refs or None,16,device)
         refpool=base['pooled']; ar=knn_ood_scores(refpool,a['pooled'],k=10)
         a['knn']=ar;b['knn']=knn_ood_scores(refpool,b['pooled'],k=10);c['knn']=knn_ood_scores(refpool,c['pooled'],k=10)
-        keys=['nll','msp','knn']+(['dare_energy'] if 'dare_energy' in a else [])
+        keys=['nll','msp','knn']+(['drega_energy'] if 'drega_energy' in a else [])
         result['methods'][name]={kind:{key:summarize(a[key],value[key]) for key in keys} for kind,value in [('distant_splice',b),('chunk_shuffle',c)]}
         args.output.parent.mkdir(parents=True,exist_ok=True);args.output.write_text(json.dumps(result,indent=2,allow_nan=False))
         print(name,'scored',flush=True);del model

@@ -1,12 +1,12 @@
-"""Phase A: Cross-Family Transfer & Scale-Up of Continual DARE to Llama-3.2-1B (1.24B, 16L).
+"""Phase A: Cross-Family Transfer & Scale-Up of Continual DREGA to Llama-3.2-1B (1.24B, 16L).
 
 Executes the full 4-axis continual-learning benchmark with zero inference overhead:
 - Model: ``meta-llama/Llama-3.2-1B`` (if ``HF_TOKEN`` is set) or exact ungated mirror
   ``unsloth/Llama-3.2-1B`` (verified ``llama``, 16L, hidden=2048, inter=8192).
-- Architecture-matched DARE & editing block (~50-80% depth):
-  ``key_layers = (8, 9, 10, 11, 12, 13)``, ``dare_layers = (9, 10, 11, 12, 13)``,
+- Architecture-matched DREGA & editing block (~50-80% depth):
+  ``key_layers = (8, 9, 10, 11, 12, 13)``, ``drega_layers = (9, 10, 11, 12, 13)``,
   ``num_groups = 16`` (16 x 128D), ``trainable_start_layer = 6`` (layers 6..15 + norm).
-- Identical 400-step adaptation across ``vanilla_ft`` and ``contrastive_dare_ft``
+- Identical 400-step adaptation across ``vanilla_ft`` and ``contrastive_drega_ft``
   (50% WT2 + 50% strictly subject-/case-/prompt-disjoint CF-train, SHA-256 verified;
   ZERO CF-test or ZsRE seen) plus ``pretrained_base``.
 - Calibrates 6L Frobenius cap FIRST on 16 disjoint cases (``caps = 0.3, 0.5, 0.7``).
@@ -14,10 +14,10 @@ Executes the full 4-axis continual-learning benchmark with zero inference overhe
   1. Axis 1: Key geometry across ``layers[8..13]`` + WT2 Val PPL parity.
   2. Axis 2: ``4 x 64 = 256`` cumulative CounterFact edits (no reset) at calibrated 6L cap
      across ``base_no_sleep``, ``vanilla_no_sleep``, ``vanilla_cov_refresh``,
-     ``dare_no_sleep``, and ``dare_cov_refresh``.
+     ``drega_no_sleep``, and ``drega_cov_refresh``.
   3. Axis 3: Zero-shot multi-token 3-shot ``ZsRE`` (N=64 single + 32-edit sequential).
   4. Axis 4: Closed-loop 160-event mixed stream (64 known + 64 conflict + 32 novel) on
-     ``contrastive_dare_ft`` comparing ``always_write``, ``oracle_gate``, and live ``nll_gate``
+     ``contrastive_drega_ft`` comparing ``always_write``, ``oracle_gate``, and live ``nll_gate``
      (with ``tau_nll`` calibrated strictly on a disjoint 80-event val split).
 """
 
@@ -37,12 +37,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "experiments"))
 
-from exp_qwen_contrastive_dare import ARM_TO_MODE  # noqa: E402
+from exp_qwen_contrastive_drega import ARM_TO_MODE  # noqa: E402
 from exp_qwen_continual_m2 import (  # noqa: E402
     build_closed_loop_events,
     collate_statement_pair_batch,
 )
-from exp_qwen_dare_edit import evaluate_wikitext_ppl, filter_known_cases  # noqa: E402
+from exp_qwen_drega_edit import evaluate_wikitext_ppl, filter_known_cases  # noqa: E402
 from kr.closed_loop import (  # noqa: E402
     calibrate_gate_thresholds,
     evaluate_detection_aurocs,
@@ -72,16 +72,16 @@ from kr.nullspace_edit import (  # noqa: E402
     edit_qwen_mlp_nullspace_multi,
     estimate_key_covariances_multi,
 )
-from kr.qwen_dare import DirectKeyDAREAdapter, sample_content_positions  # noqa: E402
+from kr.qwen_drega import DirectKeyDREGAAdapter, sample_content_positions  # noqa: E402
 from kr.qwen_scratch import amp_dtype_safe, atomic_json_gz  # noqa: E402
 
-DEFAULT_ARMS = ("pretrained_base", "vanilla_ft", "contrastive_dare_ft")
+DEFAULT_ARMS = ("pretrained_base", "vanilla_ft", "contrastive_drega_ft")
 AXIS2_SPECS = (
     ("base_no_sleep", "pretrained_base", "no_sleep"),
     ("vanilla_no_sleep", "vanilla_ft", "no_sleep"),
     ("vanilla_cov_refresh", "vanilla_ft", "cov_refresh_only"),
-    ("dare_no_sleep", "contrastive_dare_ft", "no_sleep"),
-    ("dare_cov_refresh", "contrastive_dare_ft", "cov_refresh_only"),
+    ("drega_no_sleep", "contrastive_drega_ft", "no_sleep"),
+    ("drega_cov_refresh", "contrastive_drega_ft", "cov_refresh_only"),
 )
 AXIS4_POLICIES = ("always_write", "oracle_gate", "nll_gate")
 
@@ -97,7 +97,7 @@ def adapt_preset_arm(
     pad_id: int,
     args,
     device: torch.device,
-) -> tuple[float, dict, str, DirectKeyDAREAdapter | None]:
+) -> tuple[float, dict, str, DirectKeyDREGAAdapter | None]:
     """Adapt ``layers[trainable_start..end] + norm`` on identical 50/50 WT2 + disjoint CF-train."""
     load_trainable_slice(model, base_slice_path)
     if arm == "pretrained_base":
@@ -117,10 +117,10 @@ def adapt_preset_arm(
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 
     torch.manual_seed(args.seed + 303)
-    adapter = DirectKeyDAREAdapter(
+    adapter = DirectKeyDREGAAdapter(
         model,
         mode=mode,
-        dare_layers=preset.dare_layers,
+        drega_layers=preset.drega_layers,
         key_layers=preset.key_layers,
         queue_size=args.queue_size,
         direct_weight=args.direct_weight,
@@ -238,7 +238,7 @@ def adapt_preset_arm(
     if use_gc and hasattr(model, "gradient_checkpointing_disable"):
         model.gradient_checkpointing_disable()
     adapter.remove()
-    saved_adapter = adapter.cpu().eval() if mode == "direct_key_dare" else None
+    saved_adapter = adapter.cpu().eval() if mode == "direct_key_drega" else None
     del optimizer, schedule
     if saved_adapter is None:
         del adapter
@@ -374,7 +374,7 @@ def main() -> None:
     print(
         f"LLAMA_MODEL repo={resolved_repo} device={torch.cuda.get_device_name()} "
         f"amp={amp_dtype_safe(device)} proj_dtype={proj_dtype} bos={prepend_bos} "
-        f"key_layers={preset.key_layers} dare_layers={preset.dare_layers} groups={preset.num_groups}x{preset.expected_hidden_size // preset.num_groups}",
+        f"key_layers={preset.key_layers} drega_layers={preset.drega_layers} groups={preset.num_groups}x{preset.expected_hidden_size // preset.num_groups}",
         flush=True,
     )
 
@@ -424,7 +424,7 @@ def main() -> None:
         "num_groups": preset.num_groups,
         "slot_dim": preset.expected_hidden_size // preset.num_groups,
         "key_layers": list(preset.key_layers),
-        "dare_layers": list(preset.dare_layers),
+        "drega_layers": list(preset.drega_layers),
         "trainable_start_layer": preset.trainable_start_layer,
         "prepend_bos": prepend_bos,
         "seed": args.seed,
@@ -465,15 +465,15 @@ def main() -> None:
             prev_meta = {}
 
     known_sets: dict[str, set[int]] = {}
-    dare_known_indices: list[int] = []
-    dare_adapter_cpu: DirectKeyDAREAdapter | None = None
+    drega_known_indices: list[int] = []
+    drega_adapter_cpu: DirectKeyDREGAAdapter | None = None
     fp: str | None = prev_meta.get("sampling_sha256")
     if fp:
         meta["sampling_sha256"] = fp
 
     for arm in selected:
         can_resume = (
-            arm != "contrastive_dare_ft"
+            arm != "contrastive_drega_ft"
             and arm in prev_meta.get("methods", {})
             and (arm == "pretrained_base" or (ckpt_dir / f"{arm}.pt").exists())
         )
@@ -500,13 +500,13 @@ def main() -> None:
             fp = local_fp
             meta["sampling_sha256"] = fp
         if saved_adapter is not None:
-            dare_adapter_cpu = saved_adapter
+            drega_adapter_cpu = saved_adapter
 
         val_ppl = evaluate_wikitext_ppl(model, val_chunks, device)
         known = filter_known_cases(model, eval_candidates, pad_id, device)
         known_sets[arm] = set(known)
-        if arm == "contrastive_dare_ft":
-            dare_known_indices = known
+        if arm == "contrastive_drega_ft":
+            drega_known_indices = known
         meta["methods"][arm] = {
             "train_seconds": elapsed,
             "wikitext2_val_ppl": val_ppl,
@@ -556,7 +556,7 @@ def main() -> None:
             flush=True,
         )
 
-        if arm in ("vanilla_ft", "contrastive_dare_ft"):
+        if arm in ("vanilla_ft", "contrastive_drega_ft"):
             covs = estimate_key_covariances_multi(model, train_chunks, preset.key_layers, device, batch_size=8, max_chunks=24)
             projectors, ns_stats = build_nullspace_projectors_multi(
                 covs, ridge_scale=args.ridge_scale, projector_dtype=proj_dtype, free_covs=True
@@ -586,7 +586,7 @@ def main() -> None:
                     flush=True,
                 )
 
-    cal_source = calibration.get("contrastive_dare_ft") or calibration.get("vanilla_ft") or {}
+    cal_source = calibration.get("contrastive_drega_ft") or calibration.get("vanilla_ft") or {}
     calibrated_cap = select_calibrated_cap(cal_source, caps=preset.calibration_caps)
     meta["calibrated_6l_cap"] = calibrated_cap
     meta["calibration_complete"] = True
@@ -611,7 +611,7 @@ def main() -> None:
             pad_id,
             condition=policy,
             layer_indices=preset.key_layers,
-            dare_layers=preset.dare_layers,
+            drega_layers=preset.drega_layers,
             num_groups=preset.num_groups,
             projector_dtype=proj_dtype,
             ridge_scale=args.ridge_scale,
@@ -696,15 +696,15 @@ def main() -> None:
             flush=True,
         )
 
-    # Stage 5 (Axis 4): Closed-loop 160-event mixed stream on contrastive_dare_ft at calibrated 6L cap.
-    if dare_adapter_cpu is not None and "contrastive_dare_ft" in selected:
-        load_arm_weights("contrastive_dare_ft")
-        adapter = dare_adapter_cpu.to(device).eval()
+    # Stage 5 (Axis 4): Closed-loop 160-event mixed stream on contrastive_drega_ft at calibrated 6L cap.
+    if drega_adapter_cpu is not None and "contrastive_drega_ft" in selected:
+        load_arm_weights("contrastive_drega_ft")
+        adapter = drega_adapter_cpu.to(device).eval()
 
         cal_ids = {c["case_id"] for c in cal_cases}
         val_events, val_ids = build_closed_loop_events(
             eval_candidates,
-            dare_known_indices,
+            drega_known_indices,
             seed=args.seed + 500,
             n_known=32,
             n_conflict=32,
@@ -713,7 +713,7 @@ def main() -> None:
         )
         test_events, _ = build_closed_loop_events(
             eval_candidates,
-            dare_known_indices,
+            drega_known_indices,
             seed=args.seed + 900,
             n_known=64,
             n_conflict=64,
@@ -730,10 +730,10 @@ def main() -> None:
         val_aurocs = evaluate_detection_aurocs(val_scores, [e["category"] for e in val_events], thresholds["combo_stats"])
         test_aurocs = evaluate_detection_aurocs(test_scores, [e["category"] for e in test_events], thresholds["combo_stats"])
         print(
-            f"LLAMA_A4_AUROC overall(E={test_aurocs['dare_energy']['overall_auroc']:.3f}, "
+            f"LLAMA_A4_AUROC overall(E={test_aurocs['drega_energy']['overall_auroc']:.3f}, "
             f"NLL={test_aurocs['token_nll']['overall_auroc']:.3f}, MSP={test_aurocs['one_minus_msp']['overall_auroc']:.3f}) "
-            f"conflict(E={test_aurocs['dare_energy']['conflict_auroc']:.3f}, NLL={test_aurocs['token_nll']['conflict_auroc']:.3f}) "
-            f"novel(E={test_aurocs['dare_energy']['novel_auroc']:.3f}, NLL={test_aurocs['token_nll']['novel_auroc']:.3f})",
+            f"conflict(E={test_aurocs['drega_energy']['conflict_auroc']:.3f}, NLL={test_aurocs['token_nll']['conflict_auroc']:.3f}) "
+            f"novel(E={test_aurocs['drega_energy']['novel_auroc']:.3f}, NLL={test_aurocs['token_nll']['novel_auroc']:.3f})",
             flush=True,
         )
 

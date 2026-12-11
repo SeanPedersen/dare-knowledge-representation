@@ -6,34 +6,34 @@ Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF
 Generating test split:   0%|          | 0/2191 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 2191/2191 [00:00<00:00, 78185.76 examples/s]
 Loaded GPT-2 vocab=50257 | WT2 train=18092 val=256 | CF eval_facts=1200 (1192 subj) | CF train_pairs=2500 (2488 subj) | zero_leakage=VERIFIED
 Small Qwen2.5 built: params=56.16M | device=Tesla T4 | amp=torch.float16 | init_hash=b11932f3217b8633
-SCRATCH_TRAIN qwen_scratch_twostage_dare step=250/2000 wt_ce=6.503 ev_ce=2.746 cf_ce=6.189 aux=0.0579 pos=0.0000 neg=0.0547
-SCRATCH_TRAIN qwen_scratch_twostage_dare step=500/2000 wt_ce=6.313 ev_ce=0.801 cf_ce=5.130 aux=0.0361 pos=0.0000 neg=0.0255
-SCRATCH_TRAIN qwen_scratch_twostage_dare step=750/2000 wt_ce=5.694 ev_ce=0.512 cf_ce=3.394 aux=0.0261 pos=0.0000 neg=0.0130
-SCRATCH_TRAIN qwen_scratch_twostage_dare step=1000/2000 wt_ce=5.836 ev_ce=0.445 cf_ce=2.509 aux=0.0251 pos=0.0000 neg=0.0083
-SCRATCH_TRAIN qwen_scratch_twostage_dare step=1250/2000 wt_ce=5.302 ev_ce=0.323 cf_ce=1.375 aux=0.0248 pos=0.0000 neg=0.0080
-SCRATCH_TRAIN qwen_scratch_twostage_dare step=1500/2000 wt_ce=5.573 ev_ce=0.295 cf_ce=1.001 aux=0.0472 pos=0.1250 neg=0.0261
-SCRATCH_TRAIN qwen_scratch_twostage_dare step=1750/2000 wt_ce=5.060 ev_ce=0.376 cf_ce=0.889 aux=0.0421 pos=0.1078 neg=0.0214
-SCRATCH_TRAIN qwen_scratch_twostage_dare step=2000/2000 wt_ce=5.385 ev_ce=0.294 cf_ce=1.079 aux=0.0406 pos=0.0281 neg=0.0193
-ARM_TRAINED qwen_scratch_twostage_dare ppl=332.883 known=1198/1200 (0.998) para_t1=0.408 para_gt=0.790 time=526.6s
-ARM_EVAL_READY qwen_scratch_twostage_dare rank=464.0 paraCos=0.296 nbOvlp=0.148 svOvlp=0.283 SIR_nb=1.998 SIR_sv=1.045 ids_hash=98c78335cc0b258b sizes=(12623,1814,1249)
-SCRATCH_TRAIN qwen_scratch_unlabeled_dare_k4 step=250/2000 wt_ce=6.499 ev_ce=2.663 cf_ce=6.233 aux=0.0725 pos=0.0000 neg=0.0591
-SCRATCH_TRAIN qwen_scratch_unlabeled_dare_k4 step=500/2000 wt_ce=6.306 ev_ce=0.763 cf_ce=5.083 aux=0.0426 pos=0.0000 neg=0.0218
-SCRATCH_TRAIN qwen_scratch_unlabeled_dare_k4 step=750/2000 wt_ce=5.692 ev_ce=0.487 cf_ce=3.404 aux=0.0334 pos=0.0000 neg=0.0117
-SCRATCH_TRAIN qwen_scratch_unlabeled_dare_k4 step=1000/2000 wt_ce=5.815 ev_ce=0.452 cf_ce=2.563 aux=0.0306 pos=0.0000 neg=0.0072
-SCRATCH_TRAIN qwen_scratch_unlabeled_dare_k4 step=1250/2000 wt_ce=5.287 ev_ce=0.326 cf_ce=1.354 aux=0.0304 pos=0.0000 neg=0.0074
-SCRATCH_TRAIN qwen_scratch_unlabeled_dare_k4 step=1500/2000 wt_ce=5.592 ev_ce=0.295 cf_ce=1.050 aux=0.0256 pos=0.0000 neg=0.0079
-SCRATCH_TRAIN qwen_scratch_unlabeled_dare_k4 step=1750/2000 wt_ce=5.017 ev_ce=0.378 cf_ce=0.850 aux=0.0226 pos=0.0000 neg=0.0058
-SCRATCH_TRAIN qwen_scratch_unlabeled_dare_k4 step=2000/2000 wt_ce=5.380 ev_ce=0.294 cf_ce=1.066 aux=0.0263 pos=0.0000 neg=0.0071
-ARM_TRAINED qwen_scratch_unlabeled_dare_k4 ppl=333.447 known=1198/1200 (0.998) para_t1=0.354 para_gt=0.737 time=508.9s
-ARM_EVAL_READY qwen_scratch_unlabeled_dare_k4 rank=475.8 paraCos=0.137 nbOvlp=0.089 svOvlp=0.203 SIR_nb=1.547 SIR_sv=0.676 ids_hash=98c78335cc0b258b sizes=(12533,1830,1610)
-SCRATCH_TRAIN qwen_scratch_unlabeled_dare_k16 step=250/2000 wt_ce=6.513 ev_ce=2.723 cf_ce=6.204 aux=0.0590 pos=0.0000 neg=0.0591
-SCRATCH_TRAIN qwen_scratch_unlabeled_dare_k16 step=500/2000 wt_ce=6.347 ev_ce=0.808 cf_ce=5.080 aux=0.0361 pos=0.0000 neg=0.0255
-SCRATCH_TRAIN qwen_scratch_unlabeled_dare_k16 step=750/2000 wt_ce=5.700 ev_ce=0.518 cf_ce=3.420 aux=0.0270 pos=0.0000 neg=0.0148
-SCRATCH_TRAIN qwen_scratch_unlabeled_dare_k16 step=1000/2000 wt_ce=5.832 ev_ce=0.460 cf_ce=2.534 aux=0.0266 pos=0.0000 neg=0.0090
-SCRATCH_TRAIN qwen_scratch_unlabeled_dare_k16 step=1250/2000 wt_ce=5.283 ev_ce=0.343 cf_ce=1.390 aux=0.0254 pos=0.0000 neg=0.0065
-SCRATCH_TRAIN qwen_scratch_unlabeled_dare_k16 step=1500/2000 wt_ce=5.585 ev_ce=0.297 cf_ce=1.066 aux=0.0220 pos=0.0000 neg=0.0074
-SCRATCH_TRAIN qwen_scratch_unlabeled_dare_k16 step=1750/2000 wt_ce=5.048 ev_ce=0.376 cf_ce=0.839 aux=0.0202 pos=0.0000 neg=0.0062
-SCRATCH_TRAIN qwen_scratch_unlabeled_dare_k16 step=2000/2000 wt_ce=5.380 ev_ce=0.294 cf_ce=1.109 aux=0.0236 pos=0.0000 neg=0.0051
-ARM_TRAINED qwen_scratch_unlabeled_dare_k16 ppl=334.924 known=1198/1200 (0.998) para_t1=0.345 para_gt=0.720 time=542.8s
-ARM_EVAL_READY qwen_scratch_unlabeled_dare_k16 rank=474.9 paraCos=0.129 nbOvlp=0.087 svOvlp=0.215 SIR_nb=1.486 SIR_sv=0.598 ids_hash=98c78335cc0b258b sizes=(12364,1725,1933)
+SCRATCH_TRAIN qwen_scratch_twostage_drega step=250/2000 wt_ce=6.503 ev_ce=2.746 cf_ce=6.189 aux=0.0579 pos=0.0000 neg=0.0547
+SCRATCH_TRAIN qwen_scratch_twostage_drega step=500/2000 wt_ce=6.313 ev_ce=0.801 cf_ce=5.130 aux=0.0361 pos=0.0000 neg=0.0255
+SCRATCH_TRAIN qwen_scratch_twostage_drega step=750/2000 wt_ce=5.694 ev_ce=0.512 cf_ce=3.394 aux=0.0261 pos=0.0000 neg=0.0130
+SCRATCH_TRAIN qwen_scratch_twostage_drega step=1000/2000 wt_ce=5.836 ev_ce=0.445 cf_ce=2.509 aux=0.0251 pos=0.0000 neg=0.0083
+SCRATCH_TRAIN qwen_scratch_twostage_drega step=1250/2000 wt_ce=5.302 ev_ce=0.323 cf_ce=1.375 aux=0.0248 pos=0.0000 neg=0.0080
+SCRATCH_TRAIN qwen_scratch_twostage_drega step=1500/2000 wt_ce=5.573 ev_ce=0.295 cf_ce=1.001 aux=0.0472 pos=0.1250 neg=0.0261
+SCRATCH_TRAIN qwen_scratch_twostage_drega step=1750/2000 wt_ce=5.060 ev_ce=0.376 cf_ce=0.889 aux=0.0421 pos=0.1078 neg=0.0214
+SCRATCH_TRAIN qwen_scratch_twostage_drega step=2000/2000 wt_ce=5.385 ev_ce=0.294 cf_ce=1.079 aux=0.0406 pos=0.0281 neg=0.0193
+ARM_TRAINED qwen_scratch_twostage_drega ppl=332.883 known=1198/1200 (0.998) para_t1=0.408 para_gt=0.790 time=526.6s
+ARM_EVAL_READY qwen_scratch_twostage_drega rank=464.0 paraCos=0.296 nbOvlp=0.148 svOvlp=0.283 SIR_nb=1.998 SIR_sv=1.045 ids_hash=98c78335cc0b258b sizes=(12623,1814,1249)
+SCRATCH_TRAIN qwen_scratch_unlabeled_drega_k4 step=250/2000 wt_ce=6.499 ev_ce=2.663 cf_ce=6.233 aux=0.0725 pos=0.0000 neg=0.0591
+SCRATCH_TRAIN qwen_scratch_unlabeled_drega_k4 step=500/2000 wt_ce=6.306 ev_ce=0.763 cf_ce=5.083 aux=0.0426 pos=0.0000 neg=0.0218
+SCRATCH_TRAIN qwen_scratch_unlabeled_drega_k4 step=750/2000 wt_ce=5.692 ev_ce=0.487 cf_ce=3.404 aux=0.0334 pos=0.0000 neg=0.0117
+SCRATCH_TRAIN qwen_scratch_unlabeled_drega_k4 step=1000/2000 wt_ce=5.815 ev_ce=0.452 cf_ce=2.563 aux=0.0306 pos=0.0000 neg=0.0072
+SCRATCH_TRAIN qwen_scratch_unlabeled_drega_k4 step=1250/2000 wt_ce=5.287 ev_ce=0.326 cf_ce=1.354 aux=0.0304 pos=0.0000 neg=0.0074
+SCRATCH_TRAIN qwen_scratch_unlabeled_drega_k4 step=1500/2000 wt_ce=5.592 ev_ce=0.295 cf_ce=1.050 aux=0.0256 pos=0.0000 neg=0.0079
+SCRATCH_TRAIN qwen_scratch_unlabeled_drega_k4 step=1750/2000 wt_ce=5.017 ev_ce=0.378 cf_ce=0.850 aux=0.0226 pos=0.0000 neg=0.0058
+SCRATCH_TRAIN qwen_scratch_unlabeled_drega_k4 step=2000/2000 wt_ce=5.380 ev_ce=0.294 cf_ce=1.066 aux=0.0263 pos=0.0000 neg=0.0071
+ARM_TRAINED qwen_scratch_unlabeled_drega_k4 ppl=333.447 known=1198/1200 (0.998) para_t1=0.354 para_gt=0.737 time=508.9s
+ARM_EVAL_READY qwen_scratch_unlabeled_drega_k4 rank=475.8 paraCos=0.137 nbOvlp=0.089 svOvlp=0.203 SIR_nb=1.547 SIR_sv=0.676 ids_hash=98c78335cc0b258b sizes=(12533,1830,1610)
+SCRATCH_TRAIN qwen_scratch_unlabeled_drega_k16 step=250/2000 wt_ce=6.513 ev_ce=2.723 cf_ce=6.204 aux=0.0590 pos=0.0000 neg=0.0591
+SCRATCH_TRAIN qwen_scratch_unlabeled_drega_k16 step=500/2000 wt_ce=6.347 ev_ce=0.808 cf_ce=5.080 aux=0.0361 pos=0.0000 neg=0.0255
+SCRATCH_TRAIN qwen_scratch_unlabeled_drega_k16 step=750/2000 wt_ce=5.700 ev_ce=0.518 cf_ce=3.420 aux=0.0270 pos=0.0000 neg=0.0148
+SCRATCH_TRAIN qwen_scratch_unlabeled_drega_k16 step=1000/2000 wt_ce=5.832 ev_ce=0.460 cf_ce=2.534 aux=0.0266 pos=0.0000 neg=0.0090
+SCRATCH_TRAIN qwen_scratch_unlabeled_drega_k16 step=1250/2000 wt_ce=5.283 ev_ce=0.343 cf_ce=1.390 aux=0.0254 pos=0.0000 neg=0.0065
+SCRATCH_TRAIN qwen_scratch_unlabeled_drega_k16 step=1500/2000 wt_ce=5.585 ev_ce=0.297 cf_ce=1.066 aux=0.0220 pos=0.0000 neg=0.0074
+SCRATCH_TRAIN qwen_scratch_unlabeled_drega_k16 step=1750/2000 wt_ce=5.048 ev_ce=0.376 cf_ce=0.839 aux=0.0202 pos=0.0000 neg=0.0062
+SCRATCH_TRAIN qwen_scratch_unlabeled_drega_k16 step=2000/2000 wt_ce=5.380 ev_ce=0.294 cf_ce=1.109 aux=0.0236 pos=0.0000 neg=0.0051
+ARM_TRAINED qwen_scratch_unlabeled_drega_k16 ppl=334.924 known=1198/1200 (0.998) para_t1=0.345 para_gt=0.720 time=542.8s
+ARM_EVAL_READY qwen_scratch_unlabeled_drega_k16 rank=474.9 paraCos=0.129 nbOvlp=0.087 svOvlp=0.215 SIR_nb=1.486 SIR_sv=0.598 ids_hash=98c78335cc0b258b sizes=(12364,1725,1933)
 QWEN_SCRATCH_COMPLETE

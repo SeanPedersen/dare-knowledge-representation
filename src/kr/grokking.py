@@ -139,7 +139,7 @@ def build_mini_kg_task(
 
 
 class StructuredTokenMLP(nn.Module):
-    """Token-embedding MLP with factorized K x D latent and optional DARE head.
+    """Token-embedding MLP with factorized K x D latent and optional DREGA head.
 
     Supports both 2-token modular arithmetic (a, b) and 3-token KG triples (e1, r, e2).
     """
@@ -152,7 +152,7 @@ class StructuredTokenMLP(nn.Module):
         hidden_dim: int = 256,
         num_slots: int = 8,
         slot_dim: int = 32,
-        dare_variant: str = "none",
+        drega_variant: str = "none",
         ebm_normalize: bool = False,
         share_entity_embeddings: bool = True,
     ) -> None:
@@ -160,7 +160,7 @@ class StructuredTokenMLP(nn.Module):
         self.vocab_sizes = vocab_sizes
         self.num_slots = num_slots
         self.slot_dim = slot_dim
-        self.dare_variant = dare_variant
+        self.drega_variant = drega_variant
         self.share_entity_embeddings = share_entity_embeddings
 
         # Share embedding table across identical entity positions (e.g. a/b or e1/e2).
@@ -189,12 +189,12 @@ class StructuredTokenMLP(nn.Module):
 
         self.pred_head: MaskedSlotPredictor | None = None
         self.ebm_head: BilinearEnergyHead | None = None
-        if dare_variant == "pred":
+        if drega_variant == "pred":
             self.pred_head = MaskedSlotPredictor(num_slots, slot_dim, hidden_dim=slot_dim * 2)
-        elif dare_variant == "ebm":
+        elif drega_variant == "ebm":
             self.ebm_head = BilinearEnergyHead(num_slots, slot_dim, normalize=ebm_normalize)
-        elif dare_variant != "none":
-            raise ValueError(f"Unknown dare_variant: {dare_variant!r}")
+        elif drega_variant != "none":
+            raise ValueError(f"Unknown drega_variant: {drega_variant!r}")
 
     def embed_tokens(self, tokens: Tensor) -> Tensor:
         parts = [self.embeddings[idx](tokens[:, pos]) for pos, idx in enumerate(self._embed_map)]

@@ -10,27 +10,27 @@ from pathlib import Path
 import torch
 import torch.nn.functional as F
 from exp_llm_wikitext import LLMSpec, load_wikitext_tokens, pack_blocks
-from kr.llm import ModernDARELLM, attention_diversity_loss
-from kr.direct import DirectDARELLM
-from kr.losses import scale_free_factorization_loss, projection_orthogonality_loss, dare_ebm_loss
+from kr.llm import ModernDREGALLM, attention_diversity_loss
+from kr.direct import DirectDREGALLM
+from kr.losses import scale_free_factorization_loss, projection_orthogonality_loss, drega_ebm_loss
 from kr.metrics import representation_diagnostics
 
 LAYERS = tuple(range(6))
 SPECS = {
     'vanilla': LLMSpec(name='vanilla'),
     'dropout': LLMSpec(name='dropout', dropout=.1),
-    'diversity': LLMSpec(name='diversity', dare_layers=LAYERS, num_slots=16, lambda_fac=0, lambda_ortho=0),
-    'factorization': LLMSpec(name='factorization', dare_layers=LAYERS, num_slots=16),
-    'relational': LLMSpec(name='relational', dare_layers=LAYERS, num_slots=16, use_ebm=True, lambda_fac=0, lambda_ortho=0),
-    'full': LLMSpec(name='full', dare_layers=LAYERS, num_slots=16, use_ebm=True),
-    'direct_fac': LLMSpec(name='direct_fac', dare_layers=LAYERS, num_slots=12, lambda_fac=.01, lambda_div=0, lambda_ortho=0),
-    'direct_full': LLMSpec(name='direct_full', dare_layers=LAYERS, num_slots=12, use_ebm=True, lambda_fac=.01, lambda_rel=.01, lambda_div=0, lambda_ortho=0),
-    'direct_fac_dropout': LLMSpec(name='direct_fac_dropout', dare_layers=LAYERS, num_slots=12, lambda_fac=.01, lambda_div=0, lambda_ortho=0, dropout=.1),
-    'direct_full_dropout': LLMSpec(name='direct_full_dropout', dare_layers=LAYERS, num_slots=12, use_ebm=True, lambda_fac=.01, lambda_rel=.01, lambda_div=0, lambda_ortho=0, dropout=.1),
-    'full_dropout': LLMSpec(name='full_dropout', dare_layers=LAYERS, num_slots=16, use_ebm=True, dropout=.1),
-    'factorization_dropout': LLMSpec(name='factorization_dropout', dare_layers=LAYERS, num_slots=16, dropout=.1),
-    'diversity_dropout': LLMSpec(name='diversity_dropout', dare_layers=LAYERS, num_slots=16, lambda_fac=0, lambda_ortho=0, dropout=.1),
-    'relational_dropout': LLMSpec(name='relational_dropout', dare_layers=LAYERS, num_slots=16, use_ebm=True, lambda_fac=0, lambda_ortho=0, dropout=.1),
+    'diversity': LLMSpec(name='diversity', drega_layers=LAYERS, num_slots=16, lambda_fac=0, lambda_ortho=0),
+    'factorization': LLMSpec(name='factorization', drega_layers=LAYERS, num_slots=16),
+    'relational': LLMSpec(name='relational', drega_layers=LAYERS, num_slots=16, use_ebm=True, lambda_fac=0, lambda_ortho=0),
+    'full': LLMSpec(name='full', drega_layers=LAYERS, num_slots=16, use_ebm=True),
+    'direct_fac': LLMSpec(name='direct_fac', drega_layers=LAYERS, num_slots=12, lambda_fac=.01, lambda_div=0, lambda_ortho=0),
+    'direct_full': LLMSpec(name='direct_full', drega_layers=LAYERS, num_slots=12, use_ebm=True, lambda_fac=.01, lambda_rel=.01, lambda_div=0, lambda_ortho=0),
+    'direct_fac_dropout': LLMSpec(name='direct_fac_dropout', drega_layers=LAYERS, num_slots=12, lambda_fac=.01, lambda_div=0, lambda_ortho=0, dropout=.1),
+    'direct_full_dropout': LLMSpec(name='direct_full_dropout', drega_layers=LAYERS, num_slots=12, use_ebm=True, lambda_fac=.01, lambda_rel=.01, lambda_div=0, lambda_ortho=0, dropout=.1),
+    'full_dropout': LLMSpec(name='full_dropout', drega_layers=LAYERS, num_slots=16, use_ebm=True, dropout=.1),
+    'factorization_dropout': LLMSpec(name='factorization_dropout', drega_layers=LAYERS, num_slots=16, dropout=.1),
+    'diversity_dropout': LLMSpec(name='diversity_dropout', drega_layers=LAYERS, num_slots=16, lambda_fac=0, lambda_ortho=0, dropout=.1),
+    'relational_dropout': LLMSpec(name='relational_dropout', drega_layers=LAYERS, num_slots=16, use_ebm=True, lambda_fac=0, lambda_ortho=0, dropout=.1),
 }
 
 @torch.no_grad()
@@ -67,11 +67,11 @@ def valid_training_starts(token_count, seq_len, spans):
 
 
 def make_model(spec, vocab, seq, dim, layers, heads, hidden):
-    selected = tuple(i for i in spec.dare_layers if i < layers)
+    selected = tuple(i for i in spec.drega_layers if i < layers)
     common = dict(vocab_size=vocab, max_seq_len=seq, d_model=dim, n_layer=layers, n_head=heads, mlp_hidden=hidden, dropout=spec.dropout)
     if spec.name.startswith('direct_'):
-        return DirectDARELLM(**common, num_slots=spec.num_slots, slot_dim=dim // spec.num_slots, direct_layers=selected, use_ebm=spec.use_ebm)
-    return ModernDARELLM(**common, num_slots=spec.num_slots, slot_dim=spec.slot_dim, dare_layers=selected, use_ebm=spec.use_ebm)
+        return DirectDREGALLM(**common, num_slots=spec.num_slots, slot_dim=dim // spec.num_slots, direct_layers=selected, use_ebm=spec.use_ebm)
+    return ModernDREGALLM(**common, num_slots=spec.num_slots, slot_dim=spec.slot_dim, drega_layers=selected, use_ebm=spec.use_ebm)
 
 def run(args):
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -114,11 +114,11 @@ def run(args):
         torch.manual_seed(args.seed)
         model = make_model(spec, vocab, args.seq_len, args.dim, args.layers, args.heads, args.hidden)
         missing, unexpected = model.load_state_dict(backbone, strict=False)
-        assert not unexpected and all(k.startswith(('dare_taps.', 'direct_energies.')) for k in missing)
+        assert not unexpected and all(k.startswith(('drega_taps.', 'direct_energies.')) for k in missing)
         model = model.to(device)
         params = [(n,p) for n,p in model.named_parameters() if p.requires_grad]
-        decay = [p for n,p in params if p.ndim >= 2 and 'tok_emb' not in n and 'lm_head' not in n and 'dare_taps' not in n and 'direct_energies' not in n]
-        no_decay = [p for n,p in params if not (p.ndim >= 2 and 'tok_emb' not in n and 'lm_head' not in n and 'dare_taps' not in n and 'direct_energies' not in n)]
+        decay = [p for n,p in params if p.ndim >= 2 and 'tok_emb' not in n and 'lm_head' not in n and 'drega_taps' not in n and 'direct_energies' not in n]
+        no_decay = [p for n,p in params if not (p.ndim >= 2 and 'tok_emb' not in n and 'lm_head' not in n and 'drega_taps' not in n and 'direct_energies' not in n)]
         opt = torch.optim.AdamW([{'params':decay, 'weight_decay':.1}, {'params':no_decay, 'weight_decay':.01}], lr=6e-4, betas=(.9,.95), fused=device.type=='cuda')
         def lr(step):
             if step < 100: return (step+1)/100
@@ -140,17 +140,17 @@ def run(args):
                 logits, slots, attns, _ = model(batch[:,:-1])
                 ce = F.cross_entropy(logits.reshape(-1,vocab),batch[:,1:].reshape(-1))
             terms = {'fac':ce.new_zeros(()), 'ortho':ce.new_zeros(()), 'div':ce.new_zeros(()), 'rel':ce.new_zeros(())}
-            if isinstance(model, DirectDARELLM):
+            if isinstance(model, DirectDREGALLM):
                 terms['fac'], terms['rel'] = model.direct_losses(slots)
-            for i in model.dare_layers:
-                tap = model.dare_taps[str(i)]; live=slots[i].float(); eff=tap.slots_with_queue(live)
+            for i in model.drega_layers:
+                tap = model.drega_taps[str(i)]; live=slots[i].float(); eff=tap.slots_with_queue(live)
                 if spec.lambda_fac: terms['fac'] = terms['fac'] + scale_free_factorization_loss(eff)
                 if spec.lambda_ortho: terms['ortho'] = terms['ortho'] + projection_orthogonality_loss(tap.proj_w.float())
                 if spec.lambda_div: terms['div'] = terms['div'] + attention_diversity_loss(attns[i])
-                if spec.use_ebm: terms['rel'] = terms['rel'] + dare_ebm_loss(tap.ebm,eff,margin=1.)[0]
+                if spec.use_ebm: terms['rel'] = terms['rel'] + drega_ebm_loss(tap.ebm,eff,margin=1.)[0]
                 tap.enqueue(live)
-            if not isinstance(model, DirectDARELLM):
-                terms = {k:v/max(1,len(model.dare_layers)) for k,v in terms.items()}
+            if not isinstance(model, DirectDREGALLM):
+                terms = {k:v/max(1,len(model.drega_layers)) for k,v in terms.items()}
             ramp = min(1.,step/spec.warmup_steps) if spec.warmup_steps else 1.
             aux = ramp*(spec.lambda_fac*terms['fac']+spec.lambda_ortho*terms['ortho']+spec.lambda_div*terms['div']+spec.lambda_rel*terms['rel'])
             diag = {}

@@ -5,7 +5,7 @@
   "methods": [
     {
       "name": "L0_vanilla",
-      "dare_stages": [],
+      "drega_stages": [],
       "use_anna": false,
       "lambda_anna": 0.05,
       "lambda_fac": 0.2,
@@ -15,7 +15,7 @@
     },
     {
       "name": "L1_last_only",
-      "dare_stages": [
+      "drega_stages": [
         3
       ],
       "use_anna": false,
@@ -27,7 +27,7 @@
     },
     {
       "name": "L2_last_two",
-      "dare_stages": [
+      "drega_stages": [
         2,
         3
       ],
@@ -40,7 +40,7 @@
     },
     {
       "name": "L3_all_three",
-      "dare_stages": [
+      "drega_stages": [
         1,
         2,
         3
@@ -54,7 +54,7 @@
     },
     {
       "name": "L3_all_plus_anna",
-      "dare_stages": [
+      "drega_stages": [
         1,
         2,
         3

@@ -1,6 +1,6 @@
 """Behavioral tests for factual profiles and persistent weight edits."""
 import torch
-from kr.lm import SequenceDAREGPT, build_factual_lm_corpus
+from kr.lm import SequenceDREGAGPT, build_factual_lm_corpus
 from kr.bios_editing import profiles_from_corpus, question_prefix, alternate_training_ids, answer_logits, edit_weight
 
 
@@ -23,7 +23,7 @@ def test_edit_changes_only_one_weight_and_obeys_rank_and_norm():
     torch.manual_seed(4)
     corpus=build_factual_lm_corpus(num_known_people=16,num_unknown_people=4,seed=42)
     profiles=profiles_from_corpus(corpus)
-    model=SequenceDAREGPT(vocab_size=len(corpus.vocab),max_seq_len=corpus.seq_len,d_model=32,n_layer=1,n_head=4,num_slots=8,dare_layers=(),use_ebm=False).eval()
+    model=SequenceDREGAGPT(vocab_size=len(corpus.vocab),max_seq_len=corpus.seq_len,d_model=32,n_layer=1,n_head=4,num_slots=8,drega_layers=(),use_ebm=False).eval()
     prefix=question_prefix(profiles[0],0,corpus.vocab)
     with torch.no_grad():original_pred=int(answer_logits(model,[prefix],corpus.pad_id,torch.device('cpu')).argmax())
     new=(original_pred+1)%len(corpus.vocab)

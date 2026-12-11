@@ -1,7 +1,7 @@
 """Experiment 0 runner: Synthetic Collapse & Geometry Regime Check (0A Clustered & 0B Grid).
 
-Compares Baseline, ANNA, DARE-Group (InfoNCE & VICReg, stop-grad & end-to-end),
-DARE-Pred, DARE-EBM, and ANNA + DARE-Group across multiple seeds.
+Compares Baseline, ANNA, DREGA-Group (InfoNCE & VICReg, stop-grad & end-to-end),
+DREGA-Pred, DREGA-EBM, and ANNA + DREGA-Group across multiple seeds.
 """
 
 from __future__ import annotations
@@ -31,9 +31,9 @@ from kr.datasets import (
 from kr.losses import (
     anna_loss,
     factorization_loss,
-    dare_ebm_loss,
-    dare_group_loss,
-    dare_pred_loss,
+    drega_ebm_loss,
+    drega_group_loss,
+    drega_pred_loss,
     projection_orthogonality_loss,
 )
 from kr.metrics import (
@@ -53,7 +53,7 @@ class MethodSpec:
     """Declarative specification for one experimental condition."""
 
     name: str
-    dare_variant: str = "none"  # none | group | pred | ebm
+    drega_variant: str = "none"  # none | group | pred | ebm
     anti_collapse: str = "infonce"  # infonce | vicreg (for group)
     stop_grad_rel: bool = False  # detach Z before relational head
     use_anna: bool = False
@@ -67,8 +67,8 @@ DEFAULT_METHODS: tuple[MethodSpec, ...] = (
     MethodSpec(name="A_baseline"),
     MethodSpec(name="B_anna", use_anna=True, lambda_anna=0.2),
     MethodSpec(
-        name="C1_dare_group_infonce_e2e",
-        dare_variant="group",
+        name="C1_drega_group_infonce_e2e",
+        drega_variant="group",
         anti_collapse="infonce",
         stop_grad_rel=False,
         lambda_fac=0.5,
@@ -76,8 +76,8 @@ DEFAULT_METHODS: tuple[MethodSpec, ...] = (
         lambda_rel=0.2,
     ),
     MethodSpec(
-        name="C1s_dare_group_infonce_sg",
-        dare_variant="group",
+        name="C1s_drega_group_infonce_sg",
+        drega_variant="group",
         anti_collapse="infonce",
         stop_grad_rel=True,
         lambda_fac=0.5,
@@ -85,8 +85,8 @@ DEFAULT_METHODS: tuple[MethodSpec, ...] = (
         lambda_rel=0.5,
     ),
     MethodSpec(
-        name="C2_dare_group_vicreg_e2e",
-        dare_variant="group",
+        name="C2_drega_group_vicreg_e2e",
+        drega_variant="group",
         anti_collapse="vicreg",
         stop_grad_rel=False,
         lambda_fac=0.5,
@@ -94,24 +94,24 @@ DEFAULT_METHODS: tuple[MethodSpec, ...] = (
         lambda_rel=0.2,
     ),
     MethodSpec(
-        name="C3_dare_pred",
-        dare_variant="pred",
+        name="C3_drega_pred",
+        drega_variant="pred",
         stop_grad_rel=False,
         lambda_fac=0.5,
         lambda_ortho=0.1,
         lambda_rel=0.2,
     ),
     MethodSpec(
-        name="C4_dare_ebm",
-        dare_variant="ebm",
+        name="C4_drega_ebm",
+        drega_variant="ebm",
         stop_grad_rel=False,
         lambda_fac=0.5,
         lambda_ortho=0.1,
         lambda_rel=0.2,
     ),
     MethodSpec(
-        name="D_anna_plus_dare_group",
-        dare_variant="group",
+        name="D_anna_plus_drega_group",
+        drega_variant="group",
         anti_collapse="infonce",
         stop_grad_rel=False,
         use_anna=True,
@@ -130,17 +130,17 @@ def compute_relational_loss_and_score(
 ) -> tuple[Tensor, Tensor]:
     """Compute relational loss and per-sample intrinsic novelty score."""
     rel_input = slots.detach() if spec.stop_grad_rel else slots
-    if spec.dare_variant == "group":
+    if spec.drega_variant == "group":
         assert model.group_head is not None
         grouped = model.group_head(rel_input)
-        return dare_group_loss(grouped, anti_collapse=spec.anti_collapse)
-    if spec.dare_variant == "pred":
+        return drega_group_loss(grouped, anti_collapse=spec.anti_collapse)
+    if spec.drega_variant == "pred":
         assert model.pred_head is not None
         predicted = model.pred_head(rel_input)
-        return dare_pred_loss(slots, predicted)
-    if spec.dare_variant == "ebm":
+        return drega_pred_loss(slots, predicted)
+    if spec.drega_variant == "ebm":
         assert model.ebm_head is not None
-        return dare_ebm_loss(model.ebm_head, rel_input)
+        return drega_ebm_loss(model.ebm_head, rel_input)
     zero = slots.new_tensor(0.0)
     return zero, torch.zeros(slots.shape[0], device=slots.device)
 
@@ -203,7 +203,7 @@ def train_and_evaluate(
         hidden_dim=128,
         num_slots=4,
         slot_dim=16,
-        dare_variant=spec.dare_variant,
+        drega_variant=spec.drega_variant,
         group_dim=16,
     ).to(device)
 
@@ -231,7 +231,7 @@ def train_and_evaluate(
                 loss = loss + spec.lambda_fac * factorization_loss(slots)
             if spec.lambda_ortho > 0.0 and model.latent.weight is not None:
                 loss = loss + spec.lambda_ortho * projection_orthogonality_loss(model.latent.weight)
-            if spec.lambda_rel > 0.0 and spec.dare_variant != "none":
+            if spec.lambda_rel > 0.0 and spec.drega_variant != "none":
                 rel_loss, _ = compute_relational_loss_and_score(model, slots, spec)
                 loss = loss + spec.lambda_rel * rel_loss
 
@@ -265,11 +265,11 @@ def train_and_evaluate(
             ),
         }
 
-        if spec.dare_variant != "none":
+        if spec.drega_variant != "none":
             _, nov_id = compute_relational_loss_and_score(model, slots_id, spec)
             _, nov_comp = compute_relational_loss_and_score(model, slots_comp, spec)
             _, nov_far = compute_relational_loss_and_score(model, slots_far, spec)
-            scores["dare"] = (nov_id, nov_comp, nov_far)
+            scores["drega"] = (nov_id, nov_comp, nov_far)
 
         metrics: dict[str, float] = {"id_acc": id_acc, **diag}
         for scorer_name, (s_id, s_comp, s_far) in scores.items():
@@ -301,25 +301,25 @@ def print_regime_table(regime_name: str, results: dict[str, dict[str, dict[str, 
     print(f"\n=== {regime_name} ===")
     header = (
         f"{'Method':<26} | {'ID Acc':>6} | {'eRank':>5} | {'CKA':>5} | "
-        f"{'Comp DARE':>8} | {'Comp Mah':>8} | {'Comp kNN':>8} | {'Far DARE':>7} | "
+        f"{'Comp DREGA':>8} | {'Comp Mah':>8} | {'Comp kNN':>8} | {'Far DREGA':>7} | "
         f"{'InNoise':>7} | {'SlotDrp':>7}"
     )
     print(header)
     print("-" * len(header))
     for method_name, stats in results.items():
-        dare_comp = stats.get("comp_auroc_dare", {}).get("mean", float("nan"))
-        dare_far = stats.get("far_auroc_dare", {}).get("mean", float("nan"))
-        dare_comp_str = f"{dare_comp:8.4f}" if dare_comp == dare_comp else f"{'---':>8}"
-        dare_far_str = f"{dare_far:7.4f}" if dare_far == dare_far else f"{'---':>7}"
+        drega_comp = stats.get("comp_auroc_drega", {}).get("mean", float("nan"))
+        drega_far = stats.get("far_auroc_drega", {}).get("mean", float("nan"))
+        drega_comp_str = f"{drega_comp:8.4f}" if drega_comp == drega_comp else f"{'---':>8}"
+        drega_far_str = f"{drega_far:7.4f}" if drega_far == drega_far else f"{'---':>7}"
         print(
             f"{method_name:<26} | "
             f"{stats['id_acc']['mean']:6.3f} | "
             f"{stats['mean_slot_erank']['mean']:5.2f} | "
             f"{stats['mean_inter_slot_cka']['mean']:5.3f} | "
-            f"{dare_comp_str} | "
+            f"{drega_comp_str} | "
             f"{stats['comp_auroc_mahal']['mean']:8.4f} | "
             f"{stats['comp_auroc_knn']['mean']:8.4f} | "
-            f"{dare_far_str} | "
+            f"{drega_far_str} | "
             f"{stats['input_noise_aurc']['mean']:7.3f} | "
             f"{stats['slot_dropout_acc']['mean']:7.3f}"
         )

@@ -24,7 +24,7 @@ for p in (SRC_DIR, EXP_DIR):
         sys.path.insert(0, str(p))
 
 import exp_cifar10_layers as layers_exp
-from kr.vision import MultiLayerDAREResNet9, make_patch_swap_chimeras
+from kr.vision import MultiLayerDREGAResNet9, make_patch_swap_chimeras
 
 
 def train_and_evaluate_k(
@@ -41,14 +41,14 @@ def train_and_evaluate_k(
     device: torch.device,
 ) -> dict[str, float]:
     """Run one seed with configurable num_slots K at constant total latent dim 512."""
-    orig_cls = layers_exp.MultiLayerDAREResNet9
+    orig_cls = layers_exp.MultiLayerDREGAResNet9
 
     class _BoundResNet9(orig_cls):
         def __init__(self, **kwargs):
             kwargs["num_slots"] = num_slots
             super().__init__(**kwargs)
 
-    layers_exp.MultiLayerDAREResNet9 = _BoundResNet9
+    layers_exp.MultiLayerDREGAResNet9 = _BoundResNet9
     try:
         return layers_exp.train_and_evaluate(
             x_train=x_train,
@@ -63,12 +63,12 @@ def train_and_evaluate_k(
             device=device,
         )
     finally:
-        layers_exp.MultiLayerDAREResNet9 = orig_cls
+        layers_exp.MultiLayerDREGAResNet9 = orig_cls
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Constant-budget K subvector sweep (K*D=512)")
-    parser.add_argument("--dare-stages", type=str, default="3", help="Comma-separated stages, e.g. '3', '2,3', '1,2,3'")
+    parser.add_argument("--drega-stages", type=str, default="3", help="Comma-separated stages, e.g. '3', '2,3', '1,2,3'")
     parser.add_argument("--use-anna", action="store_true", help="Enable multi-layer ANNA")
     parser.add_argument("--k-values", type=str, default="2,4,8,16,32", help="Comma-separated K values")
     parser.add_argument("--seeds", type=int, default=2)
@@ -85,7 +85,7 @@ def main() -> None:
     if device.type == "cuda":
         torch.backends.cudnn.benchmark = True
 
-    stages = tuple(int(s.strip()) for s in args.dare_stages.split(",") if s.strip())
+    stages = tuple(int(s.strip()) for s in args.drega_stages.split(",") if s.strip())
     k_values = [int(k.strip()) for k in args.k_values.split(",") if k.strip()]
     print(
         f"CIFAR-10 K-Sweep on device={device} | stages={stages} use_anna={args.use_anna} "
@@ -101,7 +101,7 @@ def main() -> None:
     for k_val in k_values:
         d_val = 512 // k_val
         name = f"K{k_val:02d}_D{d_val:03d}"
-        spec = layers_exp.LayerAblationSpec(name=name, dare_stages=stages, use_anna=args.use_anna)
+        spec = layers_exp.LayerAblationSpec(name=name, drega_stages=stages, use_anna=args.use_anna)
         t_m = time.time()
         runs = [
             train_and_evaluate_k(
@@ -126,7 +126,7 @@ def main() -> None:
             json.dumps(
                 {
                     "device": str(device),
-                    "dare_stages": list(stages),
+                    "drega_stages": list(stages),
                     "use_anna": args.use_anna,
                     "k_values": k_values,
                     "seeds": args.seeds,

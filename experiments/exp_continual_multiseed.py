@@ -1,11 +1,11 @@
 """Phase B: 3-Seed Publication Replication (mean +/- std) with Strict vanilla_cov_refresh Control.
 
 Replicates the headline continual-learning comparison across independent seeds (default 0, 1, 2):
-- Strictly paired ``vanilla_ft`` vs. ``contrastive_dare_ft`` (identical SHA-256 LM adaptation batches
+- Strictly paired ``vanilla_ft`` vs. ``contrastive_drega_ft`` (identical SHA-256 LM adaptation batches
   within each seed; independent batch orderings, adapter inits, and evaluation case draws across seeds).
 - Axis 1: Multi-layer key geometry (rank, paraCos, nbOvlp, svOvlp, SIR_nb, SIR_sv) + WT2 Val PPL.
 - Axis 2: ``4 x 64 = 256`` cumulative CounterFact edits (no reset) at calibrated 6L Frobenius cap
-  comparing ``vanilla_ft + cov_refresh`` (strict ablation control) vs. ``contrastive_dare_ft + cov_refresh``.
+  comparing ``vanilla_ft + cov_refresh`` (strict ablation control) vs. ``contrastive_drega_ft + cov_refresh``.
 - Axis 3: Zero-shot multi-token 3-shot ``ZsRE`` (N=64 single + 32-edit sequential without reset).
 
 Supports both ``qwen25_05b`` and ``llama32_1b`` presets via ``--model-preset``.
@@ -28,7 +28,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "experiments"))
 
 from exp_llama32_1b_continual import adapt_preset_arm  # noqa: E402
-from exp_qwen_dare_edit import evaluate_wikitext_ppl, filter_known_cases  # noqa: E402
+from exp_qwen_drega_edit import evaluate_wikitext_ppl, filter_known_cases  # noqa: E402
 from kr.continual_eval import (  # noqa: E402
     load_disjoint_counterfact_pools,
     measure_multilayer_key_geometry,
@@ -47,7 +47,7 @@ from kr.multihop_eval import load_zsre_multitoken_cases, run_zsre_multitoken_eva
 from kr.nullspace_edit import build_nullspace_projectors_multi, estimate_key_covariances_multi  # noqa: E402
 from kr.qwen_scratch import amp_dtype_safe, atomic_json_gz  # noqa: E402
 
-ARMS = ("vanilla_ft", "contrastive_dare_ft")
+ARMS = ("vanilla_ft", "contrastive_drega_ft")
 
 
 def mean_std(values: list[float]) -> dict[str, float]:
@@ -178,7 +178,7 @@ def main() -> None:
         "calibrated_6l_cap": cal_cap,
         "mt_budget": args.mt_budget,
         "key_layers": list(preset.key_layers),
-        "dare_layers": list(preset.dare_layers),
+        "drega_layers": list(preset.drega_layers),
         "num_groups": preset.num_groups,
         "seeds": seeds,
         "completed_seeds": [],
@@ -248,7 +248,7 @@ def main() -> None:
                 pad_id,
                 condition="cov_refresh_only",
                 layer_indices=preset.key_layers,
-                dare_layers=preset.dare_layers,
+                drega_layers=preset.drega_layers,
                 num_groups=preset.num_groups,
                 projector_dtype=proj_dtype,
                 ridge_scale=args.ridge_scale,

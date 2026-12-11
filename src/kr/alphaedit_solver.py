@@ -119,7 +119,7 @@ class BF16MasterAdamW(torch.optim.Optimizer):
     For ``bfloat16`` parameters, the upper 16 bits live in ``param.data`` and the exact
     lower 16 bits are stored in ``state['low16']`` (``int16``), reconstructing the exact
     IEEE-754 ``float32`` master weight per tensor during ``step()`` with zero bit loss.
-    For ``float32`` parameters (e.g. DARE heads), performs standard ``float32`` AdamW.
+    For ``float32`` parameters (e.g. DREGA heads), performs standard ``float32`` AdamW.
     """
 
     def __init__(

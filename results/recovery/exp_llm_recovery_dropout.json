@@ -28,7 +28,7 @@
     "dropout": {
       "spec": {
         "name": "dropout",
-        "dare_layers": [],
+        "drega_layers": [],
         "num_slots": 8,
         "slot_dim": 64,
         "use_ebm": false,

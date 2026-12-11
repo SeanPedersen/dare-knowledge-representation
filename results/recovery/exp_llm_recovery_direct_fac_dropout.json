@@ -28,7 +28,7 @@
     "direct_fac_dropout": {
       "spec": {
         "name": "direct_fac_dropout",
-        "dare_layers": [
+        "drega_layers": [
           0,
           1,
           2,

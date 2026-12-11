@@ -262,7 +262,7 @@
   <div class="venue-tag">Working Preprint &middot; December 2026</div>
   <h1>DREGA: Decorrelated Representations with Energy-based Grouped Activations</h1>
   <p class="authors">Sean Pedersen &middot; <a href="mailto:sean@digger.so">sean@digger.so</a></p>
-  <p class="authors"><a href="https://github.com/SeanPedersen/dare-knowledge-representation">Code and results</a></p>
+  <p class="authors"><a href="https://github.com/SeanPedersen/drega-knowledge-representation">Code and results</a></p>
 </header>
 
 <section class="abstract" aria-labelledby="abstract">
@@ -711,7 +711,7 @@
   </tbody>
 </table>
 </div>
-<p>The largest gain occurs at 4/255, where the full variant improves accuracy by 8.5 percentage points. The comparison with vanilla changes both the classification readout and the loss. Within the spatial-slot architecture, adding the energy term improves the reported PGD accuracies, with a 0.2-point clean accuracy decrease. These results cover the tested attack settings. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_cifar10_v2_report.md">CNN protocol and results</a></p>
+<p>The largest gain occurs at 4/255, where the full variant improves accuracy by 8.5 percentage points. The comparison with vanilla changes both the classification readout and the loss. Within the spatial-slot architecture, adding the energy term improves the reported PGD accuracies, with a 0.2-point clean accuracy decrease. These results cover the tested attack settings. <a href="https://github.com/SeanPedersen/drega-knowledge-representation/blob/main/results/exp_cifar10_v2_report.md">CNN protocol and results</a></p>
 </section>
 
 <section aria-labelledby="sec-4">
@@ -733,7 +733,7 @@
   </tbody>
 </table>
 </div>
-<p>The original four-layer recipe improves CounterFact edit success and paraphrase accuracy while reducing collateral drift. The outlier recipe applies residual regularization and key kurtosis penalties across all twelve layers, with key repulsion and repeat alignment on layers 2–9. It keeps pre-edit perplexity near vanilla and improves CounterFact edit success and locality, with lower CounterFact paraphrase accuracy. Both recipes reduce ZsRE exact edit and rephrase accuracy. The recipes differ in loss terms, coefficients, and schedule. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_fineweb_scratch_pilot_report.md">Language protocol and full benchmark tables</a></p>
+<p>The original four-layer recipe improves CounterFact edit success and paraphrase accuracy while reducing collateral drift. The outlier recipe applies residual regularization and key kurtosis penalties across all twelve layers, with key repulsion and repeat alignment on layers 2–9. It keeps pre-edit perplexity near vanilla and improves CounterFact edit success and locality, with lower CounterFact paraphrase accuracy. Both recipes reduce ZsRE exact edit and rephrase accuracy. The recipes differ in loss terms, coefficients, and schedule. <a href="https://github.com/SeanPedersen/drega-knowledge-representation/blob/main/results/exp_fineweb_scratch_pilot_report.md">Language protocol and full benchmark tables</a></p>
 </section>
 
 <section aria-labelledby="fineweb-ablations">
@@ -756,7 +756,7 @@
   </tbody>
 </table>
 </div>
-<p>At fixed per-layer coefficients, expanding coverage reduces both neighborhood KL and post-edit PPL drift, alongside worse pretraining perplexity, edit success, retention, and rephrasing. Removing the key losses from the four-layer replay brings pre-edit perplexity back near vanilla and reduces CounterFact edit success by 11.4 percentage points, with higher neighborhood KL and PPL drift. This ablation measures key repulsion and repeat alignment jointly in the presence of decorrelation. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/tree/main/results/fineweb_scratch_pilot">FineWeb evaluation artifacts</a></p>
+<p>At fixed per-layer coefficients, expanding coverage reduces both neighborhood KL and post-edit PPL drift, alongside worse pretraining perplexity, edit success, retention, and rephrasing. Removing the key losses from the four-layer replay brings pre-edit perplexity back near vanilla and reduces CounterFact edit success by 11.4 percentage points, with higher neighborhood KL and PPL drift. This ablation measures key repulsion and repeat alignment jointly in the presence of decorrelation. <a href="https://github.com/SeanPedersen/drega-knowledge-representation/tree/main/results/fineweb_scratch_pilot">FineWeb evaluation artifacts</a></p>
 
 <h3 id="fineweb-slot-screen">5.2 Short slot screen</h3>
 <p>A 4.51M-token decorrelation-only screen varies the number of subvectors (<var>K</var>), layer placement, and whether one slot is exempt from the cross-slot penalty. All arms, including vanilla, score 0% on CounterFact top-1 edit success and paraphrases after 100 edits.</p>
@@ -773,15 +773,15 @@
   </tbody>
 </table>
 </div>
-<p>Perplexity falls as slot count increases at the tested coefficient, with vanilla still yielding lower perplexity. At fixed hidden width, narrower slots reduce the expected decorrelation loss and measured input-gradient norm under an independent-feature null, so the slot-count comparison also varies regularization strength. In a separate synthetic relation task, exempting one slot concentrates correlations on it, and replacing that slot with its held-out mean leaves relation accuracy unchanged. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_fineweb_slot_screen_report.md">Slot screen and synthetic probe results</a></p>
+<p>Perplexity falls as slot count increases at the tested coefficient, with vanilla still yielding lower perplexity. At fixed hidden width, narrower slots reduce the expected decorrelation loss and measured input-gradient norm under an independent-feature null, so the slot-count comparison also varies regularization strength. In a separate synthetic relation task, exempting one slot concentrates correlations on it, and replacing that slot with its held-out mean leaves relation accuracy unchanged. <a href="https://github.com/SeanPedersen/drega-knowledge-representation/blob/main/results/exp_fineweb_slot_screen_report.md">Slot screen and synthetic probe results</a></p>
 </section>
 
 <section aria-labelledby="sec-5">
 <h2 id="sec-5">6. Model quantization</h2>
 <p><strong>DREGA reduced the quantization penalty for some 56M recipes. The 94M FineWeb runs show no consistent reduction.</strong> Here, the penalty is the percentage increase in WikiText-103 perplexity (PPL) after rounding the trained model to low precision.</p>
 <ul>
-  <li><strong>56M pilot.</strong> The 32-slot DREGA arm reduced the penalty in all three tested formats. With 4-bit weights and 8-bit activations (W4A8), the increase fell from <strong>1.34% to 1.05%</strong>. Stronger key repulsion in a separate arm raised it to 1.71%. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_dare_scale_tune_and_1b_report.md">56M tuning report</a></li>
-  <li><strong>94M FineWeb pilot.</strong> The outlier arm finished at <strong>34.30 W4A8 PPL</strong> versus vanilla's <strong>34.34</strong>, because it started at slightly lower PPL. The relative penalty was <strong>2.39%</strong> for the outlier arm and <strong>2.28%</strong> for vanilla. In the matched coverage ablation, extending the four-layer replay to twelve layers reduced layer-0 key kurtosis from 197.65 to 35.78 and increased the W4A8 penalty from 2.19% to 2.60%. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_fineweb_scratch_pilot_report.md">FineWeb quantization results</a></li>
+  <li><strong>56M pilot.</strong> The 32-slot DREGA arm reduced the penalty in all three tested formats. With 4-bit weights and 8-bit activations (W4A8), the increase fell from <strong>1.34% to 1.05%</strong>. Stronger key repulsion in a separate arm raised it to 1.71%. <a href="https://github.com/SeanPedersen/drega-knowledge-representation/blob/main/results/exp_drega_scale_tune_and_1b_report.md">56M tuning report</a></li>
+  <li><strong>94M FineWeb pilot.</strong> The outlier arm finished at <strong>34.30 W4A8 PPL</strong> versus vanilla's <strong>34.34</strong>, because it started at slightly lower PPL. The relative penalty was <strong>2.39%</strong> for the outlier arm and <strong>2.28%</strong> for vanilla. In the matched coverage ablation, extending the four-layer replay to twelve layers reduced layer-0 key kurtosis from 197.65 to 35.78 and increased the W4A8 penalty from 2.19% to 2.60%. <a href="https://github.com/SeanPedersen/drega-knowledge-representation/blob/main/results/exp_fineweb_scratch_pilot_report.md">FineWeb quantization results</a></li>
 </ul>
 <details>
 <summary>Full quantization results by recipe</summary>
@@ -898,8 +898,8 @@
 </ol>
 <h3>Code and results</h3>
 <ul>
-  <li><a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_cifar10_v2_results.json">CIFAR-10 results</a> and <a href="https://github.com/SeanPedersen/dare-knowledge-representation/tree/main/results/fineweb_scratch_pilot">FineWeb checkpoints' evaluation artifacts</a>.</li>
-  <li><a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_llama3_8b_alphaedit_sota_report.md">Separate technical report on post-training Llama-3 adaptation</a>.</li>
+  <li><a href="https://github.com/SeanPedersen/drega-knowledge-representation/blob/main/results/exp_cifar10_v2_results.json">CIFAR-10 results</a> and <a href="https://github.com/SeanPedersen/drega-knowledge-representation/tree/main/results/fineweb_scratch_pilot">FineWeb checkpoints' evaluation artifacts</a>.</li>
+  <li><a href="https://github.com/SeanPedersen/drega-knowledge-representation/blob/main/results/exp_llama3_8b_alphaedit_sota_report.md">Separate technical report on post-training Llama-3 adaptation</a>.</li>
 </ul>
 </section>
 </article>

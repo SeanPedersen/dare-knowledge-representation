@@ -1,15 +1,15 @@
-"""Option 1 From-Scratch Pretraining Pilot: 100% Unlabeled Zero-Sync DARE-Scale on Real Data.
+"""Option 1 From-Scratch Pretraining Pilot: 100% Unlabeled Zero-Sync DREGA-Scale on Real Data.
 
 Trains strictly paired ~94M-parameter Qwen2ForCausalLM models from step 0 on 200M tokens
 of 100% unlabeled natural text (70% FineWeb-Edu + 30% WikiText-103; zero CounterFact or
 ZsRE prompts/paraphrases exposed during pretraining):
 
 1. ``vanilla``      Dense Qwen2ForCausalLM (LM CE only).
-2. ``dare_bal``     Zero-sync DAREScaleAdapter on layers[3..6] (K=16, fac=0.05, neg=0.30,
+2. ``drega_bal``     Zero-sync DREGAScaleAdapter on layers[3..6] (K=16, fac=0.05, neg=0.30,
                     repeat_pos=0.50, repeat_margin=0.90, every_n=2).
-3. ``dare_strong``  Zero-sync DAREScaleAdapter on layers[3..6] (K=16, fac=0.08, neg=1.00,
+3. ``drega_strong``  Zero-sync DREGAScaleAdapter on layers[3..6] (K=16, fac=0.08, neg=1.00,
                     repeat_pos=0.10, repeat_margin=0.78, every_n=2).
-4. ``dare_allL_kneg035``  Gate 2: all-12-layer DAREBasinAdapter (Gate 1 zero-PPL-tax recipe;
+4. ``drega_allL_kneg035``  Gate 2: all-12-layer DREGABasinAdapter (Gate 1 zero-PPL-tax recipe;
                     residual L0..L11 fac+slot_interf, hinged-kurtosis + repulsion keys L2..L9,
                     16 masked content tokens/seq, ramp + cosine cooldown, every_n=2).
 
@@ -56,14 +56,14 @@ from kr.alphaedit_solver import (  # noqa: E402
     precompute_cf_neighborhood_baseline,
     precompute_zsre_locality_targets,
 )
-from kr.dare_basin import (  # noqa: E402
+from kr.drega_basin import (  # noqa: E402
     BasinArmConfig,
-    DAREBasinAdapter,
+    DREGABasinAdapter,
     aux_ramp_cooldown,
     sample_content_positions_masked,
 )
-from kr.dare_scale import (  # noqa: E402
-    DAREScaleAdapter,
+from kr.drega_scale import (  # noqa: E402
+    DREGAScaleAdapter,
     build_content_token_mask,
     find_same_doc_repeat_pairs_static,
 )
@@ -72,7 +72,7 @@ from kr.quant_eval import (  # noqa: E402
     load_standard_mc_suite,
     score_mc_examples,
 )
-from kr.qwen_dare import sample_content_positions_fast  # noqa: E402
+from kr.qwen_drega import sample_content_positions_fast  # noqa: E402
 from kr.qwen_scratch import (  # noqa: E402
     amp_dtype_safe,
     atomic_json_gz,
@@ -103,7 +103,7 @@ class PilotArmSpec:
     """Hyperparameters for a single from-scratch pretraining arm."""
 
     name: str
-    use_dare: bool = False
+    use_drega: bool = False
     num_groups: int = 16
     fac_weight: float = 0.05
     key_neg_weight: float = 0.30
@@ -115,15 +115,15 @@ class PilotArmSpec:
     ramp_steps: int = 400
     repeat_start_step: int = 400
     tokens_per_seq: int = 3
-    basin: BasinArmConfig | None = None  # set => all-layer DAREBasinAdapter path
+    basin: BasinArmConfig | None = None  # set => all-layer DREGABasinAdapter path
     training_layers: tuple[int, ...] | None = None  # optional override for the scale adapter
     measure_slot_correlations: bool = False
 
 
-GATE2_ARM_NAME = "dare_allL_kneg035"
+GATE2_ARM_NAME = "drega_allL_kneg035"
 GATE2_BASIN_CONFIG = BasinArmConfig(
     name=GATE2_ARM_NAME,
-    use_dare=True,
+    use_drega=True,
     residual_layers=tuple(range(PILOT_NUM_LAYERS)),
     key_layers=(2, 3, 4, 5, 6, 7, 8, 9),
     basin_layers=(),
@@ -145,7 +145,7 @@ GATE2_BASIN_CONFIG = BasinArmConfig(
 # Keep the original per-layer key coefficients when their mean spans all 12 layers.
 ALL_KEYS_BASIN_CONFIG = replace(
     GATE2_BASIN_CONFIG,
-    name="dare_allL_allkeys",
+    name="drega_allL_allkeys",
     key_layers=GATE2_BASIN_CONFIG.residual_layers,
     key_neg_weight=0.525,
     key_kurt_weight=0.018,
@@ -156,23 +156,23 @@ ALL_KEYS_BASIN_CONFIG = replace(
 # The remaining layers keep the Gate 2 coefficients, including the half-weight edges.
 EDIT_FAC_BASIN_CONFIG = replace(
     ALL_KEYS_BASIN_CONFIG,
-    name="dare_allL_allkeys_editfac",
+    name="drega_allL_allkeys_editfac",
     fac_weight=GATE2_BASIN_CONFIG.fac_weight * (7.0 + 4 * 5.5) / 11.0,
     fac_layer_scales=tuple((layer, 5.5) for layer in PILOT_TARGET_LAYERS),
 )
 OUTLIER_BASIN_CONFIG = replace(
     GATE2_BASIN_CONFIG,
-    name="dare_allL_outlier",
+    name="drega_allL_outlier",
     extra_key_kurt_layers=(0, 1, 10, 11),
     res_kurt_weight=0.012,
 )
 
 
 PILOT_ARMS: dict[str, PilotArmSpec] = {
-    "vanilla": PilotArmSpec(name="vanilla", use_dare=False),
-    "dare_bal": PilotArmSpec(
-        name="dare_bal",
-        use_dare=True,
+    "vanilla": PilotArmSpec(name="vanilla", use_drega=False),
+    "drega_bal": PilotArmSpec(
+        name="drega_bal",
+        use_drega=True,
         num_groups=16,
         fac_weight=0.05,
         key_neg_weight=0.30,
@@ -180,9 +180,9 @@ PILOT_ARMS: dict[str, PilotArmSpec] = {
         repeat_margin=0.90,
         every_n_steps=2,
     ),
-    "dare_strong": PilotArmSpec(
-        name="dare_strong",
-        use_dare=True,
+    "drega_strong": PilotArmSpec(
+        name="drega_strong",
+        use_drega=True,
         num_groups=16,
         fac_weight=0.08,
         key_neg_weight=1.00,
@@ -192,7 +192,7 @@ PILOT_ARMS: dict[str, PilotArmSpec] = {
     ),
     GATE2_ARM_NAME: PilotArmSpec(
         name=GATE2_ARM_NAME,
-        use_dare=True,
+        use_drega=True,
         every_n_steps=GATE2_BASIN_CONFIG.every_n_steps,
         ramp_steps=GATE2_BASIN_CONFIG.ramp_steps,
         tokens_per_seq=16,
@@ -202,16 +202,16 @@ PILOT_ARMS: dict[str, PilotArmSpec] = {
 for basin in (ALL_KEYS_BASIN_CONFIG, EDIT_FAC_BASIN_CONFIG, OUTLIER_BASIN_CONFIG):
     PILOT_ARMS[basin.name] = replace(PILOT_ARMS[GATE2_ARM_NAME], name=basin.name, basin=basin)
 
-strong = PILOT_ARMS["dare_strong"]
-PILOT_ARMS["dare_strong_replay"] = replace(strong, name="dare_strong_replay")
+strong = PILOT_ARMS["drega_strong"]
+PILOT_ARMS["drega_strong_replay"] = replace(strong, name="drega_strong_replay")
 # Keep the edit layers first so their adapter parameters receive the same initial draws.
 all_training_layers = PILOT_TARGET_LAYERS + tuple(
     layer for layer in range(PILOT_NUM_LAYERS) if layer not in PILOT_TARGET_LAYERS
 )
 layer_count_ratio = len(all_training_layers) / len(PILOT_TARGET_LAYERS)
-PILOT_ARMS["dare_strong_alllayers"] = replace(
+PILOT_ARMS["drega_strong_alllayers"] = replace(
     strong,
-    name="dare_strong_alllayers",
+    name="drega_strong_alllayers",
     training_layers=all_training_layers,
     # The scale adapter takes a mean over layers. Preserve each existing coefficient.
     fac_weight=strong.fac_weight * layer_count_ratio,
@@ -219,7 +219,7 @@ PILOT_ARMS["dare_strong_alllayers"] = replace(
     repeat_pos_weight=strong.repeat_pos_weight * layer_count_ratio,
 )
 
-for combined_name in ("dare_strong_replay", "dare_strong_alllayers"):
+for combined_name in ("drega_strong_replay", "drega_strong_alllayers"):
     combined = PILOT_ARMS[combined_name]
     fac_only_name = f"{combined_name}_fac_only"
     PILOT_ARMS[fac_only_name] = replace(
@@ -231,7 +231,7 @@ for combined_name in ("dare_strong_replay", "dare_strong_alllayers"):
 # Short screens use only residual factorization so the key objectives do not confound placement.
 SLOT_SCREEN_CONFIG = BasinArmConfig(
     name="slots_all_k16",
-    use_dare=True,
+    use_drega=True,
     residual_layers=tuple(range(PILOT_NUM_LAYERS)),
     fac_weight=0.08,
     ramp_steps=80,
@@ -251,7 +251,7 @@ for basin in (
 ):
     PILOT_ARMS[basin.name] = PilotArmSpec(
         name=basin.name,
-        use_dare=True,
+        use_drega=True,
         every_n_steps=basin.every_n_steps,
         ramp_steps=basin.ramp_steps,
         tokens_per_seq=16,
@@ -259,7 +259,7 @@ for basin in (
         measure_slot_correlations=True,
     )
 
-DEFAULT_ARM_ORDER: tuple[str, ...] = ("vanilla", "dare_bal", "dare_strong")
+DEFAULT_ARM_ORDER: tuple[str, ...] = ("vanilla", "drega_bal", "drega_strong")
 
 
 def build_pilot_qwen_model(
@@ -579,14 +579,14 @@ def _build_adamw(model: torch.nn.Module, adapter: torch.nn.Module | None, lr: fl
     )
 
 
-def _build_dare_adapter(
+def _build_drega_adapter(
     model: torch.nn.Module, arm: PilotArmSpec, target_layers: tuple[int, ...], device: torch.device
 ) -> torch.nn.Module | None:
-    if not arm.use_dare:
+    if not arm.use_drega:
         return None
     if arm.basin is not None:
-        return DAREBasinAdapter(model, arm.basin).to(device)
-    return DAREScaleAdapter(
+        return DREGABasinAdapter(model, arm.basin).to(device)
+    return DREGAScaleAdapter(
         model,
         target_layers=arm.training_layers if arm.training_layers is not None else target_layers,
         num_groups=arm.num_groups,
@@ -599,7 +599,7 @@ def _build_dare_adapter(
     ).to(device)
 
 
-def _dare_aux_loss(
+def _drega_aux_loss(
     adapter: torch.nn.Module,
     arm: PilotArmSpec,
     inp: torch.Tensor,
@@ -636,7 +636,7 @@ def _dare_aux_loss(
 
 def _aux_schedule(arm: PilotArmSpec, step: int, total_steps: int) -> tuple[float, bool]:
     """Return ``(aux_scale, repeat_active)`` for this optimizer step."""
-    if not arm.use_dare:
+    if not arm.use_drega:
         return 0.0, False
     if arm.basin is None:
         return min(1.0, step / float(max(1, arm.ramp_steps))), step >= arm.repeat_start_step
@@ -673,14 +673,14 @@ def train_pilot_arm(
     eval_at_end: bool = True,
     ppl_batch_size: int = 16,
 ) -> dict:
-    """Train one arm from scratch with a zero-sync DARE adapter and SHA-256 matched batches."""
+    """Train one arm from scratch with a zero-sync DREGA adapter and SHA-256 matched batches."""
     model.to(device)
     model.train()
     dtype = amp_dtype_safe(device)
     use_scaler = device.type == "cuda" and dtype == torch.float16
     scaler = torch.amp.GradScaler("cuda", enabled=use_scaler)
 
-    adapter = _build_dare_adapter(model, arm, target_layers, device)
+    adapter = _build_drega_adapter(model, arm, target_layers, device)
     optimizer = _build_adamw(model, adapter, lr=lr, weight_decay=weight_decay, device=device)
     clip_params = list(model.parameters()) + (list(adapter.parameters()) if adapter is not None else [])
     content_mask_dev = content_mask.to(device)
@@ -714,7 +714,7 @@ def train_pilot_arm(
         optimizer.zero_grad(set_to_none=True)
         is_log_step = (step % log_every == 0) or (step == total_steps)
         # Active on steps divisible by every_n so log steps (multiples of log_every) capture live aux stats.
-        dare_step_active = (adapter is not None) and (step % max(1, arm.every_n_steps) == 0)
+        drega_step_active = (adapter is not None) and (step % max(1, arm.every_n_steps) == 0)
         aux_scale, repeat_active = _aux_schedule(arm, step, total_steps)
 
         ce_accum = 0.0
@@ -730,7 +730,7 @@ def train_pilot_arm(
             inp = batch[:, :-1]
             tgt = batch[:, 1:]
 
-            capture_now = dare_step_active and (micro == 0)
+            capture_now = drega_step_active and (micro == 0)
             if adapter is not None:
                 adapter.capture_enabled = capture_now
 
@@ -740,7 +740,7 @@ def train_pilot_arm(
 
             loss = ce.float() / float(grad_accum)
             if capture_now and adapter is not None:
-                aux_loss, stats = _dare_aux_loss(
+                aux_loss, stats = _drega_aux_loss(
                     adapter,
                     arm,
                     inp,
@@ -809,7 +809,7 @@ def train_pilot_arm(
 
     model.eval()
     slot_correlations = None
-    if arm.measure_slot_correlations and isinstance(adapter, DAREBasinAdapter):
+    if arm.measure_slot_correlations and isinstance(adapter, DREGABasinAdapter):
         heldout = val_sets["wt103_val"][:8, :-1].to(device)
         adapter.capture_enabled = True
         with torch.no_grad(), torch.amp.autocast(device_type=device.type, dtype=dtype, enabled=device.type == "cuda"):
@@ -1068,7 +1068,7 @@ def evaluate_pilot_arm(
     )
 
     # Scale-invariant smooth_ridge projector guarantees fair protection across arms with
-    # different covariance eigenvalue scales (e.g., DARE's flatter spectra).
+    # different covariance eigenvalue scales (e.g., DREGA's flatter spectra).
     projectors, proj_stats = build_alphaedit_projectors(
         model=model,
         token_chunks=cov_chunks,
@@ -1203,7 +1203,7 @@ def evaluate_pilot_arm(
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Option 1 From-Scratch FineWeb-Edu + WikiText-103 DARE Pilot")
+    parser = argparse.ArgumentParser(description="Option 1 From-Scratch FineWeb-Edu + WikiText-103 DREGA Pilot")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--arms", type=str, default=",".join(DEFAULT_ARM_ORDER))
     parser.add_argument("--total-tokens", type=int, default=200_000_000)

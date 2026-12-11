@@ -33,7 +33,7 @@ This null check isolates a property of the loss. The actual pressure on a traine
 
 A four-block, width-64 residual MLP learned two attributes and their equality relation from pairs of category IDs. Evaluation held out category combinations and balanced a cue that agreed with the relation on 90% of training examples. Each recipe used three seeds, eight slots, and 400 optimizer steps. Every arm reached 100% accuracy on the held-out relation, so this task did not resolve an accuracy advantage. With one exempt slot, the normalized squared cross-slot correlation score was 0.828 for the exempt slot and 0.191 among the others. Strict decorrelation gave 0.247 and 0.231. Uniformly weakening the loss gave 0.301 and 0.286. Replacing the exempt slot with its held-out mean did not change relation accuracy. The exemption changed the distribution of correlations in this probe, with no evidence that the slot uniquely carried the relation.
 
-[Reproducible synthetic probe](../experiments/exp_dare_slot_relation_probe.py)
+[Reproducible synthetic probe](../experiments/exp_drega_slot_relation_probe.py)
 
 ### Short slot-screen results
 

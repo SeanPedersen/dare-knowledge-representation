@@ -11,7 +11,7 @@
 
 ## 1. Regime A — Low-Data 20% CIFAR-10 (`10,000` train / `10,000` test, 40 epochs, 2 seeds)
 
-| Method | Final Test | **Ep 05** | **Ep 10** | **Ep 20** | Gen Gap | CKA | Chi DARE | Chi MSP | **Noise (`σ=0.25`)** | Drift ↓ |
+| Method | Final Test | **Ep 05** | **Ep 10** | **Ep 20** | Gen Gap | CKA | Chi DREGA | Chi MSP | **Noise (`σ=0.25`)** | Drift ↓ |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `A_vanilla_cnn` | 0.838 | 0.438 | 0.597 | 0.775 | **0.149** | 0.809 | — | 0.749 | 0.597 | **0.272** |
 | `B_multilayer_anna` | 0.837 | 0.459 | 0.558 | 0.760 | **0.149** | 0.814 | — | 0.751 | 0.576 | 0.289 |
@@ -23,7 +23,7 @@
 
 ## 2. Regime B — Full 100% CIFAR-10 (`50,000` train / `10,000` test, 30 epochs, 2 seeds, Zero Adversarial Training)
 
-| Method | Test Acc | Ep 10 | CKA | **FGSM `2/255`** | **FGSM `4/255`** | **PGD-10 `1/255`** | **PGD-10 `2/255`** | **PGD-10 `4/255`** | **Adv DARE** | Adv MSP | **Adv kNN** | Chi DARE | Noise `0.25` |
+| Method | Test Acc | Ep 10 | CKA | **FGSM `2/255`** | **FGSM `4/255`** | **PGD-10 `1/255`** | **PGD-10 `2/255`** | **PGD-10 `4/255`** | **Adv DREGA** | Adv MSP | **Adv kNN** | Chi DREGA | Noise `0.25` |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `A_vanilla_cnn` | 0.923 | 0.832 | 0.763 | 0.375 | 0.225 | 0.495 | 0.158 | 0.018 | — | 0.235 | 0.294 | — | 0.503 |
 | `B_multilayer_anna` | 0.925 | 0.840 | 0.724 | 0.382 | 0.238 | 0.498 | 0.170 | 0.031 | — | 0.233 | 0.298 | — | 0.485 |
@@ -41,7 +41,7 @@
      - + Multi-Layer ANNA: **`3.1%`** (`1.7×`)
      - + Pre-GAP Spatial Slots + Scale-Free Factorization (`C0_spatial_fac`): **`8.9%`** (`4.9×`)
      - + Multi-Layer ANNA + Spatial Cosine EBM (`D`): **`9.8%`** (`5.4×`)
-     - + Spatial Cosine `DARE-EBM` (`C4_spatial_ebm_cos`): **`10.3%`** (**`5.7×`** Vanilla!)
+     - + Spatial Cosine `DREGA-EBM` (`C4_spatial_ebm_cos`): **`10.3%`** (**`5.7×`** Vanilla!)
    - Gains hold across every white-box attack strength (`PGD-10 2/255`: `15.8% -> 21.4%` **[+5.6 pts]**; `PGD-10 1/255`: `49.5% -> 52.4%` **[+2.9 pts]**; `FGSM 4/255`: `22.5% -> 25.2%` **[+2.7 pts]**) **while maintaining or beating Vanilla clean test accuracy (`92.4–92.6%` vs. `92.3%`)**.
 
 2. **Why Pre-GAP Spatial Slots + Scale-Free Factorization + Cosine EBM gave this leap:**
@@ -52,4 +52,4 @@
    - On full 100% CIFAR-10, `C0_spatial_fac` achieved the highest clean accuracy (`92.6%`), fastest Ep 10 (`84.6%` vs `83.2%`), and highest Gaussian noise accuracy (`52.3%` vs `50.3%`).
 
 4. **Adversarial Detection (`PGD-10 ε=4/255`):**
-   - Softmax `MSP` is completely fooled/inverted (`0.22–0.235` AUROC). Single-layer `DARE-EBM` jumped **+23.4 pts** above `MSP` (`0.469 vs 0.235`), and spatial factorization lifted latent $k$-NN by **+15.3 pts** (`0.447 vs 0.294`), though single-layer late energy still sits just below `0.50`—directly motivating our **Multi-Layer DARE Depth Ablation** (`exp_cifar10_layers.py`) to test whether **early + mid + late** spatial DARE catches high-frequency PGD perturbations above `0.50`!
+   - Softmax `MSP` is completely fooled/inverted (`0.22–0.235` AUROC). Single-layer `DREGA-EBM` jumped **+23.4 pts** above `MSP` (`0.469 vs 0.235`), and spatial factorization lifted latent $k$-NN by **+15.3 pts** (`0.447 vs 0.294`), though single-layer late energy still sits just below `0.50`—directly motivating our **Multi-Layer DREGA Depth Ablation** (`exp_cifar10_layers.py`) to test whether **early + mid + late** spatial DREGA catches high-frequency PGD perturbations above `0.50`!

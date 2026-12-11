@@ -26,7 +26,7 @@ from kr.nullspace_edit import (  # noqa: E402
     edit_qwen_mlp_nullspace_multi,
     estimate_key_covariances_multi,
 )
-from kr.qwen_dare import DirectKeyDAREAdapter  # noqa: E402
+from kr.qwen_drega import DirectKeyDREGAAdapter  # noqa: E402
 
 
 class _MockSwiGLU(nn.Module):
@@ -135,10 +135,10 @@ def test_llama_adapter_slice_checkpointing_and_cov_refresh_with_bf16_projectors(
     torch.manual_seed(11)
     device = torch.device("cpu")
     model = _MockLlamaLM(vocab=40, hidden=64, inter=128, n_layers=6)
-    adapter = DirectKeyDAREAdapter(
+    adapter = DirectKeyDREGAAdapter(
         model,
-        mode="direct_key_dare",
-        dare_layers=(3, 4),
+        mode="direct_key_drega",
+        drega_layers=(3, 4),
         key_layers=(2, 3, 4),
         queue_size=16,
         num_groups=16,
@@ -188,7 +188,7 @@ def test_llama_adapter_slice_checkpointing_and_cov_refresh_with_bf16_projectors(
         pad_id=0,
         condition="cov_refresh_only",
         layer_indices=(2, 3, 4),
-        dare_layers=(3, 4),
+        drega_layers=(3, 4),
         num_groups=16,
         projector_dtype=torch.bfloat16,
         max_total_norm=0.4,

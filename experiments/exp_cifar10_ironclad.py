@@ -1,13 +1,13 @@
 """CIFAR-10 Ironclad Robustness Audit (PGD-50, Transfer, Black-Box Square Attack) + PGD-AT Frontier.
 
 Part A (Clean-Trained Audit):
-  Tests L0_vanilla vs. DARE_L2_K4 vs. DARE_L2_K8 under:
+  Tests L0_vanilla vs. DREGA_L2_K4 vs. DREGA_L2_K8 under:
     - PGD-50 with 3 random restarts (eps = 2/255, 4/255)
-    - Cross-model transfer attacks (Vanilla -> DARE and DARE -> Vanilla at eps = 4/255, 8/255)
+    - Cross-model transfer attacks (Vanilla -> DREGA and DREGA -> Vanilla at eps = 4/255, 8/255)
     - Black-box gradient-free Square Attack (eps = 4/255, 300 queries, zero gradients)
 
 Part B (PGD-7 Adversarial Training at eps = 8/255):
-  Tests whether DARE_L2_K4 or DARE_L2_K8 raises the clean-vs-robust frontier or reduces
+  Tests whether DREGA_L2_K4 or DREGA_L2_K8 raises the clean-vs-robust frontier or reduces
   robust overfitting compared to L0_vanilla under standard PGD adversarial training.
 """
 
@@ -34,11 +34,11 @@ for p in (SRC_DIR, EXP_DIR):
 
 import exp_cifar10_layers as layers_exp
 from kr.losses import (
-    dare_ebm_loss,
+    drega_ebm_loss,
     projection_orthogonality_loss,
     scale_free_factorization_loss,
 )
-from kr.vision import MultiLayerDAREResNet9, gpu_augment_cifar
+from kr.vision import MultiLayerDREGAResNet9, gpu_augment_cifar
 
 CIFAR_MEAN = (0.4914, 0.4822, 0.4465)
 CIFAR_STD = (0.2470, 0.2435, 0.2616)
@@ -53,7 +53,7 @@ def _norm_bounds(device: torch.device, dtype: torch.dtype) -> tuple[Tensor, Tens
 
 
 def pgd_multirestart(
-    model: MultiLayerDAREResNet9,
+    model: MultiLayerDREGAResNet9,
     images: Tensor,
     labels: Tensor,
     eps_pixel: float,
@@ -94,7 +94,7 @@ def pgd_multirestart(
 
 @torch.no_grad()
 def square_attack_linf(
-    model: MultiLayerDAREResNet9,
+    model: MultiLayerDREGAResNet9,
     images: Tensor,
     labels: Tensor,
     eps_pixel: float,
@@ -179,21 +179,21 @@ def train_model(
     y_train: Tensor,
     x_test: Tensor,
     y_test: Tensor,
-    dare_stages: tuple[int, ...],
+    drega_stages: tuple[int, ...],
     num_slots: int,
     seed: int,
     epochs: int,
     batch_size: int,
     adv_train: bool,
     device: torch.device,
-) -> tuple[MultiLayerDAREResNet9, dict[str, float]]:
-    """Train clean or PGD-7 adversarially-trained ResNet-9 with optional DARE."""
+) -> tuple[MultiLayerDREGAResNet9, dict[str, float]]:
+    """Train clean or PGD-7 adversarially-trained ResNet-9 with optional DREGA."""
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
 
-    model = MultiLayerDAREResNet9(
+    model = MultiLayerDREGAResNet9(
         num_classes=10,
-        dare_stages=dare_stages,
+        drega_stages=drega_stages,
         num_slots=num_slots,
         base_width=32,
         ebm_normalize=True,
@@ -219,7 +219,7 @@ def train_model(
     step_at = (2.0 / 255.0) / std
 
     step_count = 0
-    num_dare = max(1, len(dare_stages))
+    num_drega = max(1, len(drega_stages))
     best_pgd_at = 0.0
     final_pgd_at = 0.0
 
@@ -260,21 +260,21 @@ def train_model(
                 ce_loss = F.cross_entropy(logits, targets)
 
             loss = ce_loss.float()
-            if dare_stages:
+            if drega_stages:
                 fac_sum = loss.new_tensor(0.0)
                 ortho_sum = loss.new_tensor(0.0)
                 rel_sum = loss.new_tensor(0.0)
-                for stage in dare_stages:
+                for stage in drega_stages:
                     s_f32 = stage_slots[stage].float()
                     head = model.stage_heads[str(stage)]
                     fac_sum = fac_sum + scale_free_factorization_loss(s_f32)
                     ortho_sum = ortho_sum + projection_orthogonality_loss(head.proj_w.float())
-                    rel_l, _ = dare_ebm_loss(head.ebm, s_f32, margin=1.0)
+                    rel_l, _ = drega_ebm_loss(head.ebm, s_f32, margin=1.0)
                     rel_sum = rel_sum + rel_l
                 loss = loss + ramp * (
-                    0.2 * (fac_sum / num_dare)
-                    + 0.05 * (ortho_sum / num_dare)
-                    + 0.15 * (rel_sum / num_dare)
+                    0.2 * (fac_sum / num_drega)
+                    + 0.05 * (ortho_sum / num_drega)
+                    + 0.15 * (rel_sum / num_drega)
                 )
 
             optimizer.zero_grad(set_to_none=True)
@@ -309,7 +309,7 @@ def train_model(
 
 
 @torch.no_grad()
-def eval_acc(model: MultiLayerDAREResNet9, x: Tensor, y: Tensor, batch_size: int = 256) -> float:
+def eval_acc(model: MultiLayerDREGAResNet9, x: Tensor, y: Tensor, batch_size: int = 256) -> float:
     logits, _, _ = layers_exp.forward_stages_batched(model, x, batch_size=batch_size)
     return (logits.argmax(dim=-1) == y).float().mean().item()
 
@@ -349,8 +349,8 @@ def main() -> None:
 
     configs = (
         ("L0_vanilla", (), 8),
-        ("DARE_L2_K4", (2, 3), 4),
-        ("DARE_L2_K8", (2, 3), 8),
+        ("DREGA_L2_K4", (2, 3), 4),
+        ("DREGA_L2_K8", (2, 3), 8),
     )
 
     all_results: dict[str, object] = {}
@@ -361,12 +361,12 @@ def main() -> None:
     transfer_runs: dict[str, list[float]] = {}
 
     for seed in range(args.seeds):
-        models_seed: dict[str, MultiLayerDAREResNet9] = {}
+        models_seed: dict[str, MultiLayerDREGAResNet9] = {}
         for name, stages, k_val in configs:
             t_c = time.time()
             model, info = train_model(
                 x_train, y_train, x_test, y_test,
-                dare_stages=stages, num_slots=k_val, seed=seed,
+                drega_stages=stages, num_slots=k_val, seed=seed,
                 epochs=args.epochs_clean, batch_size=args.batch_size,
                 adv_train=False, device=device,
             )
@@ -449,7 +449,7 @@ def main() -> None:
         for seed in range(args.seeds):
             model, info = train_model(
                 x_train, y_train, x_test, y_test,
-                dare_stages=stages, num_slots=k_val, seed=seed,
+                drega_stages=stages, num_slots=k_val, seed=seed,
                 epochs=args.epochs_at, batch_size=args.batch_size,
                 adv_train=True, device=device,
             )

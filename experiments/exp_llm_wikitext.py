@@ -1,12 +1,12 @@
-"""81M-Param Modern RoPE+SwiGLU Causal LLM with DARE on Real Open-Domain Wikipedia (WikiText-103).
+"""81M-Param Modern RoPE+SwiGLU Causal LLM with DREGA on Real Open-Domain Wikipedia (WikiText-103).
 
 Downloads & BPE-tokenizes real Wikipedia articles strictly inside the remote Colab VM (zero local
-transfers), then compares Vanilla 81M LLM vs. Factorization-only vs. Full DARE (K=8x64D on
+transfers), then compares Vanilla 81M LLM vs. Factorization-only vs. Full DREGA (K=8x64D on
 layers 4 & 5) across:
   1. Per-step learning speed, held-out WikiText validation PPL, and exact wall-clock overhead %
   2. Prompt/embedding perturbation robustness (PPL degradation + residual-stream drift)
   3. Real-text intrinsic incoherence & chimera detection (Article-Splice Chimera, 4-Chunk Shuffled
-     Paragraph, Unigram Word-Salad) pitting DARE single-pass energy against Perplexity/NLL, MSP, & kNN.
+     Paragraph, Unigram Word-Salad) pitting DREGA single-pass energy against Perplexity/NLL, MSP, & kNN.
 """
 
 from __future__ import annotations
@@ -29,9 +29,9 @@ SRC_DIR = ROOT_DIR / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from kr.llm import ModernDARELLM, attention_diversity_loss
+from kr.llm import ModernDREGALLM, attention_diversity_loss
 from kr.losses import (
-    dare_ebm_loss,
+    drega_ebm_loss,
     projection_orthogonality_loss,
     scale_free_factorization_loss,
 )
@@ -41,7 +41,7 @@ from kr.metrics import auroc, knn_ood_scores, representation_diagnostics
 @dataclass(frozen=True)
 class LLMSpec:
     name: str
-    dare_layers: tuple[int, ...] = ()
+    drega_layers: tuple[int, ...] = ()
     num_slots: int = 8
     slot_dim: int = 64
     use_ebm: bool = False
@@ -57,10 +57,10 @@ LLM_METHODS: tuple[LLMSpec, ...] = (
     LLMSpec(name="A_vanilla_81M"),
     # Regularized baseline for the data-constrained multi-epoch regime.
     LLMSpec(name="A_vanilla_drop01", dropout=0.1),
-    LLMSpec(name="C0_fac_81M_v2", dare_layers=(4, 5), use_ebm=False),
+    LLMSpec(name="C0_fac_81M_v2", drega_layers=(4, 5), use_ebm=False),
     LLMSpec(
-        name="C4_dare_81M_v2",
-        dare_layers=(4, 5),
+        name="C4_drega_81M_v2",
+        drega_layers=(4, 5),
         num_slots=8,
         use_ebm=True,
         lambda_fac=0.03,
@@ -69,8 +69,8 @@ LLM_METHODS: tuple[LLMSpec, ...] = (
         lambda_rel=0.05,
     ),
     LLMSpec(
-        name="C4b_dare_81M_mod",
-        dare_layers=(4, 5),
+        name="C4b_drega_81M_mod",
+        drega_layers=(4, 5),
         num_slots=8,
         use_ebm=True,
         lambda_fac=0.08,
@@ -80,7 +80,7 @@ LLM_METHODS: tuple[LLMSpec, ...] = (
     ),
     LLMSpec(
         name="C4_k16_l2",
-        dare_layers=(4, 5),
+        drega_layers=(4, 5),
         num_slots=16,
         slot_dim=64,
         use_ebm=True,
@@ -91,7 +91,7 @@ LLM_METHODS: tuple[LLMSpec, ...] = (
     ),
     LLMSpec(
         name="C4_k16_all6",
-        dare_layers=(0, 1, 2, 3, 4, 5),
+        drega_layers=(0, 1, 2, 3, 4, 5),
         num_slots=16,
         slot_dim=64,
         use_ebm=True,
@@ -102,7 +102,7 @@ LLM_METHODS: tuple[LLMSpec, ...] = (
     ),
     LLMSpec(
         name="C4_k8_all6",
-        dare_layers=(0, 1, 2, 3, 4, 5),
+        drega_layers=(0, 1, 2, 3, 4, 5),
         num_slots=8,
         slot_dim=64,
         use_ebm=True,
@@ -197,7 +197,7 @@ def build_real_text_ood_splits(val_blocks: Tensor, seed: int = 42) -> tuple[Tens
 
 
 @torch.no_grad()
-def evaluate_val_ppl(model: ModernDARELLM, val_blocks: Tensor, batch_size: int, device: torch.device) -> float:
+def evaluate_val_ppl(model: ModernDREGALLM, val_blocks: Tensor, batch_size: int, device: torch.device) -> float:
     model.eval()
     total_loss = 0.0
     total_tokens = 0
@@ -214,22 +214,22 @@ def evaluate_val_ppl(model: ModernDARELLM, val_blocks: Tensor, batch_size: int, 
 
 @torch.no_grad()
 def score_passages(
-    model: ModernDARELLM,
+    model: ModernDREGALLM,
     blocks: Tensor,
     ref_stats: dict[int, tuple[Tensor, Tensor]] | None,
     batch_size: int,
     device: torch.device,
 ) -> dict[str, Tensor]:
-    """Return per-passage NLL (perplexity), MSP, pooled latent, and DARE multi-layer energy."""
+    """Return per-passage NLL (perplexity), MSP, pooled latent, and DREGA multi-layer energy."""
     model.eval()
     nll_l, msp_l, pool_l = [], [], []
-    energy_by_layer: dict[int, list[Tensor]] = {l: [] for l in model.dare_layers}
+    energy_by_layer: dict[int, list[Tensor]] = {l: [] for l in model.drega_layers}
 
     for start in range(0, blocks.shape[0], batch_size):
         batch = blocks[start : start + batch_size].to(device)
         inp, tgt = batch[:, :-1], batch[:, 1:]
         with torch.amp.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
-            logits, dare_slots, _, h_final = model(inp)
+            logits, drega_slots, _, h_final = model(inp)
         logits_f = logits.float()
         tok_nll = F.cross_entropy(
             logits_f.reshape(-1, logits_f.shape[-1]),
@@ -239,11 +239,11 @@ def score_passages(
         nll_l.append(tok_nll.mean(dim=-1))
         msp_l.append(-F.softmax(logits_f, dim=-1).max(dim=-1).values.mean(dim=-1))
 
-        if model.dare_layers:
-            pool_l.append(dare_slots[model.dare_layers[-1]].float().reshape(batch.shape[0], -1))
+        if model.drega_layers:
+            pool_l.append(drega_slots[model.drega_layers[-1]].float().reshape(batch.shape[0], -1))
             if model.use_ebm:
-                for l_idx in model.dare_layers:
-                    e = model.dare_taps[str(l_idx)].ebm(dare_slots[l_idx].float())
+                for l_idx in model.drega_layers:
+                    e = model.drega_taps[str(l_idx)].ebm(drega_slots[l_idx].float())
                     energy_by_layer[l_idx].append(e)
         else:
             pool_l.append(h_final.float().mean(dim=1))
@@ -253,23 +253,23 @@ def score_passages(
         "msp": torch.cat(msp_l),
         "pooled": torch.cat(pool_l),
     }
-    if model.dare_layers and model.use_ebm:
+    if model.drega_layers and model.use_ebm:
         z_terms = []
-        for l_idx in model.dare_layers:
+        for l_idx in model.drega_layers:
             e_all = torch.cat(energy_by_layer[l_idx])
-            out[f"dare_E{l_idx}"] = e_all
+            out[f"drega_E{l_idx}"] = e_all
             if ref_stats is not None:
                 mu, sd = ref_stats[l_idx]
                 z_terms.append((e_all - mu) / sd)
             else:
                 z_terms.append(e_all)
-        out["dare_energy"] = torch.stack(z_terms, dim=0).mean(dim=0)
+        out["drega_energy"] = torch.stack(z_terms, dim=0).mean(dim=0)
     return out
 
 
 @torch.no_grad()
 def evaluate_embedding_noise(
-    model: ModernDARELLM,
+    model: ModernDREGALLM,
     val_blocks: Tensor,
     batch_size: int,
     device: torch.device,
@@ -326,7 +326,7 @@ def train_and_evaluate_seed(
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
 
-    model = ModernDARELLM(
+    model = ModernDREGALLM(
         vocab_size=vocab_size,
         max_seq_len=seq_len,
         d_model=768,
@@ -335,19 +335,19 @@ def train_and_evaluate_seed(
         mlp_hidden=2048,
         num_slots=spec.num_slots,
         slot_dim=spec.slot_dim,
-        dare_layers=spec.dare_layers,
+        drega_layers=spec.drega_layers,
         use_ebm=spec.use_ebm,
         dropout=spec.dropout,
     ).to(device)
 
     n_params_m = sum(p.numel() for p in model.parameters()) / 1e6
 
-    # Standard modern LLM optimizer: weight decay on 2D weights, no decay on norms/biases/embeddings/DARE heads.
+    # Standard modern LLM optimizer: weight decay on 2D weights, no decay on norms/biases/embeddings/DREGA heads.
     decay_params, nodecay_params = [], []
     for name, p in model.named_parameters():
         if not p.requires_grad:
             continue
-        if p.ndim >= 2 and "tok_emb" not in name and "lm_head" not in name and "dare_taps" not in name:
+        if p.ndim >= 2 and "tok_emb" not in name and "lm_head" not in name and "drega_taps" not in name:
             decay_params.append(p)
         else:
             nodecay_params.append(p)
@@ -373,7 +373,7 @@ def train_and_evaluate_seed(
 
     max_start = train_tokens.numel() - (seq_len + 1)
     offsets = torch.arange(seq_len + 1, dtype=torch.long)
-    num_dare = max(1, len(spec.dare_layers))
+    num_drega = max(1, len(spec.drega_layers))
 
     milestones = set(range(eval_every, total_steps + 1, eval_every)) | {total_steps}
     curve: dict[int, tuple[float, float]] = {}
@@ -387,33 +387,33 @@ def train_and_evaluate_seed(
         inp, tgt = batch[:, :-1], batch[:, 1:]
 
         with torch.amp.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=device.type == "cuda"):
-            logits, dare_slots, dare_attns, _ = model(inp)
+            logits, drega_slots, drega_attns, _ = model(inp)
             ce_loss = F.cross_entropy(logits.reshape(-1, logits.shape[-1]), tgt.reshape(-1))
 
         loss = ce_loss.float()
-        if spec.dare_layers:
+        if spec.drega_layers:
             ramp = 1.0 if spec.warmup_steps <= 0 else min(1.0, step / spec.warmup_steps)
             fac_sum = loss.new_tensor(0.0)
             ortho_sum = loss.new_tensor(0.0)
             div_sum = loss.new_tensor(0.0)
             rel_sum = loss.new_tensor(0.0)
-            for l_idx in spec.dare_layers:
-                live_slots = dare_slots[l_idx].float()  # [B, 8, 64]
-                tap = model.dare_taps[str(l_idx)]
+            for l_idx in spec.drega_layers:
+                live_slots = drega_slots[l_idx].float()  # [B, 8, 64]
+                tap = model.drega_taps[str(l_idx)]
                 # Combine live batch with detached FIFO queue (B_eff = 256 = 4*D) for low-noise stats.
                 eff_slots = tap.slots_with_queue(live_slots)
                 fac_sum = fac_sum + scale_free_factorization_loss(eff_slots)
                 ortho_sum = ortho_sum + projection_orthogonality_loss(tap.proj_w.float())
-                div_sum = div_sum + attention_diversity_loss(dare_attns[l_idx])
+                div_sum = div_sum + attention_diversity_loss(drega_attns[l_idx])
                 if spec.use_ebm:
-                    rel_l, _ = dare_ebm_loss(tap.ebm, eff_slots, margin=1.0)
+                    rel_l, _ = drega_ebm_loss(tap.ebm, eff_slots, margin=1.0)
                     rel_sum = rel_sum + rel_l
                 tap.enqueue(live_slots)
             loss = loss + ramp * (
-                spec.lambda_fac * (fac_sum / num_dare)
-                + spec.lambda_ortho * (ortho_sum / num_dare)
-                + spec.lambda_div * (div_sum / num_dare)
-                + (spec.lambda_rel * (rel_sum / num_dare) if spec.use_ebm else 0.0)
+                spec.lambda_fac * (fac_sum / num_drega)
+                + spec.lambda_ortho * (ortho_sum / num_drega)
+                + spec.lambda_div * (div_sum / num_drega)
+                + (spec.lambda_rel * (rel_sum / num_drega) if spec.use_ebm else 0.0)
             )
 
         optimizer.zero_grad(set_to_none=True)
@@ -428,10 +428,10 @@ def train_and_evaluate_seed(
             step_train = evaluate_val_ppl(model, train_probe_blocks, batch_size=32, device=device)
             curve[step] = (step_val, step_train)
             ppl_msg = f"      [{spec.name} s{step:04d}] val_ppl={step_val:.2f} train_ppl={step_train:.2f}"
-            if spec.dare_layers:
-                last_l = spec.dare_layers[-1]
-                live_cka = representation_diagnostics(dare_slots[last_l].detach().float())["mean_inter_slot_cka"]
-                live_div = attention_diversity_loss(dare_attns[last_l].detach()).item()
+            if spec.drega_layers:
+                last_l = spec.drega_layers[-1]
+                live_cka = representation_diagnostics(drega_slots[last_l].detach().float())["mean_inter_slot_cka"]
+                live_div = attention_diversity_loss(drega_attns[last_l].detach()).item()
                 ppl_msg += f" batch_cka={live_cka:.3f} attn_overlap={live_div:.3f}"
             print(ppl_msg, flush=True)
 
@@ -449,11 +449,11 @@ def train_and_evaluate_seed(
     ref_blocks = pack_blocks(train_tokens[: 512 * seq_len], seq_len)
 
     ref_stats = None
-    if spec.dare_layers and spec.use_ebm:
+    if spec.drega_layers and spec.use_ebm:
         raw_ref = score_passages(model, ref_blocks, None, batch_size=32, device=device)
         ref_stats = {
-            l_idx: (raw_ref[f"dare_E{l_idx}"].mean(), raw_ref[f"dare_E{l_idx}"].std().clamp_min(1e-6))
-            for l_idx in spec.dare_layers
+            l_idx: (raw_ref[f"drega_E{l_idx}"].mean(), raw_ref[f"drega_E{l_idx}"].std().clamp_min(1e-6))
+            for l_idx in spec.drega_layers
         }
 
     s_ref = score_passages(model, ref_blocks, ref_stats, batch_size=32, device=device)
@@ -463,7 +463,7 @@ def train_and_evaluate_seed(
     s_salad = score_passages(model, salad_b, ref_stats, batch_size=32, device=device)
 
     # Representation diagnostics on final layer slots.
-    if spec.dare_layers:
+    if spec.drega_layers:
         diag_slots = s_id["pooled"].view(id_b.shape[0], model.num_slots, model.slot_dim)
     else:
         diag_slots = s_id["pooled"].view(id_b.shape[0], 8, model.d_model // 8)
@@ -498,10 +498,10 @@ def train_and_evaluate_seed(
         "salad_nll": auroc(s_id["nll"], s_salad["nll"]),
         "salad_knn": auroc(knn_id, knn_sa),
     }
-    if "dare_energy" in s_id:
-        metrics["splice_dare"] = auroc(s_id["dare_energy"], s_splice["dare_energy"])
-        metrics["shuffle_dare"] = auroc(s_id["dare_energy"], s_shuffle["dare_energy"])
-        metrics["salad_dare"] = auroc(s_id["dare_energy"], s_salad["dare_energy"])
+    if "drega_energy" in s_id:
+        metrics["splice_drega"] = auroc(s_id["drega_energy"], s_splice["drega_energy"])
+        metrics["shuffle_drega"] = auroc(s_id["drega_energy"], s_shuffle["drega_energy"])
+        metrics["salad_drega"] = auroc(s_id["drega_energy"], s_salad["drega_energy"])
     return metrics
 
 
@@ -516,7 +516,7 @@ def summarize(runs: list[dict[str, float]]) -> dict[str, dict[str, float]]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="81M RoPE+SwiGLU LLM DARE on WikiText-103")
+    parser = argparse.ArgumentParser(description="81M RoPE+SwiGLU LLM DREGA on WikiText-103")
     parser.add_argument("--seeds", type=int, default=2)
     parser.add_argument("--methods", type=str, default="", help="Optional comma-separated subset of method names")
     parser.add_argument("--steps", type=int, default=1200)
@@ -530,7 +530,7 @@ def main() -> None:
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(
-        f"81M Modern LLM DARE on WikiText-103 | device={device} seeds={args.seeds} "
+        f"81M Modern LLM DREGA on WikiText-103 | device={device} seeds={args.seeds} "
         f"steps={args.steps} bs={args.batch_size} seq={args.seq_len} "
         f"({args.steps * args.batch_size * args.seq_len / 1e6:.1f}M tokens/run)",
         flush=True,
@@ -579,8 +579,8 @@ def main() -> None:
                 f"train={res['final_train_ppl']:.2f} "
                 f"n020={res['noise_ppl_020']:.2f} drift={res['noise_drift_mean']:.3f} "
                 f"cka={res['mean_inter_slot_cka']:.3f} "
-                f"spD={res.get('splice_dare', float('nan')):.3f} spN={res['splice_nll']:.3f} "
-                f"shD={res.get('shuffle_dare', float('nan')):.3f} shN={res['shuffle_nll']:.3f}",
+                f"spD={res.get('splice_drega', float('nan')):.3f} spN={res['splice_nll']:.3f} "
+                f"shD={res.get('shuffle_drega', float('nan')):.3f} shN={res['shuffle_nll']:.3f}",
                 flush=True,
             )
         s = summarize(runs)
@@ -605,8 +605,8 @@ def main() -> None:
             f"  done {spec.name:<15} ({time.time() - t_m:5.1f}s) | "
             f"params={s['params_m']['mean']:.1f}M time={s['train_sec']['mean']:.1f}s "
             f"valPPL={s['val_ppl']['mean']:.2f} n020={s['noise_ppl_020']['mean']:.2f} "
-            f"spD={s.get('splice_dare', {}).get('mean', float('nan')):.3f} spN={s['splice_nll']['mean']:.3f} "
-            f"shD={s.get('shuffle_dare', {}).get('mean', float('nan')):.3f} shN={s['shuffle_nll']['mean']:.3f}",
+            f"spD={s.get('splice_drega', {}).get('mean', float('nan')):.3f} spN={s['splice_nll']['mean']:.3f} "
+            f"shD={s.get('shuffle_drega', {}).get('mean', float('nan')):.3f} shN={s['shuffle_nll']['mean']:.3f}",
             flush=True,
         )
 

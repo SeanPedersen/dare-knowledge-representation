@@ -31,7 +31,7 @@ def collect(manifest):
     files=manifest['files']
     expected={f'analysis_{task}_{method}.json' for task in TASKS for method in METHODS}
     expected.update(('exp_llm_datalim_results.json','exp_llm_direct_results.json',
-                     'exp_llm_dropout_dare_results.json','exp_llm_datalim_split_audit.json'))
+                     'exp_llm_dropout_drega_results.json','exp_llm_datalim_split_audit.json'))
     names={x['name'] for x in files if x['kind']=='result'}
     missing=expected-names
     if missing: raise RuntimeError(f'Missing expected results: {sorted(missing)}')
@@ -53,7 +53,7 @@ def collect(manifest):
             if item['kind']=='result': parsed[item['name']]=json.loads(raw)
             destination=RESULTS/('logs' if item['kind']=='log' else '')/item['name']
             staging=destination.with_suffix(destination.suffix+'.tmp');staging.write_bytes(raw);os.replace(staging,destination)
-        combo=parsed['exp_llm_dropout_dare_results.json']['runs']
+        combo=parsed['exp_llm_dropout_drega_results.json']['runs']
         required=('direct_full_dropout','direct_fac_dropout','full_dropout','factorization_dropout','diversity_dropout','relational_dropout')
         if any(not combo.get(name,{}).get('complete') for name in required): raise RuntimeError('A dropout run is incomplete')
         if not parsed['exp_llm_direct_results.json']['runs']['direct_fac'].get('complete'): raise RuntimeError('Direct factorization incomplete')

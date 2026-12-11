@@ -19,7 +19,7 @@ import torch.nn.functional as F
 from torch import Tensor, nn
 
 from .bios_editing import rank_one_component
-from .qwen_dare import next_token_logits_batch
+from .qwen_drega import next_token_logits_batch
 
 
 @torch.no_grad()

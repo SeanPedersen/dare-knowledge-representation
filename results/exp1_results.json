@@ -6,7 +6,7 @@
   "methods": [
     {
       "name": "A_baseline",
-      "dare_variant": "none",
+      "drega_variant": "none",
       "ebm_normalize": false,
       "use_anna": false,
       "lambda_anna": 0.0,
@@ -16,7 +16,7 @@
     },
     {
       "name": "B_anna",
-      "dare_variant": "none",
+      "drega_variant": "none",
       "ebm_normalize": false,
       "use_anna": true,
       "lambda_anna": 0.1,
@@ -26,7 +26,7 @@
     },
     {
       "name": "C0_fac_only",
-      "dare_variant": "none",
+      "drega_variant": "none",
       "ebm_normalize": false,
       "use_anna": false,
       "lambda_anna": 0.0,
@@ -35,8 +35,8 @@
       "lambda_rel": 0.0
     },
     {
-      "name": "C3_dare_pred",
-      "dare_variant": "pred",
+      "name": "C3_drega_pred",
+      "drega_variant": "pred",
       "ebm_normalize": false,
       "use_anna": false,
       "lambda_anna": 0.0,
@@ -45,8 +45,8 @@
       "lambda_rel": 0.1
     },
     {
-      "name": "C4_dare_ebm",
-      "dare_variant": "ebm",
+      "name": "C4_drega_ebm",
+      "drega_variant": "ebm",
       "ebm_normalize": false,
       "use_anna": false,
       "lambda_anna": 0.0,
@@ -55,8 +55,8 @@
       "lambda_rel": 0.1
     },
     {
-      "name": "C4n_dare_ebm_cos",
-      "dare_variant": "ebm",
+      "name": "C4n_drega_ebm_cos",
+      "drega_variant": "ebm",
       "ebm_normalize": true,
       "use_anna": false,
       "lambda_anna": 0.0,
@@ -65,8 +65,8 @@
       "lambda_rel": 0.1
     },
     {
-      "name": "D_anna_plus_dare_ebm",
-      "dare_variant": "ebm",
+      "name": "D_anna_plus_drega_ebm",
+      "drega_variant": "ebm",
       "ebm_normalize": false,
       "use_anna": true,
       "lambda_anna": 0.1,
@@ -75,8 +75,8 @@
       "lambda_rel": 0.1
     },
     {
-      "name": "D2_anna_dare_ebm_cos",
-      "dare_variant": "ebm",
+      "name": "D2_anna_drega_ebm_cos",
+      "drega_variant": "ebm",
       "ebm_normalize": true,
       "use_anna": true,
       "lambda_anna": 0.1,
@@ -333,7 +333,7 @@
           "median": 0.6954299956560135
         }
       },
-      "C3_dare_pred": {
+      "C3_drega_pred": {
         "final_val_acc": {
           "mean": 0.7958469390869141,
           "std": 0.19283163703907272,
@@ -415,7 +415,7 @@
           "median": 0.5815279372036457
         }
       },
-      "C4_dare_ebm": {
+      "C4_drega_ebm": {
         "final_val_acc": {
           "mean": 0.5508175104856491,
           "std": 0.30574462123832336,
@@ -497,7 +497,7 @@
           "median": 0.38421761244535446
         }
       },
-      "C4n_dare_ebm_cos": {
+      "C4n_drega_ebm_cos": {
         "final_val_acc": {
           "mean": 0.7462720394134521,
           "std": 0.33295989856823976,

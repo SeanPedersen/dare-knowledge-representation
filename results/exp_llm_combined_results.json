@@ -50,7 +50,7 @@
       "source_sha256": null
     },
     {
-      "path": "results/exp_llm_dropout_dare_results.json",
+      "path": "results/exp_llm_dropout_drega_results.json",
       "config": {
         "methods": "direct_full_dropout,direct_fac_dropout,full_dropout,factorization_dropout,diversity_dropout,relational_dropout",
         "steps": 1200,
@@ -66,8 +66,8 @@
         "heads": 12,
         "hidden": 2048,
         "cache_dir": "/content/data/wt103",
-        "output": "/content/results/exp_llm_dropout_dare_results.json",
-        "checkpoint_dir": "/content/checkpoints/dropout_dare",
+        "output": "/content/results/exp_llm_dropout_drega_results.json",
+        "checkpoint_dir": "/content/checkpoints/dropout_drega",
         "save_checkpoints": true
       },
       "revision": "fatal: not a git repository (or any of the parent directories): .git",
@@ -83,7 +83,7 @@
     "vanilla": {
       "spec": {
         "name": "vanilla",
-        "dare_layers": [],
+        "drega_layers": [],
         "num_slots": 8,
         "slot_dim": 64,
         "use_ebm": false,
@@ -278,7 +278,7 @@
     "dropout": {
       "spec": {
         "name": "dropout",
-        "dare_layers": [],
+        "drega_layers": [],
         "num_slots": 8,
         "slot_dim": 64,
         "use_ebm": false,
@@ -473,7 +473,7 @@
     "full": {
       "spec": {
         "name": "full",
-        "dare_layers": [
+        "drega_layers": [
           0,
           1,
           2,
@@ -1013,7 +1013,7 @@
     "factorization": {
       "spec": {
         "name": "factorization",
-        "dare_layers": [
+        "drega_layers": [
           0,
           1,
           2,
@@ -1553,7 +1553,7 @@
     "direct_fac": {
       "spec": {
         "name": "direct_fac",
-        "dare_layers": [
+        "drega_layers": [
           0,
           1,
           2,
@@ -2029,7 +2029,7 @@
     "direct_full_dropout": {
       "spec": {
         "name": "direct_full_dropout",
-        "dare_layers": [
+        "drega_layers": [
           0,
           1,
           2,
@@ -2505,7 +2505,7 @@
     "direct_fac_dropout": {
       "spec": {
         "name": "direct_fac_dropout",
-        "dare_layers": [
+        "drega_layers": [
           0,
           1,
           2,

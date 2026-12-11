@@ -10,7 +10,7 @@ import math
 import torch
 import torch.nn.functional as F
 from torch import Tensor
-from kr.lm import FactualLMCorpus, SequenceDAREGPT
+from kr.lm import FactualLMCorpus, SequenceDREGAGPT
 
 ATTRIBUTES=('profession','city','tool','work','decade')
 # Canonical layout from build_factual_lm_corpus.canonical_fact.
@@ -76,7 +76,7 @@ def batch_prefixes(prefixes:list[list[int]],pad_id:int,device:torch.device)->tup
     return ids,last
 
 
-def answer_logits(model:SequenceDAREGPT,prefixes:list[list[int]],pad_id:int,device:torch.device)->Tensor:
+def answer_logits(model:SequenceDREGAGPT,prefixes:list[list[int]],pad_id:int,device:torch.device)->Tensor:
     ids,last=batch_prefixes(prefixes,pad_id,device)
     logits,_,_=model(ids,ids!=pad_id)
     return logits[torch.arange(ids.shape[0],device=device),last].float()
@@ -92,7 +92,7 @@ def rank_one_component(gradient:Tensor,iterations:int=6)->Tensor:
     return torch.outer(g@v,v).to(gradient.dtype)
 
 
-def edit_weight(model:SequenceDAREGPT,parameter_name:str,prefix:list[int],new_answer:int,pad_id:int,
+def edit_weight(model:SequenceDREGAGPT,parameter_name:str,prefix:list[int],new_answer:int,pad_id:int,
                 device:torch.device,max_norm:float,step_size:float,max_steps:int,rank_one:bool=False,
                 target_probability:float=.8)->dict:
     """Edit one weight matrix using projected gradient descent on one new answer.

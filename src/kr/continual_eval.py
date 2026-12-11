@@ -2,7 +2,7 @@
 
 Supports Milestone 1 (Pillar 1: 200-edit multi-layer distributed null-space editing across
 ``layers[13..18]``; Pillar 2: 4-wave x 64-edit = 256-edit online fast-writes + periodic
-DARE sleep/consolidation passes) on ``Qwen/Qwen2.5-0.5B`` with zero inference overhead.
+DREGA sleep/consolidation passes) on ``Qwen/Qwen2.5-0.5B`` with zero inference overhead.
 """
 
 from __future__ import annotations
@@ -22,15 +22,15 @@ from .nullspace_edit import (
     estimate_key_covariances_multi,
     estimate_prompt_key_covariances_multi,
 )
-from .qwen_dare import (
-    DirectKeyDAREAdapter,
+from .qwen_drega import (
+    DirectKeyDREGAAdapter,
     next_token_logits_batch,
     sample_content_positions,
 )
 from .qwen_scratch import amp_dtype_safe
 
 MULTI_KEY_LAYERS = (13, 14, 15, 16, 17, 18)
-MULTI_DARE_LAYERS = (14, 15, 16, 17, 18)
+MULTI_DREGA_LAYERS = (14, 15, 16, 17, 18)
 SINGLE_EDIT_LAYER = (15,)
 SLEEP_TRAINABLE_LAYERS = (10, 11, 12, 13, 14, 15, 16, 17, 18)
 
@@ -558,7 +558,7 @@ def run_sleep_consolidation_pass(
     model: nn.Module,
     train_chunks: Tensor,
     replay_cases: list[dict],
-    use_dare: bool,
+    use_drega: bool,
     pad_id: int,
     device: torch.device,
     steps: int = 60,
@@ -566,13 +566,13 @@ def run_sleep_consolidation_pass(
     batch_size: int = 8,
     replay_batch_size: int = 8,
     key_layers: tuple[int, ...] = MULTI_KEY_LAYERS,
-    dare_layers: tuple[int, ...] = MULTI_DARE_LAYERS,
+    drega_layers: tuple[int, ...] = MULTI_DREGA_LAYERS,
     sleep_trainable_layers: tuple[int, ...] | None = None,
     num_groups: int | None = None,
     queue_size: int = 256,
     seed: int = 0,
 ) -> dict:
-    """Short between-wave consolidation pass (unlabeled WT2 + optional DARE + optional tiny replay).
+    """Short between-wave consolidation pass (unlabeled WT2 + optional DREGA + optional tiny replay).
 
     Uses ``weight_decay = 0.0`` so consolidation never shrinks edited ``down_proj`` deltas,
     while allowing ``sleep_trainable_layers`` to re-orthogonalize drifted MLP keys and restore fluency.
@@ -585,10 +585,10 @@ def run_sleep_consolidation_pass(
             p.requires_grad_(True)
 
     torch.manual_seed(seed)
-    adapter = DirectKeyDAREAdapter(
+    adapter = DirectKeyDREGAAdapter(
         model,
-        mode="direct_key_dare" if use_dare else "vanilla",
-        dare_layers=dare_layers,
+        mode="direct_key_drega" if use_drega else "vanilla",
+        drega_layers=drega_layers,
         key_layers=key_layers,
         queue_size=queue_size,
         direct_weight=0.08,
@@ -671,7 +671,7 @@ def run_sleep_consolidation_pass(
     return {
         "sleep_seconds": time.perf_counter() - started,
         "steps": steps,
-        "use_dare": use_dare,
+        "use_drega": use_drega,
         "replay_buffer_size": len(replay_cases),
         "final_wt_ce": last_wt_ce,
         "final_replay_ce": last_rep_ce,
@@ -715,7 +715,7 @@ def run_multiwave_sleep_loop(
     pad_id: int,
     condition: str,
     layer_indices: tuple[int, ...] = MULTI_KEY_LAYERS,
-    dare_layers: tuple[int, ...] = MULTI_DARE_LAYERS,
+    drega_layers: tuple[int, ...] = MULTI_DREGA_LAYERS,
     sleep_trainable_layers: tuple[int, ...] | None = None,
     num_groups: int | None = None,
     projector_dtype: torch.dtype | None = None,
@@ -735,16 +735,16 @@ def run_multiwave_sleep_loop(
     Supported ``condition`` values:
     - ``no_sleep``: fixed initial WikiText-2 projectors ``P_l^(0)``, no between-wave passes.
     - ``cov_refresh_only``: refresh ``C_l = C_WT2 + edited_cov_weight * C_edited`` between waves.
-    - ``dare_sleep_zero_replay``: 60 steps unlabeled WT2 + multi-layer DARE + covariance refresh.
-    - ``vanilla_sleep_light_replay``: 60 steps WT2 + 25% distilled replay (NO DARE) + cov refresh.
-    - ``dare_sleep_light_replay``: 60 steps WT2 + 25% distilled replay + multi-layer DARE + cov refresh.
+    - ``drega_sleep_zero_replay``: 60 steps unlabeled WT2 + multi-layer DREGA + covariance refresh.
+    - ``vanilla_sleep_light_replay``: 60 steps WT2 + 25% distilled replay (NO DREGA) + cov refresh.
+    - ``drega_sleep_light_replay``: 60 steps WT2 + 25% distilled replay + multi-layer DREGA + cov refresh.
     """
     valid_conditions = (
         "no_sleep",
         "cov_refresh_only",
-        "dare_sleep_zero_replay",
+        "drega_sleep_zero_replay",
         "vanilla_sleep_light_replay",
-        "dare_sleep_light_replay",
+        "drega_sleep_light_replay",
     )
     if condition not in valid_conditions:
         raise ValueError(f"Unknown sleep condition: {condition!r}")
@@ -805,23 +805,23 @@ def run_multiwave_sleep_loop(
         wave_reports.append(row)
 
         if w_idx < len(waves) and condition != "no_sleep":
-            if condition in ("vanilla_sleep_light_replay", "dare_sleep_light_replay"):
+            if condition in ("vanilla_sleep_light_replay", "drega_sleep_light_replay"):
                 replay_buffer.extend(w_cases[:replay_per_wave])
 
             sleep_diag = None
-            if condition in ("dare_sleep_zero_replay", "vanilla_sleep_light_replay", "dare_sleep_light_replay"):
-                use_dare = condition != "vanilla_sleep_light_replay"
+            if condition in ("drega_sleep_zero_replay", "vanilla_sleep_light_replay", "drega_sleep_light_replay"):
+                use_drega = condition != "vanilla_sleep_light_replay"
                 sleep_diag = run_sleep_consolidation_pass(
                     model,
                     train_chunks,
-                    replay_buffer if condition != "dare_sleep_zero_replay" else [],
-                    use_dare=use_dare,
+                    replay_buffer if condition != "drega_sleep_zero_replay" else [],
+                    use_drega=use_drega,
                     pad_id=pad_id,
                     device=device,
                     steps=sleep_steps,
                     lr=sleep_lr,
                     key_layers=layers,
-                    dare_layers=dare_layers,
+                    drega_layers=drega_layers,
                     sleep_trainable_layers=sleep_trainable_layers,
                     num_groups=num_groups,
                     seed=seed + 1000 * w_idx,

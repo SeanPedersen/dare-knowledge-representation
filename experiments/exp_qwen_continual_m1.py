@@ -2,17 +2,17 @@
 
 Benchmarks Pillars 1 and 2 on ``Qwen/Qwen2.5-0.5B`` (zero inference overhead):
 1. Pillar 1 — Multi-Layer Distributed Null-Space Editing across ``layers[13..18]``:
-   - Extends ``DirectKeyDAREAdapter`` to shape SwiGLU keys across ``layers[13..18]``
-     alongside exact-orthogonal Direct DARE on ``layers[14..18]``.
+   - Extends ``DirectKeyDREGAAdapter`` to shape SwiGLU keys across ``layers[13..18]``
+     alongside exact-orthogonal Direct DREGA on ``layers[14..18]``.
    - Calibrates Frobenius caps ``(0.5, 0.7, 1.0)`` on single-layer vs. multi-layer null-space.
    - Evaluates ``200`` consecutive CounterFact edits without reset (checkpoints
      ``@1, 16, 32, 64, 128, 200``) comparing ``pretrained_base``, ``vanilla_ft``, and
-     ``contrastive_dare_ft`` under single-layer vs. multi-layer null-space projection at
+     ``contrastive_drega_ft`` under single-layer vs. multi-layer null-space projection at
      exact matched total Frobenius budget.
 2. Pillar 2 — Online Fast-Writes + Periodic "Sleep / Consolidation" Passes:
    - ``4`` waves x ``64`` edits = ``256`` cumulative edits comparing ``no_sleep``,
-     ``cov_refresh_only``, ``dare_sleep_zero_replay``, ``vanilla_sleep_light_replay``,
-     and ``dare_sleep_light_replay`` (plus ``vanilla_no_sleep`` anchor).
+     ``cov_refresh_only``, ``drega_sleep_zero_replay``, ``vanilla_sleep_light_replay``,
+     and ``drega_sleep_light_replay`` (plus ``vanilla_no_sleep`` anchor).
 """
 
 from __future__ import annotations
@@ -31,19 +31,19 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "experiments"))
 
-from exp_qwen_contrastive_dare import (  # noqa: E402
+from exp_qwen_contrastive_drega import (  # noqa: E402
     ARM_TO_MODE,
     TRAINABLE_START_LAYER,
     collate_pair_batch,
 )
-from exp_qwen_dare_edit import (  # noqa: E402
+from exp_qwen_drega_edit import (  # noqa: E402
     MODEL_ID,
     build_wikitext_chunks,
     evaluate_wikitext_ppl,
     filter_known_cases,
 )
 from kr.continual_eval import (  # noqa: E402
-    MULTI_DARE_LAYERS,
+    MULTI_DREGA_LAYERS,
     MULTI_KEY_LAYERS,
     SINGLE_EDIT_LAYER,
     eval_controls_batched,
@@ -57,19 +57,19 @@ from kr.nullspace_edit import (  # noqa: E402
     edit_qwen_mlp_nullspace_multi,
     estimate_key_covariances_multi,
 )
-from kr.qwen_dare import DirectKeyDAREAdapter, sample_content_positions  # noqa: E402
+from kr.qwen_drega import DirectKeyDREGAAdapter, sample_content_positions  # noqa: E402
 from kr.qwen_scratch import amp_dtype_safe, atomic_json_gz  # noqa: E402
 
-DEFAULT_ARMS = ("pretrained_base", "vanilla_ft", "contrastive_dare_ft")
+DEFAULT_ARMS = ("pretrained_base", "vanilla_ft", "contrastive_drega_ft")
 P1_CHECKPOINTS = (1, 16, 32, 64, 128, 200)
 P1_PPL_CHECKPOINTS = (16, 32, 64, 128, 200)
 P2_SPECS = (
     ("vanilla_no_sleep", "vanilla_ft", "no_sleep"),
-    ("dare_no_sleep", "contrastive_dare_ft", "no_sleep"),
-    ("dare_cov_refresh", "contrastive_dare_ft", "cov_refresh_only"),
-    ("dare_sleep_zero_replay", "contrastive_dare_ft", "dare_sleep_zero_replay"),
-    ("vanilla_sleep_light_replay", "contrastive_dare_ft", "vanilla_sleep_light_replay"),
-    ("dare_sleep_light_replay", "contrastive_dare_ft", "dare_sleep_light_replay"),
+    ("drega_no_sleep", "contrastive_drega_ft", "no_sleep"),
+    ("drega_cov_refresh", "contrastive_drega_ft", "cov_refresh_only"),
+    ("drega_sleep_zero_replay", "contrastive_drega_ft", "drega_sleep_zero_replay"),
+    ("vanilla_sleep_light_replay", "contrastive_drega_ft", "vanilla_sleep_light_replay"),
+    ("drega_sleep_light_replay", "contrastive_drega_ft", "drega_sleep_light_replay"),
 )
 
 
@@ -102,10 +102,10 @@ def adapt_multilayer_arm(
         p.requires_grad_(True)
 
     torch.manual_seed(args.seed + 303)
-    adapter = DirectKeyDAREAdapter(
+    adapter = DirectKeyDREGAAdapter(
         model,
         mode=mode,
-        dare_layers=MULTI_DARE_LAYERS,
+        drega_layers=MULTI_DREGA_LAYERS,
         key_layers=MULTI_KEY_LAYERS,
         queue_size=args.queue_size,
         direct_weight=args.direct_weight,
@@ -348,7 +348,7 @@ def main() -> None:
         "device": torch.cuda.get_device_name(),
         "amp_dtype": str(amp_dtype_safe(device)),
         "key_layers": list(MULTI_KEY_LAYERS),
-        "dare_layers": list(MULTI_DARE_LAYERS),
+        "drega_layers": list(MULTI_DREGA_LAYERS),
         "single_edit_layer": list(SINGLE_EDIT_LAYER),
         "ridge_scale": args.ridge_scale,
         "seq_budget": args.seq_budget,
@@ -470,7 +470,7 @@ def main() -> None:
             for l, st in ns_stats.items()
         }
 
-        if arm in ("vanilla_ft", "contrastive_dare_ft"):
+        if arm in ("vanilla_ft", "contrastive_drega_ft"):
             calibration[arm] = run_cap_calibration(
                 model, cal_cases, projectors, pad_id, (0.5, 0.7, 1.0), args.edit_step_size, args.edit_steps, device
             )
@@ -530,7 +530,7 @@ def main() -> None:
             flush=True,
         )
 
-    # Pass 3: Pillar 2 — 4 waves x 64 edits = 256 cumulative edits with vs. without DARE sleep consolidation.
+    # Pass 3: Pillar 2 — 4 waves x 64 edits = 256 cumulative edits with vs. without DREGA sleep consolidation.
     for cond_name, arm_name, policy in P2_SPECS:
         if arm_name not in selected:
             continue
@@ -545,7 +545,7 @@ def main() -> None:
             pad_id,
             condition=policy,
             layer_indices=MULTI_KEY_LAYERS,
-            dare_layers=MULTI_DARE_LAYERS,
+            drega_layers=MULTI_DREGA_LAYERS,
             ridge_scale=args.ridge_scale,
             edited_cov_weight=args.edited_cov_weight,
             max_total_norm=args.seq_budget,

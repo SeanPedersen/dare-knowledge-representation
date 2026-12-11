@@ -2,8 +2,8 @@
 
 Supports strictly paired from-scratch pretraining and ROME-style editing experiments comparing:
 - ``qwen_scratch_vanilla``           next-token LM CE only
-- ``qwen_scratch_unlabeled_dare``    100% unlabeled Direct-Key-DARE from step 1
-- ``qwen_scratch_contrastive_dare``  Direct-Key-DARE + subject-contrastive paraphrase loss on
+- ``qwen_scratch_unlabeled_drega``    100% unlabeled Direct-Key-DREGA from step 1
+- ``qwen_scratch_contrastive_drega``  Direct-Key-DREGA + subject-contrastive paraphrase loss on
                                      strictly disjoint CounterFact train subjects
 
 All arms share an identical Qwen2ForCausalLM architecture (RoPE + GQA + RMSNorm + SwiGLU),
@@ -25,12 +25,12 @@ import torch.nn.functional as F
 from torch import Tensor, nn
 
 from .metrics import effective_rank
-from .qwen_dare import edit_qwen_mlp_weight, next_token_logits_batch
+from .qwen_drega import edit_qwen_mlp_weight, next_token_logits_batch
 
 SCRATCH_ARMS = (
     "qwen_scratch_vanilla",
-    "qwen_scratch_unlabeled_dare",
-    "qwen_scratch_contrastive_dare",
+    "qwen_scratch_unlabeled_drega",
+    "qwen_scratch_contrastive_drega",
 )
 SCRATCH_ARM_SPECS: dict[str, dict] = {
     "qwen_scratch_vanilla": {
@@ -41,48 +41,48 @@ SCRATCH_ARM_SPECS: dict[str, dict] = {
         "pos_weight_override": None,
         "cf_neg_weight_override": None,
     },
-    "qwen_scratch_unlabeled_dare": {
-        "mode": "direct_key_dare",
+    "qwen_scratch_unlabeled_drega": {
+        "mode": "direct_key_drega",
         "num_groups": None,
         "contrastive_start_frac": None,
         "pos_margin": 1.0,
         "pos_weight_override": None,
         "cf_neg_weight_override": None,
     },
-    "qwen_scratch_contrastive_dare": {
-        "mode": "direct_key_dare",
+    "qwen_scratch_contrastive_drega": {
+        "mode": "direct_key_drega",
         "num_groups": None,
         "contrastive_start_frac": 0.0,
         "pos_margin": 1.0,
         "pos_weight_override": None,
         "cf_neg_weight_override": None,
     },
-    "qwen_scratch_twostage_dare": {
-        "mode": "direct_key_dare",
+    "qwen_scratch_twostage_drega": {
+        "mode": "direct_key_drega",
         "num_groups": None,
         "contrastive_start_frac": 0.70,
         "pos_margin": 0.70,
         "pos_weight_override": 0.5,
         "cf_neg_weight_override": 2.0,
     },
-    "qwen_scratch_twostage_dare_k16": {
-        "mode": "direct_key_dare",
+    "qwen_scratch_twostage_drega_k16": {
+        "mode": "direct_key_drega",
         "num_groups": 16,
         "contrastive_start_frac": 0.70,
         "pos_margin": 0.70,
         "pos_weight_override": 0.5,
         "cf_neg_weight_override": 2.0,
     },
-    "qwen_scratch_unlabeled_dare_k4": {
-        "mode": "direct_key_dare",
+    "qwen_scratch_unlabeled_drega_k4": {
+        "mode": "direct_key_drega",
         "num_groups": 4,
         "contrastive_start_frac": None,
         "pos_margin": 1.0,
         "pos_weight_override": None,
         "cf_neg_weight_override": None,
     },
-    "qwen_scratch_unlabeled_dare_k16": {
-        "mode": "direct_key_dare",
+    "qwen_scratch_unlabeled_drega_k16": {
+        "mode": "direct_key_drega",
         "num_groups": 16,
         "contrastive_start_frac": None,
         "pos_margin": 1.0,
@@ -97,7 +97,7 @@ SCRATCH_HIDDEN_SIZE = 512
 SCRATCH_INTERMEDIATE_SIZE = 2048
 SCRATCH_NUM_HEADS = 8
 SCRATCH_NUM_KV_HEADS = 2
-SCRATCH_DARE_LAYERS = (5, 6)
+SCRATCH_DREGA_LAYERS = (5, 6)
 SCRATCH_KEY_LAYER = 5
 SCRATCH_EDIT_LAYER = 5
 SCRATCH_SEQ_CHECKPOINTS = (1, 4, 8, 16, 24, 32)

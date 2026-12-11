@@ -115,8 +115,8 @@ def test_answer_positions_find_the_colon(corpus_and_profiles):
     assert torch.equal(readout_position_index(inp, corpus), colon)
 
 
-def test_attribution_control_keeps_balance_and_drops_dare_terms(corpus_and_profiles):
-    """Without this, a localisation win cannot be credited to DARE rather than addressing/balance."""
+def test_attribution_control_keeps_balance_and_drops_drega_terms(corpus_and_profiles):
+    """Without this, a localisation win cannot be credited to DREGA rather than addressing/balance."""
     corpus, profiles = corpus_and_profiles
     with torch.no_grad():
         reference = build_arm("vanilla", corpus, DIM, LAYERS, HEADS, None, torch.device("cpu"))
@@ -127,7 +127,7 @@ def test_attribution_control_keeps_balance_and_drops_dare_terms(corpus_and_profi
     qa_rows, _ = answer_positions(inp, corpus)
 
     totals = {}
-    for name in ("onpath_top1", "onpath_top1_nodare"):
+    for name in ("onpath_top1", "onpath_top1_nodrega"):
         torch.manual_seed(11)
         model = build_arm(name, corpus, DIM, LAYERS, HEADS, backbone, torch.device("cpu"))
         _, aux, hidden = model(inp, valid)
@@ -139,15 +139,15 @@ def test_attribution_control_keeps_balance_and_drops_dare_terms(corpus_and_profi
         assert stats["rows"] == int(qa_rows.sum()) > 0, name
         totals[name] = (float(total), balance, stats)
 
-    nodare_total, nodare_balance, nodare_stats = totals["onpath_top1_nodare"]
-    dare_total, dare_balance, dare_stats = totals["onpath_top1"]
+    nodrega_total, nodrega_balance, nodrega_stats = totals["onpath_top1_nodrega"]
+    drega_total, drega_balance, drega_stats = totals["onpath_top1"]
 
-    assert nodare_stats["dare_terms"] is False
-    assert dare_stats["dare_terms"] is True
-    assert abs(nodare_total - BALANCE_WEIGHT * nodare_balance) < 1e-5
-    assert abs(dare_balance - nodare_balance) < 1e-5
-    assert dare_total > nodare_total
-    assert arm_targets("onpath_top1") == arm_targets("onpath_top1_nodare")
+    assert nodrega_stats["drega_terms"] is False
+    assert drega_stats["drega_terms"] is True
+    assert abs(nodrega_total - BALANCE_WEIGHT * nodrega_balance) < 1e-5
+    assert abs(drega_balance - nodrega_balance) < 1e-5
+    assert drega_total > nodrega_total
+    assert arm_targets("onpath_top1") == arm_targets("onpath_top1_nodrega")
 
 
 @pytest.mark.parametrize("hard", (False, True))

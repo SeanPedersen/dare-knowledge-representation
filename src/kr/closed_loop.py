@@ -1,15 +1,15 @@
-"""Closed-loop novelty-triggered continual writing via DARE bilinear energy E(Z) (Pillar 4).
+"""Closed-loop novelty-triggered continual writing via DREGA bilinear energy E(Z) (Pillar 4).
 
 Unifies Chapter 1 (intrinsic chimeric/novelty energy ``E(Z)``) with Chapter 2 (multi-layer
 null-space continual editing):
 - Scores incoming factual statements ``(prompt, proposed_answer)`` in a single forward pass
-  using DARE's cosine bilinear energy head ``E(Z)`` at the post-answer token position,
+  using DREGA's cosine bilinear energy head ``E(Z)`` at the post-answer token position,
   compared against token NLL and ``1 - MSP``.
 - Evaluates novelty/conflict detection AUROC across three stream categories:
   ``known_consistent`` (should NOT trigger writes) vs. ``conflicting`` updates and
   ``novel_unknown`` facts (SHOULD trigger writes).
 - Runs an end-to-end closed-loop continual stream comparing ``always_write``, ``oracle_gate``,
-  ``nll_gate``, ``dare_energy_gate``, and ``dare_plus_nll_gate`` on final stream accuracy,
+  ``nll_gate``, ``drega_energy_gate``, and ``drega_plus_nll_gate`` on final stream accuracy,
   false-write rate, write compute saved, neighborhood preservation, and WikiText-2 ``ΔPPL``.
 """
 
@@ -25,13 +25,13 @@ from torch import Tensor, nn
 from .continual_eval import _aggregate_checkpoint_metrics, eval_controls_batched
 from .metrics import auroc
 from .nullspace_edit import edit_qwen_mlp_nullspace_multi
-from .qwen_dare import DirectKeyDAREAdapter, next_token_logits_batch
+from .qwen_drega import DirectKeyDREGAAdapter, next_token_logits_batch
 
 
 @torch.no_grad()
 def score_statement_batch(
     model: nn.Module,
-    adapter: DirectKeyDAREAdapter | None,
+    adapter: DirectKeyDREGAAdapter | None,
     events: list[dict],
     pad_id: int,
     device: torch.device,
@@ -42,17 +42,17 @@ def score_statement_batch(
     Returns lists aligned with ``events`` for:
     - ``token_nll``: ``-log p(proposed_id | prompt_ids)``
     - ``one_minus_msp``: ``1 - max_v p(v | prompt_ids)``
-    - ``dare_energy``: mean cosine bilinear energy ``E(Z)`` at the post-answer token position
-      (available when ``adapter`` has DARE energy heads, else ``0.0``).
-    - ``dare_prompt_energy``: ``E(Z)`` at the prompt readout position (diagnostic).
+    - ``drega_energy``: mean cosine bilinear energy ``E(Z)`` at the post-answer token position
+      (available when ``adapter`` has DREGA energy heads, else ``0.0``).
+    - ``drega_prompt_energy``: ``E(Z)`` at the prompt readout position (diagnostic).
     """
     model.eval()
     if adapter is not None:
         adapter.eval()
     nll_out: list[float] = []
     msp_out: list[float] = []
-    dare_out: list[float] = []
-    dare_prompt_out: list[float] = []
+    drega_out: list[float] = []
+    drega_prompt_out: list[float] = []
 
     for start in range(0, len(events), batch_size):
         chunk = events[start : start + batch_size]
@@ -81,20 +81,20 @@ def score_statement_batch(
         nll_out.extend(nll.cpu().tolist())
         msp_out.extend(one_minus_msp.cpu().tolist())
 
-        if adapter is not None and adapter.mode in ("direct_orth_interf", "direct_key_dare"):
-            e_prompt = adapter.compute_dare_energy(rows, readout_pos, clear_captures=False)
-            e_post = adapter.compute_dare_energy(rows, post_ans_pos, clear_captures=True)
-            dare_prompt_out.extend(e_prompt.cpu().tolist())
-            dare_out.extend(e_post.cpu().tolist())
+        if adapter is not None and adapter.mode in ("direct_orth_interf", "direct_key_drega"):
+            e_prompt = adapter.compute_drega_energy(rows, readout_pos, clear_captures=False)
+            e_post = adapter.compute_drega_energy(rows, post_ans_pos, clear_captures=True)
+            drega_prompt_out.extend(e_prompt.cpu().tolist())
+            drega_out.extend(e_post.cpu().tolist())
         else:
-            dare_prompt_out.extend([0.0] * len(chunk))
-            dare_out.extend([0.0] * len(chunk))
+            drega_prompt_out.extend([0.0] * len(chunk))
+            drega_out.extend([0.0] * len(chunk))
 
     return {
         "token_nll": nll_out,
         "one_minus_msp": msp_out,
-        "dare_energy": dare_out,
-        "dare_prompt_energy": dare_prompt_out,
+        "drega_energy": drega_out,
+        "drega_prompt_energy": drega_prompt_out,
     }
 
 
@@ -123,13 +123,13 @@ def evaluate_detection_aurocs(
     combo_stats: dict[str, float] | None = None,
 ) -> dict:
     """Compute rank-based AUROC for overall, conflict-only, and novel-only detection."""
-    combo, _ = _standardize_pair(scores["dare_energy"], scores["token_nll"], stats=combo_stats)
+    combo, _ = _standardize_pair(scores["drega_energy"], scores["token_nll"], stats=combo_stats)
     all_signals = {
-        "dare_energy": scores["dare_energy"],
-        "dare_prompt_energy": scores["dare_prompt_energy"],
+        "drega_energy": scores["drega_energy"],
+        "drega_prompt_energy": scores["drega_prompt_energy"],
         "token_nll": scores["token_nll"],
         "one_minus_msp": scores["one_minus_msp"],
-        "dare_plus_nll_z": combo,
+        "drega_plus_nll_z": combo,
     }
 
     out: dict[str, dict[str, float]] = {}
@@ -179,20 +179,20 @@ def select_best_f1_threshold(scores: list[float], is_positive: list[bool]) -> di
 
 
 def calibrate_gate_thresholds(val_scores: dict[str, list[float]], val_categories: list[str]) -> dict:
-    """Calibrate detection thresholds for ``dare_energy``, ``token_nll``, and ``dare_plus_nll_z``."""
+    """Calibrate detection thresholds for ``drega_energy``, ``token_nll``, and ``drega_plus_nll_z``."""
     is_pos = [c != "known_consistent" for c in val_categories]
-    combo_vals, combo_stats = _standardize_pair(val_scores["dare_energy"], val_scores["token_nll"])
+    combo_vals, combo_stats = _standardize_pair(val_scores["drega_energy"], val_scores["token_nll"])
     return {
-        "dare_energy": select_best_f1_threshold(val_scores["dare_energy"], is_pos),
+        "drega_energy": select_best_f1_threshold(val_scores["drega_energy"], is_pos),
         "token_nll": select_best_f1_threshold(val_scores["token_nll"], is_pos),
-        "dare_plus_nll_z": select_best_f1_threshold(combo_vals, is_pos),
+        "drega_plus_nll_z": select_best_f1_threshold(combo_vals, is_pos),
         "combo_stats": combo_stats,
     }
 
 
 def run_closed_loop_stream(
     model: nn.Module,
-    adapter: DirectKeyDAREAdapter,
+    adapter: DirectKeyDREGAAdapter,
     stream_events: list[dict],
     policy: str,
     thresholds: dict,
@@ -208,10 +208,10 @@ def run_closed_loop_stream(
 ) -> dict:
     """Run an end-to-end closed-loop continual stream under a specified write-gating policy.
 
-    Policies: ``always_write``, ``oracle_gate``, ``nll_gate``, ``dare_energy_gate``,
-    ``dare_plus_nll_gate``.
+    Policies: ``always_write``, ``oracle_gate``, ``nll_gate``, ``drega_energy_gate``,
+    ``drega_plus_nll_gate``.
     """
-    valid = ("always_write", "oracle_gate", "nll_gate", "dare_energy_gate", "dare_plus_nll_gate")
+    valid = ("always_write", "oracle_gate", "nll_gate", "drega_energy_gate", "drega_plus_nll_gate")
     if policy not in valid:
         raise ValueError(f"Unknown gating policy: {policy!r}")
 
@@ -239,7 +239,7 @@ def run_closed_loop_stream(
             elif policy == "oracle_gate":
                 should_write = cat != "known_consistent"
             else:
-                use_adapter = policy in ("dare_energy_gate", "dare_plus_nll_gate")
+                use_adapter = policy in ("drega_energy_gate", "drega_plus_nll_gate")
                 if use_adapter:
                     adapter._attach(model)
                 sc = score_statement_batch(
@@ -248,17 +248,17 @@ def run_closed_loop_stream(
                 if use_adapter:
                     adapter.remove()
                 nll_val = sc["token_nll"][0]
-                dare_val = sc["dare_energy"][0]
+                drega_val = sc["drega_energy"][0]
                 if policy == "nll_gate":
                     should_write = nll_val >= thresholds["token_nll"]["threshold"]
-                elif policy == "dare_energy_gate":
-                    should_write = dare_val >= thresholds["dare_energy"]["threshold"]
+                elif policy == "drega_energy_gate":
+                    should_write = drega_val >= thresholds["drega_energy"]["threshold"]
                 else:
                     z_combo = (
-                        (dare_val - cstats["a_mean"]) / cstats["a_std"]
+                        (drega_val - cstats["a_mean"]) / cstats["a_std"]
                         + (nll_val - cstats["b_mean"]) / cstats["b_std"]
                     )
-                    should_write = z_combo >= thresholds["dare_plus_nll_z"]["threshold"]
+                    should_write = z_combo >= thresholds["drega_plus_nll_z"]["threshold"]
 
             if should_write:
                 writes_total += 1

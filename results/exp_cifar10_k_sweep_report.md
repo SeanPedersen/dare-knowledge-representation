@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-02  
 **Hardware:** Google Colab T4 (`K=2, 4, 8`) & L4 (`K=16, 32`) — identical PyTorch code, AMP fp16, seeds `0, 1`  
-**Architecture:** Freshly initialized ResNet-9 (`base_width=32`, ~1.6M params) with **DARE** (`L2_last_two`: Pre-GAP spatial slots + scale-free decorrelation + Cosine Bilinear EBM on Stage 2 `layer2` `8×8` + Stage 3 `res3` `4×4`) at **constant total latent capacity** (`K × D = 512` at Stage 3, `K × D = 256` at Stage 2).  
+**Architecture:** Freshly initialized ResNet-9 (`base_width=32`, ~1.6M params) with **DREGA** (`L2_last_two`: Pre-GAP spatial slots + scale-free decorrelation + Cosine Bilinear EBM on Stage 2 `layer2` `8×8` + Stage 3 `res3` `4×4`) at **constant total latent capacity** (`K × D = 512` at Stage 3, `K × D = 256` at Stage 2).  
 **Protocol:** Full 10-class CIFAR-10 (`50,000` train / `10,000` held-out test), 30 epochs, 2 seeds, **zero adversarial training**.  
 **Raw Data:** [exp_cifar10_k16_32_results.json](exp_cifar10_k16_32_results.json) + `K=2,4,8` logs from identical run (`L0_vanilla` reference from [exp_cifar10_layers_results.json](exp_cifar10_layers_results.json)).
 
@@ -36,7 +36,7 @@
    - **Best Clean Accuracy + Balanced All-Rounder (`K = 8`, `8×64D`):** Highest clean accuracy (`92.4–92.8%`), fastest Ep 10 learning (`84.8%`), strong `PGD-10` (`18.9–20.3%` at `2/255`, `6.0–7.7%` at `4/255`), and solid Chimera OOD (`0.701`).
    - **Too fragmented (`K = 16, 32`):** Clean accuracy & Ep 10 stay strong (`92.4–92.5%`, `84.9%`), and `K=16` gets highest `AdvMulti` (`0.472`) & `PGD-10 1/255` (`53.7%`), but orthogonality breaks down (`CKA ≈ 0.10`) and moderate/strong PGD robustness disappears (`1.1%` at `4/255`).
 
-3. **Practical Rule of Thumb for DARE:**
+3. **Practical Rule of Thumb for DREGA:**
    - Choose `K` so that **each subvector has `D >= 64` dimensions** (keeping `CKA < 0.02`):
      - On a `512D` latent: **`K = 4` (`4×128D`)** for maximum adversarial/noise robustness, or **`K = 8` (`8×64D`)** for maximum clean accuracy + balanced robustness/OOD.
      - On a `1024D`–`4096D` Transformer/LLM residual stream: **`K = 8` (`128D–512D` per slot)** or **`K = 16` (`64D–256D` per slot)** naturally stays well above the `D >= 64` threshold!

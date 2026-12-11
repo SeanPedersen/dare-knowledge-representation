@@ -2,7 +2,7 @@
 
 Supports ``Qwen/Qwen2.5-0.5B`` (24L, 896D, 4864 inter), ``Llama-3.2-1B``
 (16L, 2048D, 8192 inter), and ``Llama-3-8B`` (32L, 4096D, 14336 inter) with
-zero-inference-overhead ``direct_key_dare`` adaptation and memory-lean SSD
+zero-inference-overhead ``direct_key_drega`` adaptation and memory-lean SSD
 trainable-slice checkpointing.
 """
 
@@ -29,7 +29,7 @@ class ModelPreset:
     expected_hidden_size: int
     expected_intermediate_size: int
     key_layers: tuple[int, ...]
-    dare_layers: tuple[int, ...]
+    drega_layers: tuple[int, ...]
     num_groups: int
     trainable_start_layer: int
     default_calibrated_cap: float
@@ -54,7 +54,7 @@ MODEL_PRESETS: dict[str, ModelPreset] = {
         expected_hidden_size=896,
         expected_intermediate_size=4864,
         key_layers=(13, 14, 15, 16, 17, 18),
-        dare_layers=(14, 15, 16, 17, 18),
+        drega_layers=(14, 15, 16, 17, 18),
         num_groups=14,
         trainable_start_layer=8,
         default_calibrated_cap=0.5,
@@ -70,7 +70,7 @@ MODEL_PRESETS: dict[str, ModelPreset] = {
         expected_hidden_size=2048,
         expected_intermediate_size=8192,
         key_layers=(8, 9, 10, 11, 12, 13),
-        dare_layers=(9, 10, 11, 12, 13),
+        drega_layers=(9, 10, 11, 12, 13),
         num_groups=16,
         trainable_start_layer=6,
         default_calibrated_cap=0.5,
@@ -86,7 +86,7 @@ MODEL_PRESETS: dict[str, ModelPreset] = {
         expected_hidden_size=4096,
         expected_intermediate_size=14336,
         key_layers=(4, 5, 6, 7, 8),
-        dare_layers=(5, 6, 7, 8),
+        drega_layers=(5, 6, 7, 8),
         num_groups=16,
         trainable_start_layer=2,
         default_calibrated_cap=0.5,
@@ -109,7 +109,7 @@ def resolve_candidate_model_ids(preset: ModelPreset, hf_token: str | None = None
 
 
 def verify_model_architecture(config, preset: ModelPreset) -> None:
-    """Assert loaded HF config matches expected cross-family architecture and clean DARE partition."""
+    """Assert loaded HF config matches expected cross-family architecture and clean DREGA partition."""
     model_type = str(getattr(config, "model_type", "")).lower()
     num_layers = int(getattr(config, "num_hidden_layers", -1))
     hidden_size = int(getattr(config, "hidden_size", -1))

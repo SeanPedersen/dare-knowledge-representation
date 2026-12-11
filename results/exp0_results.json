@@ -5,7 +5,7 @@
   "methods": [
     {
       "name": "A_baseline",
-      "dare_variant": "none",
+      "drega_variant": "none",
       "anti_collapse": "infonce",
       "stop_grad_rel": false,
       "use_anna": false,
@@ -16,7 +16,7 @@
     },
     {
       "name": "B_anna",
-      "dare_variant": "none",
+      "drega_variant": "none",
       "anti_collapse": "infonce",
       "stop_grad_rel": false,
       "use_anna": true,
@@ -26,8 +26,8 @@
       "lambda_rel": 0.0
     },
     {
-      "name": "C1_dare_group_infonce_e2e",
-      "dare_variant": "group",
+      "name": "C1_drega_group_infonce_e2e",
+      "drega_variant": "group",
       "anti_collapse": "infonce",
       "stop_grad_rel": false,
       "use_anna": false,
@@ -37,8 +37,8 @@
       "lambda_rel": 0.2
     },
     {
-      "name": "C1s_dare_group_infonce_sg",
-      "dare_variant": "group",
+      "name": "C1s_drega_group_infonce_sg",
+      "drega_variant": "group",
       "anti_collapse": "infonce",
       "stop_grad_rel": true,
       "use_anna": false,
@@ -48,8 +48,8 @@
       "lambda_rel": 0.5
     },
     {
-      "name": "C2_dare_group_vicreg_e2e",
-      "dare_variant": "group",
+      "name": "C2_drega_group_vicreg_e2e",
+      "drega_variant": "group",
       "anti_collapse": "vicreg",
       "stop_grad_rel": false,
       "use_anna": false,
@@ -59,8 +59,8 @@
       "lambda_rel": 0.2
     },
     {
-      "name": "C3_dare_pred",
-      "dare_variant": "pred",
+      "name": "C3_drega_pred",
+      "drega_variant": "pred",
       "anti_collapse": "infonce",
       "stop_grad_rel": false,
       "use_anna": false,
@@ -70,8 +70,8 @@
       "lambda_rel": 0.2
     },
     {
-      "name": "C4_dare_ebm",
-      "dare_variant": "ebm",
+      "name": "C4_drega_ebm",
+      "drega_variant": "ebm",
       "anti_collapse": "infonce",
       "stop_grad_rel": false,
       "use_anna": false,
@@ -81,8 +81,8 @@
       "lambda_rel": 0.2
     },
     {
-      "name": "D_anna_plus_dare_group",
-      "dare_variant": "group",
+      "name": "D_anna_plus_drega_group",
+      "drega_variant": "group",
       "anti_collapse": "infonce",
       "stop_grad_rel": false,
       "use_anna": true,
@@ -266,7 +266,7 @@
           "std": 0.051938074938374025
         }
       },
-      "C1_dare_group_infonce_e2e": {
+      "C1_drega_group_infonce_e2e": {
         "id_acc": {
           "mean": 0.9983333587646485,
           "std": 0.002282142499675818
@@ -335,15 +335,15 @@
           "mean": 0.9370399305555556,
           "std": 0.043693862987695946
         },
-        "comp_auroc_dare": {
+        "comp_auroc_drega": {
           "mean": 0.60983984375,
           "std": 0.07978012850576478
         },
-        "comp_fpr95_dare": {
+        "comp_fpr95_drega": {
           "mean": 0.8333333373069763,
           "std": 0.06380580245745798
         },
-        "far_auroc_dare": {
+        "far_auroc_drega": {
           "mean": 0.6310034722222223,
           "std": 0.09377932219918436
         },
@@ -364,7 +364,7 @@
           "std": 0.012060414513890875
         }
       },
-      "C1s_dare_group_infonce_sg": {
+      "C1s_drega_group_infonce_sg": {
         "id_acc": {
           "mean": 0.9954166889190674,
           "std": 0.0091286761008369
@@ -433,15 +433,15 @@
           "mean": 0.9385295138888889,
           "std": 0.05106973525004766
         },
-        "comp_auroc_dare": {
+        "comp_auroc_drega": {
           "mean": 0.7493845486111111,
           "std": 0.07067893043269415
         },
-        "comp_fpr95_dare": {
+        "comp_fpr95_drega": {
           "mean": 0.7258333325386047,
           "std": 0.14020075556202144
         },
-        "far_auroc_dare": {
+        "far_auroc_drega": {
           "mean": 0.7556371527777778,
           "std": 0.11844288221660607
         },
@@ -462,7 +462,7 @@
           "std": 0.026946778081878998
         }
       },
-      "C2_dare_group_vicreg_e2e": {
+      "C2_drega_group_vicreg_e2e": {
         "id_acc": {
           "mean": 0.99666668176651,
           "std": 0.007453526160723134
@@ -531,15 +531,15 @@
           "mean": 0.925671875,
           "std": 0.06573252936447523
         },
-        "comp_auroc_dare": {
+        "comp_auroc_drega": {
           "mean": 0.28939756944444445,
           "std": 0.0377629983452543
         },
-        "comp_fpr95_dare": {
+        "comp_fpr95_drega": {
           "mean": 0.9895833253860473,
           "std": 0.01600239305329421
         },
-        "far_auroc_dare": {
+        "far_auroc_drega": {
           "mean": 0.276984375,
           "std": 0.1332104530442027
         },
@@ -560,7 +560,7 @@
           "std": 0.014847862846094064
         }
       },
-      "C3_dare_pred": {
+      "C3_drega_pred": {
         "id_acc": {
           "mean": 0.9983333468437194,
           "std": 0.002716318030614524
@@ -629,15 +629,15 @@
           "mean": 0.9445815972222222,
           "std": 0.05136786288825695
         },
-        "comp_auroc_dare": {
+        "comp_auroc_drega": {
           "mean": 0.9231371527777777,
           "std": 0.020400045559494484
         },
-        "comp_fpr95_dare": {
+        "comp_fpr95_drega": {
           "mean": 0.44291666746139524,
           "std": 0.17720950572145328
         },
-        "far_auroc_dare": {
+        "far_auroc_drega": {
           "mean": 0.9430130208333334,
           "std": 0.04411410788160968
         },
@@ -658,7 +658,7 @@
           "std": 0.038596880166766
         }
       },
-      "C4_dare_ebm": {
+      "C4_drega_ebm": {
         "id_acc": {
           "mean": 1.0,
           "std": 0.0
@@ -727,15 +727,15 @@
           "mean": 0.9602317708333333,
           "std": 0.05278984124698857
         },
-        "comp_auroc_dare": {
+        "comp_auroc_drega": {
           "mean": 0.9483229166666667,
           "std": 0.032595739042562466
         },
-        "comp_fpr95_dare": {
+        "comp_fpr95_drega": {
           "mean": 0.2566666711121798,
           "std": 0.15916994335687165
         },
-        "far_auroc_dare": {
+        "far_auroc_drega": {
           "mean": 0.9560164930555556,
           "std": 0.06908641698922428
         },
@@ -756,7 +756,7 @@
           "std": 0.01528093699194918
         }
       },
-      "D_anna_plus_dare_group": {
+      "D_anna_plus_drega_group": {
         "id_acc": {
           "mean": 0.9987500190734864,
           "std": 0.0018633615481751596
@@ -825,15 +825,15 @@
           "mean": 0.8995243055555555,
           "std": 0.12935317819503386
         },
-        "comp_auroc_dare": {
+        "comp_auroc_drega": {
           "mean": 0.5470173611111111,
           "std": 0.1286450110135357
         },
-        "comp_fpr95_dare": {
+        "comp_fpr95_drega": {
           "mean": 0.8808333396911621,
           "std": 0.09830816278640181
         },
-        "far_auroc_dare": {
+        "far_auroc_drega": {
           "mean": 0.5940516493055555,
           "std": 0.19827201420126664
         },
@@ -1028,7 +1028,7 @@
           "std": 0.006577212894525324
         }
       },
-      "C1_dare_group_infonce_e2e": {
+      "C1_drega_group_infonce_e2e": {
         "id_acc": {
           "mean": 0.9929687738418579,
           "std": 0.002027662213280768
@@ -1097,15 +1097,15 @@
           "mean": 0.9394525316026475,
           "std": 0.033617225182207854
         },
-        "comp_auroc_dare": {
+        "comp_auroc_drega": {
           "mean": 0.7910755581325954,
           "std": 0.03775907141426896
         },
-        "comp_fpr95_dare": {
+        "comp_fpr95_drega": {
           "mean": 0.6604166626930237,
           "std": 0.062174639110796
         },
-        "far_auroc_dare": {
+        "far_auroc_drega": {
           "mean": 0.8748073154025607,
           "std": 0.07676609932968019
         },
@@ -1126,7 +1126,7 @@
           "std": 0.012880922479376599
         }
       },
-      "C1s_dare_group_infonce_sg": {
+      "C1s_drega_group_infonce_sg": {
         "id_acc": {
           "mean": 0.9940104484558105,
           "std": 0.003268212727476604
@@ -1195,15 +1195,15 @@
           "mean": 0.9468154059516058,
           "std": 0.04126502624359877
         },
-        "comp_auroc_dare": {
+        "comp_auroc_drega": {
           "mean": 0.6972988552517361,
           "std": 0.0546071643324314
         },
-        "comp_fpr95_dare": {
+        "comp_fpr95_drega": {
           "mean": 0.8264322876930237,
           "std": 0.08642023055103677
         },
-        "far_auroc_dare": {
+        "far_auroc_drega": {
           "mean": 0.7812565273708768,
           "std": 0.1350021835699627
         },
@@ -1224,7 +1224,7 @@
           "std": 0.017505639101797633
         }
       },
-      "C2_dare_group_vicreg_e2e": {
+      "C2_drega_group_vicreg_e2e": {
         "id_acc": {
           "mean": 0.9942708611488342,
           "std": 0.002365356760850138
@@ -1293,15 +1293,15 @@
           "mean": 0.964300537109375,
           "std": 0.02216956119174026
         },
-        "comp_auroc_dare": {
+        "comp_auroc_drega": {
           "mean": 0.6424176110161676,
           "std": 0.07586411942112051
         },
-        "comp_fpr95_dare": {
+        "comp_fpr95_drega": {
           "mean": 0.8731770753860474,
           "std": 0.061695258237202684
         },
-        "far_auroc_dare": {
+        "far_auroc_drega": {
           "mean": 0.5671147240532769,
           "std": 0.07924918815745531
         },
@@ -1322,7 +1322,7 @@
           "std": 0.029086024068690593
         }
       },
-      "C3_dare_pred": {
+      "C3_drega_pred": {
         "id_acc": {
           "mean": 0.9930989742279053,
           "std": 0.003074403242654599
@@ -1391,15 +1391,15 @@
           "mean": 0.9476914299858941,
           "std": 0.025121115952990908
         },
-        "comp_auroc_dare": {
+        "comp_auroc_drega": {
           "mean": 0.7800142923990885,
           "std": 0.04411142954544539
         },
-        "comp_fpr95_dare": {
+        "comp_fpr95_drega": {
           "mean": 0.7558593630790711,
           "std": 0.07571701103363046
         },
-        "far_auroc_dare": {
+        "far_auroc_drega": {
           "mean": 0.9064334445529514,
           "std": 0.04483252619664484
         },
@@ -1420,7 +1420,7 @@
           "std": 0.02379420923244639
         }
       },
-      "C4_dare_ebm": {
+      "C4_drega_ebm": {
         "id_acc": {
           "mean": 0.9973958611488343,
           "std": 0.0016598409778157297
@@ -1489,15 +1489,15 @@
           "mean": 0.974859110514323,
           "std": 0.018667834018601427
         },
-        "comp_auroc_dare": {
+        "comp_auroc_drega": {
           "mean": 0.7817595587836371,
           "std": 0.08664860378840837
         },
-        "comp_fpr95_dare": {
+        "comp_fpr95_drega": {
           "mean": 0.8138020753860473,
           "std": 0.12401530748329821
         },
-        "far_auroc_dare": {
+        "far_auroc_drega": {
           "mean": 0.9263510386149089,
           "std": 0.05818502564737926
         },
@@ -1518,7 +1518,7 @@
           "std": 0.020925130575719826
         }
       },
-      "D_anna_plus_dare_group": {
+      "D_anna_plus_drega_group": {
         "id_acc": {
           "mean": 0.9924479365348816,
           "std": 0.0033703572231867005
@@ -1587,15 +1587,15 @@
           "mean": 0.954291025797526,
           "std": 0.023401969493942777
         },
-        "comp_auroc_dare": {
+        "comp_auroc_drega": {
           "mean": 0.6765713585747613,
           "std": 0.046888842846587675
         },
-        "comp_fpr95_dare": {
+        "comp_fpr95_drega": {
           "mean": 0.8196614623069763,
           "std": 0.04963312012298592
         },
-        "far_auroc_dare": {
+        "far_auroc_drega": {
           "mean": 0.7543340471055773,
           "std": 0.13100658944454302
         },

@@ -1,4 +1,4 @@
-"""Experimental direct residual-stream DARE for causal language models.
+"""Experimental direct residual-stream DREGA for causal language models.
 
 Each block output is passed unchanged to the following block. The auxiliary
 loss observes a sampled subset of those very activations, partitioned by channel;
@@ -8,19 +8,19 @@ from __future__ import annotations
 
 import torch
 from torch import Tensor, nn
-from kr.llm import ModernDARELLM
-from kr.losses import dare_ebm_loss, scale_free_factorization_loss
+from kr.llm import ModernDREGALLM
+from kr.losses import drega_ebm_loss, scale_free_factorization_loss
 from kr.modules import BilinearEnergyHead
 
 
-class DirectDARELLM(ModernDARELLM):
+class DirectDREGALLM(ModernDREGALLM):
     """ModernLLM with direct K-by-D partitions of its residual stream."""
 
     def __init__(self, *args, direct_layers: tuple[int, ...], num_slots: int = 12,
                  slot_dim: int = 64, sample_positions: int = 4, use_ebm: bool = True,
                  **kwargs) -> None:
         super().__init__(*args, num_slots=num_slots, slot_dim=slot_dim,
-                         dare_layers=(), use_ebm=False, **kwargs)
+                         drega_layers=(), use_ebm=False, **kwargs)
         if self.d_model != num_slots * slot_dim:
             raise ValueError('Direct slots must exactly partition d_model')
         if not direct_layers or any(i < 0 or i >= self.n_layer for i in direct_layers):
@@ -69,7 +69,7 @@ class DirectDARELLM(ModernDARELLM):
             fac.append(scale_free_factorization_loss(values.reshape(b * p, k, d)))
             if self.direct_use_ebm:
                 energy = self.direct_energies[str(layer)]
-                rel.append(torch.stack([dare_ebm_loss(energy, values[:, j], margin=1.)[0]
+                rel.append(torch.stack([drega_ebm_loss(energy, values[:, j], margin=1.)[0]
                                         for j in range(p)]).mean())
         factorization = torch.stack(fac).mean()
         relational = torch.stack(rel).mean() if rel else factorization.new_zeros(())

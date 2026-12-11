@@ -2,7 +2,7 @@
 import gzip,json,statistics
 from pathlib import Path
 D=Path(__file__).resolve().parents[1]/'results'/'bios_ufo'
-M=('vanilla','side_dare','direct_dare','ufo_selective','ufo_all')
+M=('vanilla','side_drega','direct_drega','ufo_selective','ufo_all')
 G=('same_entity_other_attributes','other_entities_old_value','other_entities_new_value','unrelated_facts')
 def load(name):
  with gzip.open(D/name,'rt') as f:return json.load(f)

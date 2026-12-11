@@ -1,7 +1,7 @@
-"""On-path keyed slot memory FFN (DARE-MoE) for the BioS editing comparison.
+"""On-path keyed slot memory FFN (DREGA-MoE) for the BioS editing comparison.
 
 Motivation (see ``results/exp_bios_ufo_analysis.md``):
-1. The DARE taps in :mod:`kr.lm` are off the inference path, so a slot cannot carry an
+1. The DREGA taps in :mod:`kr.lm` are off the inference path, so a slot cannot carry an
    answer and every edit must target a globally shared MLP matrix.
 2. An earlier on-path prototype used sequence-wide attention pooling injected only at the
    ``Answer :`` colon through a single shared 32-dim bottleneck. That caused causal
@@ -35,7 +35,7 @@ import torch
 import torch.nn.functional as F
 from torch import Tensor, nn
 
-from .lm import SequenceDAREGPT
+from .lm import SequenceDREGAGPT
 
 
 @dataclass
@@ -142,7 +142,7 @@ class SlotMemoryFFN(nn.Module):
         return delta
 
 
-class RoutedSlotGPT(SequenceDAREGPT):
+class RoutedSlotGPT(SequenceDREGAGPT):
     """Causal GPT whose final block MLP is a token-wise keyed ``SlotMemoryFFN``."""
 
     def __init__(
@@ -166,7 +166,7 @@ class RoutedSlotGPT(SequenceDAREGPT):
             n_layer=n_layer,
             n_head=n_head,
             num_slots=num_slots,
-            dare_layers=(),
+            drega_layers=(),
             use_ebm=False,
         )
         self.pad_token_id = pad_token_id

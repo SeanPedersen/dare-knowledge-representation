@@ -1,9 +1,9 @@
 Loading weights:   0%|          | 0/291 [00:00<?, ?it/s]Loading weights:  40%|███▉      | 115/291 [00:00<00:00, 1100.97it/s]Loading weights:  78%|███████▊  | 226/291 [00:00<00:00, 983.64it/s] Loading weights: 100%|██████████| 291/291 [00:00<00:00, 1190.36it/s]
-L8B_MODEL repo=unsloth/llama-3-8b device=NVIDIA L4 vram=22.0GB adapt_mode=lora_merge_r64 edit_layers=(4, 5, 6, 7, 8) dare_layers=(5, 6, 7, 8) trainable_layers=(2, 3, 4, 5, 6, 7, 8, 9) groups=16x256
+L8B_MODEL repo=unsloth/llama-3-8b device=NVIDIA L4 vram=22.0GB adapt_mode=lora_merge_r64 edit_layers=(4, 5, 6, 7, 8) drega_layers=(5, 6, 7, 8) trainable_layers=(2, 3, 4, 5, 6, 7, 8, 9) groups=16x256
 Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
 L8B_DATA wt_adapt=2500x128 wt_cov=400x256 (102000 tok) wt_val=128 cf_train=8000 cf_eval=2000 zsre_eval=1000 (disjoint verified)
 L8B_ARM_RESUMED pretrained_base ppl=10.721
-L8B_ARM_RESUMED contrastive_dare_ft ppl=7.446
+L8B_ARM_RESUMED contrastive_drega_ft ppl=7.446
 L8B_ARM_RESUMED vanilla_ft ppl=7.404
 L8B_PROJECTORS pretrained_base time=429.6s mean_null_frac=0.997 p50=0.00044 p90=0.00209 max=0.486
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
@@ -26,33 +26,33 @@ L8B_ZSRE_CKPT pretrained_base_encore @500 eff=0.670/0.352 gen=0.573/0.218 spec=0
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 L8B_ZSRE_CKPT pretrained_base_encore @1000 eff=0.697/0.379 gen=0.616/0.272 spec=0.353 EM(ed/rep)=0.359/0.234 F1(ed/rep)=0.465/0.333 cumNorm=10.41
 L8B_ZSRE_SAVED pretrained_base_encore sz=587B
-L8B_PROJECTORS contrastive_dare_ft time=426.8s mean_null_frac=0.997 p50=0.00046 p90=0.00212 max=0.595
-L8B_CF_BATCH contrastive_dare_ft_alphaedit b=1 edits=100 time=113.1s z_steps=25.0 nll=0.044 k2=11.6 pk2=11.2 bNorm=3.865 cumNorm=4.994
-L8B_CF_BATCH contrastive_dare_ft_alphaedit b=5 edits=500 time=114.6s z_steps=25.0 nll=0.087 k2=11.5 pk2=11.2 bNorm=3.813 cumNorm=11.362
+L8B_PROJECTORS contrastive_drega_ft time=426.8s mean_null_frac=0.997 p50=0.00046 p90=0.00212 max=0.595
+L8B_CF_BATCH contrastive_drega_ft_alphaedit b=1 edits=100 time=113.1s z_steps=25.0 nll=0.044 k2=11.6 pk2=11.2 bNorm=3.865 cumNorm=4.994
+L8B_CF_BATCH contrastive_drega_ft_alphaedit b=5 edits=500 time=114.6s z_steps=25.0 nll=0.087 k2=11.5 pk2=11.2 bNorm=3.813 cumNorm=11.362
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
-L8B_CF_CKPT contrastive_dare_ft_alphaedit @500 eff=0.958/0.910 gen=0.917/0.823 spec=0.836/0.758 nbKL=0.684 w1=0.958/0.910 dPPL=+0.127 GE=438.0 cumNorm=11.36
-L8B_CF_BATCH contrastive_dare_ft_alphaedit b=10 edits=1000 time=118.0s z_steps=25.0 nll=0.069 k2=11.4 pk2=10.9 bNorm=3.762 cumNorm=16.066
+L8B_CF_CKPT contrastive_drega_ft_alphaedit @500 eff=0.958/0.910 gen=0.917/0.823 spec=0.836/0.758 nbKL=0.684 w1=0.958/0.910 dPPL=+0.127 GE=438.0 cumNorm=11.36
+L8B_CF_BATCH contrastive_drega_ft_alphaedit b=10 edits=1000 time=118.0s z_steps=25.0 nll=0.069 k2=11.4 pk2=10.9 bNorm=3.762 cumNorm=16.066
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
-L8B_CF_CKPT contrastive_dare_ft_alphaedit @1000 eff=0.964/0.925 gen=0.930/0.842 spec=0.787/0.609 nbKL=1.183 w1=0.952/0.904 dPPL=+0.197 GE=411.9 cumNorm=16.07
-L8B_CF_BATCH contrastive_dare_ft_alphaedit b=15 edits=1500 time=116.6s z_steps=25.0 nll=0.031 k2=11.7 pk2=11.3 bNorm=3.759 cumNorm=19.779
+L8B_CF_CKPT contrastive_drega_ft_alphaedit @1000 eff=0.964/0.925 gen=0.930/0.842 spec=0.787/0.609 nbKL=1.183 w1=0.952/0.904 dPPL=+0.197 GE=411.9 cumNorm=16.07
+L8B_CF_BATCH contrastive_drega_ft_alphaedit b=15 edits=1500 time=116.6s z_steps=25.0 nll=0.031 k2=11.7 pk2=11.3 bNorm=3.759 cumNorm=19.779
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
-L8B_CF_CKPT contrastive_dare_ft_alphaedit @1500 eff=0.963/0.933 gen=0.929/0.838 spec=0.746/0.519 nbKL=1.600 w1=0.938/0.894 dPPL=+0.262 GE=443.7 cumNorm=19.78
-L8B_CF_BATCH contrastive_dare_ft_alphaedit b=20 edits=2000 time=114.8s z_steps=25.0 nll=0.103 k2=11.4 pk2=11.1 bNorm=3.873 cumNorm=22.992
+L8B_CF_CKPT contrastive_drega_ft_alphaedit @1500 eff=0.963/0.933 gen=0.929/0.838 spec=0.746/0.519 nbKL=1.600 w1=0.938/0.894 dPPL=+0.262 GE=443.7 cumNorm=19.78
+L8B_CF_BATCH contrastive_drega_ft_alphaedit b=20 edits=2000 time=114.8s z_steps=25.0 nll=0.103 k2=11.4 pk2=11.1 bNorm=3.873 cumNorm=22.992
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
-L8B_CF_CKPT contrastive_dare_ft_alphaedit @2000 eff=0.968/0.928 gen=0.930/0.821 spec=0.715/0.453 nbKL=1.942 w1=0.932/0.868 dPPL=+0.331 GE=458.9 cumNorm=22.99
-L8B_CF_SAVED contrastive_dare_ft_alphaedit sz=1682B
+L8B_CF_CKPT contrastive_drega_ft_alphaedit @2000 eff=0.968/0.928 gen=0.930/0.821 spec=0.715/0.453 nbKL=1.942 w1=0.932/0.868 dPPL=+0.331 GE=458.9 cumNorm=22.99
+L8B_CF_SAVED contrastive_drega_ft_alphaedit sz=1682B
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
@@ -61,7 +61,7 @@ L8B_CF_SAVED contrastive_dare_ft_alphaedit sz=1682B
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
-L8B_ZSRE_CKPT contrastive_dare_ft_alphaedit @500 eff=0.865/0.692 gen=0.781/0.556 spec=0.391 EM(ed/rep)=0.070/0.070 F1(ed/rep)=0.340/0.292 cumNorm=11.52
+L8B_ZSRE_CKPT contrastive_drega_ft_alphaedit @500 eff=0.865/0.692 gen=0.781/0.556 spec=0.391 EM(ed/rep)=0.070/0.070 F1(ed/rep)=0.340/0.292 cumNorm=11.52
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
@@ -70,34 +70,34 @@ L8B_ZSRE_CKPT contrastive_dare_ft_alphaedit @500 eff=0.865/0.692 gen=0.781/0.556
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
-L8B_ZSRE_CKPT contrastive_dare_ft_alphaedit @1000 eff=0.858/0.672 gen=0.768/0.521 spec=0.389 EM(ed/rep)=0.008/0.000 F1(ed/rep)=0.289/0.236 cumNorm=16.21
-L8B_ZSRE_SAVED contrastive_dare_ft_alphaedit sz=592B
-L8B_CF_BATCH contrastive_dare_ft_encore b=1 edits=100 time=31.4s z_steps=2.0 nll=0.883 k2=11.6 pk2=11.1 bNorm=1.500 cumNorm=3.167
-L8B_CF_BATCH contrastive_dare_ft_encore b=5 edits=500 time=29.0s z_steps=1.7 nll=0.831 k2=11.5 pk2=11.0 bNorm=1.500 cumNorm=7.161
+L8B_ZSRE_CKPT contrastive_drega_ft_alphaedit @1000 eff=0.858/0.672 gen=0.768/0.521 spec=0.389 EM(ed/rep)=0.008/0.000 F1(ed/rep)=0.289/0.236 cumNorm=16.21
+L8B_ZSRE_SAVED contrastive_drega_ft_alphaedit sz=592B
+L8B_CF_BATCH contrastive_drega_ft_encore b=1 edits=100 time=31.4s z_steps=2.0 nll=0.883 k2=11.6 pk2=11.1 bNorm=1.500 cumNorm=3.167
+L8B_CF_BATCH contrastive_drega_ft_encore b=5 edits=500 time=29.0s z_steps=1.7 nll=0.831 k2=11.5 pk2=11.0 bNorm=1.500 cumNorm=7.161
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
-L8B_CF_CKPT contrastive_dare_ft_encore @500 eff=0.880/0.718 gen=0.821/0.623 spec=0.862/0.859 nbKL=0.377 w1=0.880/0.718 dPPL=+0.048 GE=415.7 cumNorm=7.16
-L8B_CF_BATCH contrastive_dare_ft_encore b=10 edits=1000 time=28.9s z_steps=1.6 nll=0.918 k2=11.5 pk2=11.0 bNorm=1.500 cumNorm=10.151
+L8B_CF_CKPT contrastive_drega_ft_encore @500 eff=0.880/0.718 gen=0.821/0.623 spec=0.862/0.859 nbKL=0.377 w1=0.880/0.718 dPPL=+0.048 GE=415.7 cumNorm=7.16
+L8B_CF_BATCH contrastive_drega_ft_encore b=10 edits=1000 time=28.9s z_steps=1.6 nll=0.918 k2=11.5 pk2=11.0 bNorm=1.500 cumNorm=10.151
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
-L8B_CF_CKPT contrastive_dare_ft_encore @1000 eff=0.898/0.724 gen=0.859/0.644 spec=0.824/0.738 nbKL=0.799 w1=0.868/0.686 dPPL=+0.085 GE=415.8 cumNorm=10.15
-L8B_CF_BATCH contrastive_dare_ft_encore b=15 edits=1500 time=28.4s z_steps=1.6 nll=0.823 k2=12.0 pk2=11.5 bNorm=1.500 cumNorm=12.455
+L8B_CF_CKPT contrastive_drega_ft_encore @1000 eff=0.898/0.724 gen=0.859/0.644 spec=0.824/0.738 nbKL=0.799 w1=0.868/0.686 dPPL=+0.085 GE=415.8 cumNorm=10.15
+L8B_CF_BATCH contrastive_drega_ft_encore b=15 edits=1500 time=28.4s z_steps=1.6 nll=0.823 k2=12.0 pk2=11.5 bNorm=1.500 cumNorm=12.455
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
-L8B_CF_CKPT contrastive_dare_ft_encore @1500 eff=0.908/0.713 gen=0.863/0.652 spec=0.781/0.640 nbKL=1.147 w1=0.866/0.644 dPPL=+0.130 GE=411.3 cumNorm=12.45
-L8B_CF_BATCH contrastive_dare_ft_encore b=20 edits=2000 time=26.4s z_steps=1.4 nll=0.860 k2=12.1 pk2=11.6 bNorm=1.500 cumNorm=14.388
+L8B_CF_CKPT contrastive_drega_ft_encore @1500 eff=0.908/0.713 gen=0.863/0.652 spec=0.781/0.640 nbKL=1.147 w1=0.866/0.644 dPPL=+0.130 GE=411.3 cumNorm=12.45
+L8B_CF_BATCH contrastive_drega_ft_encore b=20 edits=2000 time=26.4s z_steps=1.4 nll=0.860 k2=12.1 pk2=11.6 bNorm=1.500 cumNorm=14.388
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=64) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
-L8B_CF_CKPT contrastive_dare_ft_encore @2000 eff=0.914/0.724 gen=0.873/0.655 spec=0.746/0.571 nbKL=1.360 w1=0.862/0.628 dPPL=+0.163 GE=412.4 cumNorm=14.39
-L8B_CF_SAVED contrastive_dare_ft_encore sz=1704B
+L8B_CF_CKPT contrastive_drega_ft_encore @2000 eff=0.914/0.724 gen=0.873/0.655 spec=0.746/0.571 nbKL=1.360 w1=0.862/0.628 dPPL=+0.163 GE=412.4 cumNorm=14.39
+L8B_CF_SAVED contrastive_drega_ft_encore sz=1704B
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
@@ -106,7 +106,7 @@ L8B_CF_SAVED contrastive_dare_ft_encore sz=1704B
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
-L8B_ZSRE_CKPT contrastive_dare_ft_encore @500 eff=0.651/0.300 gen=0.571/0.208 spec=0.449 EM(ed/rep)=0.031/0.039 F1(ed/rep)=0.228/0.199 cumNorm=7.07
+L8B_ZSRE_CKPT contrastive_drega_ft_encore @500 eff=0.651/0.300 gen=0.571/0.208 spec=0.449 EM(ed/rep)=0.031/0.039 F1(ed/rep)=0.228/0.199 cumNorm=7.07
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
@@ -115,8 +115,8 @@ L8B_ZSRE_CKPT contrastive_dare_ft_encore @500 eff=0.651/0.300 gen=0.571/0.208 sp
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
 [transformers] Both `max_new_tokens` (=12) and `max_length`(=8192) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
-L8B_ZSRE_CKPT contrastive_dare_ft_encore @1000 eff=0.717/0.411 gen=0.633/0.293 spec=0.432 EM(ed/rep)=0.039/0.047 F1(ed/rep)=0.253/0.199 cumNorm=10.00
-L8B_ZSRE_SAVED contrastive_dare_ft_encore sz=585B
+L8B_ZSRE_CKPT contrastive_drega_ft_encore @1000 eff=0.717/0.411 gen=0.633/0.293 spec=0.432 EM(ed/rep)=0.039/0.047 F1(ed/rep)=0.253/0.199 cumNorm=10.00
+L8B_ZSRE_SAVED contrastive_drega_ft_encore sz=585B
 L8B_PROJECTORS vanilla_ft time=428.0s mean_null_frac=0.997 p50=0.00045 p90=0.00212 max=0.638
 L8B_CF_BATCH vanilla_ft_alphaedit b=1 edits=100 time=113.9s z_steps=25.0 nll=0.017 k2=15.6 pk2=14.2 bNorm=4.365 cumNorm=5.642
 L8B_CF_BATCH vanilla_ft_alphaedit b=5 edits=500 time=118.3s z_steps=25.0 nll=0.030 k2=14.9 pk2=13.6 bNorm=4.372 cumNorm=13.167

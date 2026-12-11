@@ -15,7 +15,7 @@ import torch.nn.functional as F
 from transformers import AutoTokenizer
 from exp_llm_wikitext import load_wikitext_tokens, LLMSpec
 from exp_llm_datalim import make_model
-from kr.direct import DirectDARELLM
+from kr.direct import DirectDREGALLM
 
 ENTITY = r'([A-Z][a-z]+(?:[ -][A-Z][a-z]+){0,3})'
 PATTERNS = {
@@ -70,7 +70,7 @@ def score(model, tokenizer, sentence, prefix, device):
     if len(ids)<3: raise ValueError('example too short')
     batch=torch.tensor([ids],device=device)
     residuals={}; hooks=[]
-    if isinstance(model,DirectDARELLM) and model.direct_use_ebm:
+    if isinstance(model,DirectDREGALLM) and model.direct_use_ebm:
         for layer in model.direct_layers:
             def capture(module, inputs, output, index=layer):
                 residuals[index]=output[:,-1,:].reshape(1,model.num_slots,model.slot_dim).float()
@@ -91,7 +91,7 @@ def score(model, tokenizer, sentence, prefix, device):
     if slots and model.use_ebm:
         energies=[]
         for layer,z in slots.items():
-            value=model.dare_taps[str(layer)].ebm(z.float()).item()
+            value=model.drega_taps[str(layer)].ebm(z.float()).item()
             out[f'energy_layer_{layer}']=value; energies.append(value)
         out['energy_unstandardized_layer_mean']=sum(energies)/len(energies)
     if residuals:

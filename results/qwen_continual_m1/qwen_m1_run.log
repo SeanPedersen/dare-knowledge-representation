@@ -7,22 +7,22 @@ M1_ADAPT vanilla_ft step=200 wt_ce=2.628 cf_ce=3.378 aux=0.0000 pos=0.0000 neg=0
 M1_ADAPT vanilla_ft step=300 wt_ce=2.751 cf_ce=3.856 aux=0.0000 pos=0.0000 neg=0.0000
 M1_ADAPT vanilla_ft step=400 wt_ce=1.914 cf_ce=3.112 aux=0.0000 pos=0.0000 neg=0.0000
 M1_ARM_READY vanilla_ft ppl=15.390 known=2719/5500 time=172.9s
-M1_ADAPT contrastive_dare_ft step=100 wt_ce=3.099 cf_ce=4.003 aux=0.4411 pos=0.1369 neg=0.1452
-M1_ADAPT contrastive_dare_ft step=200 wt_ce=2.651 cf_ce=3.376 aux=0.4044 pos=0.0843 neg=0.1550
-M1_ADAPT contrastive_dare_ft step=300 wt_ce=2.792 cf_ce=3.904 aux=0.3072 pos=0.0742 neg=0.1068
-M1_ADAPT contrastive_dare_ft step=400 wt_ce=2.012 cf_ce=3.153 aux=0.3617 pos=0.1191 neg=0.1143
-M1_ARM_READY contrastive_dare_ft ppl=15.504 known=2491/5500 time=249.2s
+M1_ADAPT contrastive_drega_ft step=100 wt_ce=3.099 cf_ce=4.003 aux=0.4411 pos=0.1369 neg=0.1452
+M1_ADAPT contrastive_drega_ft step=200 wt_ce=2.651 cf_ce=3.376 aux=0.4044 pos=0.0843 neg=0.1550
+M1_ADAPT contrastive_drega_ft step=300 wt_ce=2.792 cf_ce=3.904 aux=0.3072 pos=0.0742 neg=0.1068
+M1_ADAPT contrastive_drega_ft step=400 wt_ce=2.012 cf_ce=3.153 aux=0.3617 pos=0.1191 neg=0.1143
+M1_ARM_READY contrastive_drega_ft ppl=15.504 known=2491/5500 time=249.2s
 M1_POOLS common_all=527 common_ft=2234
 M1_GEOM pretrained_base mean_rank=47.2 mean_para=0.553 mean_nb=0.611 mean_SIR_nb=0.905 mean_SIR_sv=0.857
 P1_DONE pretrained_base @200 1L(t1=0.405,nb1=0.071,dPPL=+0.391) 6L(t1=0.280,nb1=0.100,dPPL=+0.938) sz=1690B
 M1_GEOM vanilla_ft mean_rank=45.4 mean_para=0.679 mean_nb=0.696 mean_SIR_nb=0.972 mean_SIR_sv=0.928
 P1_DONE vanilla_ft @200 1L(t1=0.380,nb1=0.257,dPPL=+0.279) 6L(t1=0.280,nb1=0.161,dPPL=+0.350) sz=1692B
-M1_GEOM contrastive_dare_ft mean_rank=59.4 mean_para=0.785 mean_nb=0.259 mean_SIR_nb=3.399 mean_SIR_sv=3.999
-P1_DONE contrastive_dare_ft @200 1L(t1=0.820,nb1=0.286,dPPL=+0.259) 6L(t1=0.665,nb1=0.170,dPPL=+0.268) sz=1740B
+M1_GEOM contrastive_drega_ft mean_rank=59.4 mean_para=0.785 mean_nb=0.259 mean_SIR_nb=3.399 mean_SIR_sv=3.999
+P1_DONE contrastive_drega_ft @200 1L(t1=0.820,nb1=0.286,dPPL=+0.259) 6L(t1=0.665,nb1=0.170,dPPL=+0.268) sz=1740B
 P2_DONE vanilla_no_sleep @256 all_t1=0.324 w1_t1=0.156 w1_unrep=0.208 para_gt=0.590 nb_t1=0.142 nbKL=5.107 dPPL=+0.595 sz=1066B
-P2_DONE dare_no_sleep @256 all_t1=0.625 w1_t1=0.375 w1_unrep=0.417 para_gt=0.875 nb_t1=0.151 nbKL=4.079 dPPL=+0.351 sz=1080B
-P2_DONE dare_cov_refresh @256 all_t1=0.957 w1_t1=0.922 w1_unrep=0.958 para_gt=0.955 nb_t1=0.161 nbKL=2.879 dPPL=+0.262 sz=1158B
-P2_DONE dare_sleep_zero_replay @256 all_t1=0.949 w1_t1=0.922 w1_unrep=0.958 para_gt=0.941 nb_t1=0.183 nbKL=2.746 dPPL=+0.714 sz=1483B
+P2_DONE drega_no_sleep @256 all_t1=0.625 w1_t1=0.375 w1_unrep=0.417 para_gt=0.875 nb_t1=0.151 nbKL=4.079 dPPL=+0.351 sz=1080B
+P2_DONE drega_cov_refresh @256 all_t1=0.957 w1_t1=0.922 w1_unrep=0.958 para_gt=0.955 nb_t1=0.161 nbKL=2.879 dPPL=+0.262 sz=1158B
+P2_DONE drega_sleep_zero_replay @256 all_t1=0.949 w1_t1=0.922 w1_unrep=0.958 para_gt=0.941 nb_t1=0.183 nbKL=2.746 dPPL=+0.714 sz=1483B
 P2_DONE vanilla_sleep_light_replay @256 all_t1=0.980 w1_t1=0.984 w1_unrep=0.979 para_gt=0.967 nb_t1=0.136 nbKL=3.253 dPPL=+0.616 sz=1521B
-P2_DONE dare_sleep_light_replay @256 all_t1=0.855 w1_t1=0.719 w1_unrep=0.646 para_gt=0.838 nb_t1=0.212 nbKL=2.876 dPPL=+0.834 sz=1631B
+P2_DONE drega_sleep_light_replay @256 all_t1=0.855 w1_t1=0.719 w1_unrep=0.646 para_gt=0.838 nb_t1=0.212 nbKL=2.876 dPPL=+0.834 sz=1631B
 MILESTONE_1_COMPLETE

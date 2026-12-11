@@ -1,4 +1,4 @@
-# Decorrelated Associative Relational Energy (DARE + ANNA)
+# Decorrelated Representations with Energy-based Grouped Activations (DREGA + ANNA)
 
 > **Scope:** Overall conceptual vision, representation architecture, and theoretical framing.  
 > For the concrete experimental protocol, metrics, and experiment ladder, see [research_plan.md](research_plan.md).
@@ -44,19 +44,19 @@ Separate **factor identity** from **relational coherence** across two explicit s
 ### Known Theoretical Boundary (Triangle Inequality) & Alternatives
 Single-point Euclidean grouping in $U$ shines when knowledge forms **localized clusters / sparse co-occurrence cliques** (real objects, scenes, factual neighborhoods). In **dense many-to-many compositional grids** (where $A$ pairs with $B$, $B$ with $C$, and $C$ with $D$, while $(A, D)$ is forbidden), Euclidean transitivity can pull $A$ and $D$ artificially close.
 
-To handle both regimes cleanly, we treat **blind per-slot grouping (`DARE-Group`)** as the primary geometric formulation, alongside two conditional/energy relational formulations (**`DARE-Pred`**: masked cross-slot prediction; **`DARE-EBM`**: bilinear associative energy) that bypass the triangle inequality.
+To handle both regimes cleanly, we treat **blind per-slot grouping (`DREGA-Group`)** as the primary geometric formulation, alongside two conditional/energy relational formulations (**`DREGA-Pred`**: masked cross-slot prediction; **`DREGA-EBM`**: bilinear associative energy) that bypass the triangle inequality.
 
 ---
 
 ## 3. Synergy with ANNA: Inter-Sample × Intra-Sample Structure
 
-DARE complements [**ANNA** (*Activation Nearest-Neighbour Alignment*)](https://the-puzzler.github.io/blog/beautiful-on-the-inside/) along an orthogonal axis:
+DREGA complements [**ANNA** (*Activation Nearest-Neighbour Alignment*)](https://the-puzzler.github.io/blog/beautiful-on-the-inside/) along an orthogonal axis:
 
 | Mechanism | Scope | What It Aligns | Expected Effect |
 | :--- | :--- | :--- | :--- |
 | **ANNA** | **Inter-sample** (across a batch) | Pulls $L_2$-normalized activations of similar inputs toward their $k$ nearest neighbors | Smooths local data manifolds; accelerates grokking |
-| **DARE** | **Intra-sample** (across $K$ slots of one input) | Keeps $K$ factors distinct in $Z$ while grouping familiar co-occurrences in $U$ | Enforces compositional/relational boundaries; enables intrinsic novelty detection & perturbation robustness |
-| **ANNA + DARE** | **Both** | Smooths per-factor / group manifolds across samples while enforcing relational coherence within each sample | Faster grokking, wider perturbation-robust basins, and sharper separation between familiar knowledge and novel combinations |
+| **DREGA** | **Intra-sample** (across $K$ slots of one input) | Keeps $K$ factors distinct in $Z$ while grouping familiar co-occurrences in $U$ | Enforces compositional/relational boundaries; enables intrinsic novelty detection & perturbation robustness |
+| **ANNA + DREGA** | **Both** | Smooths per-factor / group manifolds across samples while enforcing relational coherence within each sample | Faster grokking, wider perturbation-robust basins, and sharper separation between familiar knowledge and novel combinations |
 
 ---
 

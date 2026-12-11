@@ -1,4 +1,4 @@
-"""Modern RoPE + SwiGLU Causal LLM (~81M params) with Residual-Preserving Sequence-Slot DARE."""
+"""Modern RoPE + SwiGLU Causal LLM (~81M params) with Residual-Preserving Sequence-Slot DREGA."""
 
 from __future__ import annotations
 
@@ -94,8 +94,8 @@ class ModernLLMBlock(nn.Module):
         return x
 
 
-class BottleneckSequenceDARETap(nn.Module):
-    """Residual-preserving K x D diverse sequence-attention DARE tap for long-context LLMs.
+class BottleneckSequenceDREGATap(nn.Module):
+    """Residual-preserving K x D diverse sequence-attention DREGA tap for long-context LLMs.
 
     Uses RMSNorm + temperature-scaled slot attention + explicit attention-map diversity
     (preventing uniform 1/T pooling collapse on long sequences) and a detached FIFO slot
@@ -190,8 +190,8 @@ def attention_diversity_loss(attn: Tensor, eps: float = 1e-6) -> Tensor:
     return gram[:, off_mask].pow(2).mean()
 
 
-class ModernDARELLM(nn.Module):
-    """Modern ~81M-param RoPE + SwiGLU Causal LLM with optional side-tap DARE layers."""
+class ModernDREGALLM(nn.Module):
+    """Modern ~81M-param RoPE + SwiGLU Causal LLM with optional side-tap DREGA layers."""
 
     def __init__(
         self,
@@ -203,7 +203,7 @@ class ModernDARELLM(nn.Module):
         mlp_hidden: int = 2048,
         num_slots: int = 8,
         slot_dim: int = 64,
-        dare_layers: tuple[int, ...] = (),
+        drega_layers: tuple[int, ...] = (),
         use_ebm: bool = True,
         dropout: float = 0.0,
     ) -> None:
@@ -214,7 +214,7 @@ class ModernDARELLM(nn.Module):
         self.n_layer = n_layer
         self.num_slots = num_slots
         self.slot_dim = slot_dim
-        self.dare_layers = tuple(sorted(dare_layers))
+        self.drega_layers = tuple(sorted(drega_layers))
         self.use_ebm = use_ebm
 
         self.tok_emb = nn.Embedding(vocab_size, d_model)
@@ -227,9 +227,9 @@ class ModernDARELLM(nn.Module):
         # Weight tying between token embedding and output projection (standard modern LLM).
         self.lm_head.weight = self.tok_emb.weight
 
-        self.dare_taps = nn.ModuleDict({
-            str(l_idx): BottleneckSequenceDARETap(d_model, num_slots=num_slots, slot_dim=slot_dim, ebm_normalize=True)
-            for l_idx in self.dare_layers
+        self.drega_taps = nn.ModuleDict({
+            str(l_idx): BottleneckSequenceDREGATap(d_model, num_slots=num_slots, slot_dim=slot_dim, ebm_normalize=True)
+            for l_idx in self.drega_layers
         })
 
         cos, sin = _build_rope_cache(max_seq_len, d_model // n_head, device=torch.device("cpu"))
@@ -237,8 +237,8 @@ class ModernDARELLM(nn.Module):
         self.register_buffer("rope_sin", sin, persistent=False)
 
         self.apply(self._init_weights)
-        # Re-initialize DARE slot_attn orthogonally after _init_weights so slots start distinct.
-        for tap in self.dare_taps.values():
+        # Re-initialize DREGA slot_attn orthogonally after _init_weights so slots start distinct.
+        for tap in self.drega_taps.values():
             tap.reset_attn_init()
         # Scale residual output projections by 1/sqrt(2*n_layer) for stable deep training.
         for block in self.blocks:
@@ -258,19 +258,19 @@ class ModernDARELLM(nn.Module):
         self,
         emb: Tensor,
     ) -> tuple[Tensor, dict[int, Tensor], dict[int, Tensor], Tensor]:
-        """Run all Transformer blocks; return (logits, dare_slots, dare_attns, final_hidden)."""
+        """Run all Transformer blocks; return (logits, drega_slots, drega_attns, final_hidden)."""
         x = self.emb_drop(emb)
-        dare_slots: dict[int, Tensor] = {}
-        dare_attns: dict[int, Tensor] = {}
+        drega_slots: dict[int, Tensor] = {}
+        drega_attns: dict[int, Tensor] = {}
         for idx, block in enumerate(self.blocks):
             x = block(x, self.rope_cos, self.rope_sin)
-            if idx in self.dare_layers:
-                slots, attn = self.dare_taps[str(idx)](x)
-                dare_slots[idx] = slots
-                dare_attns[idx] = attn
+            if idx in self.drega_layers:
+                slots, attn = self.drega_taps[str(idx)](x)
+                drega_slots[idx] = slots
+                drega_attns[idx] = attn
         h_final = self.norm_f(x)
         logits = self.lm_head(h_final)
-        return logits, dare_slots, dare_attns, h_final
+        return logits, drega_slots, drega_attns, h_final
 
     def forward(
         self,

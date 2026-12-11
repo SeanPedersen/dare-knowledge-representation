@@ -1,4 +1,4 @@
-"""Synthetic Factual Biography/QA Language Modeling Corpus & DARE-instrumented Causal GPT."""
+"""Synthetic Factual Biography/QA Language Modeling Corpus & DREGA-instrumented Causal GPT."""
 
 from __future__ import annotations
 
@@ -288,7 +288,7 @@ class TransformerBlock(nn.Module):
         return x
 
 
-class DARETokenTap(nn.Module):
+class DREGATokenTap(nn.Module):
     """Per-token FactorizedLatent + Cosine Bilinear Energy head on a Transformer residual stream."""
 
     def __init__(self, d_model: int, num_slots: int, ebm_normalize: bool = True) -> None:
@@ -304,7 +304,7 @@ class DARETokenTap(nn.Module):
         return self.latent(hidden.reshape(b * t, d)).view(b, t, self.num_slots, self.slot_dim)
 
 
-class SequenceSlotDARETap(nn.Module):
+class SequenceSlotDREGATap(nn.Module):
     """1D sequence analog of Pre-GAP Spatial Attention Slots for Transformers.
 
     Applies K learned attention pooling queries over the non-pad token sequence [B, T, d_model]
@@ -332,8 +332,8 @@ class SequenceSlotDARETap(nn.Module):
         return torch.einsum("bkd,ksd->bks", pooled, self.proj_w) + self.proj_b
 
 
-class SequenceDAREGPT(nn.Module):
-    """Residual-preserving Causal GPT with side-tap SequenceSlotDARETap on chosen layers."""
+class SequenceDREGAGPT(nn.Module):
+    """Residual-preserving Causal GPT with side-tap SequenceSlotDREGATap on chosen layers."""
 
     def __init__(
         self,
@@ -343,7 +343,7 @@ class SequenceDAREGPT(nn.Module):
         n_layer: int = 4,
         n_head: int = 8,
         num_slots: int = 8,
-        dare_layers: tuple[int, ...] = (),
+        drega_layers: tuple[int, ...] = (),
         use_ebm: bool = True,
         ebm_normalize: bool = True,
     ) -> None:
@@ -352,7 +352,7 @@ class SequenceDAREGPT(nn.Module):
         self.n_layer = n_layer
         self.num_slots = num_slots
         self.slot_dim = d_model // num_slots
-        self.dare_layers = tuple(sorted(dare_layers))
+        self.drega_layers = tuple(sorted(drega_layers))
         self.use_ebm = use_ebm
 
         self.tok_emb = nn.Embedding(vocab_size, d_model)
@@ -361,11 +361,11 @@ class SequenceDAREGPT(nn.Module):
         self.ln_f = nn.LayerNorm(d_model)
         self.lm_head = nn.Linear(d_model, vocab_size, bias=False)
 
-        self.dare_taps = nn.ModuleDict({
-            str(layer_idx): SequenceSlotDARETap(d_model, num_slots=num_slots, ebm_normalize=ebm_normalize)
-            for layer_idx in self.dare_layers
+        self.drega_taps = nn.ModuleDict({
+            str(layer_idx): SequenceSlotDREGATap(d_model, num_slots=num_slots, ebm_normalize=ebm_normalize)
+            for layer_idx in self.drega_layers
         })
-        self.apply(DAREGPT._init_weights)
+        self.apply(DREGAGPT._init_weights)
 
     def embed_inputs(self, input_ids: Tensor) -> Tensor:
         t = input_ids.shape[1]
@@ -377,19 +377,19 @@ class SequenceDAREGPT(nn.Module):
         emb: Tensor,
         valid_mask: Tensor,
     ) -> tuple[Tensor, dict[int, Tensor], list[Tensor]]:
-        """Preserve the full residual stream untouched while computing end-to-end DARE side-taps."""
+        """Preserve the full residual stream untouched while computing end-to-end DREGA side-taps."""
         x = emb
         block_hiddens: list[Tensor] = []
-        dare_slots: dict[int, Tensor] = {}
+        drega_slots: dict[int, Tensor] = {}
 
         for idx, block in enumerate(self.blocks):
             x = block(x)
-            if idx in self.dare_layers:
-                dare_slots[idx] = self.dare_taps[str(idx)](x, valid_mask)
+            if idx in self.drega_layers:
+                drega_slots[idx] = self.drega_taps[str(idx)](x, valid_mask)
             block_hiddens.append(x)
 
         logits = self.lm_head(self.ln_f(x))
-        return logits, dare_slots, block_hiddens
+        return logits, drega_slots, block_hiddens
 
     def forward(
         self,
@@ -399,8 +399,8 @@ class SequenceDAREGPT(nn.Module):
         return self.forward_from_embeddings(self.embed_inputs(input_ids), valid_mask)
 
 
-class DAREGPT(nn.Module):
-    """Compact 4-layer Causal GPT with optional inline DARE taps on any subset of Transformer blocks."""
+class DREGAGPT(nn.Module):
+    """Compact 4-layer Causal GPT with optional inline DREGA taps on any subset of Transformer blocks."""
 
     def __init__(
         self,
@@ -410,7 +410,7 @@ class DAREGPT(nn.Module):
         n_layer: int = 4,
         n_head: int = 8,
         num_slots: int = 8,
-        dare_layers: tuple[int, ...] = (),
+        drega_layers: tuple[int, ...] = (),
         use_ebm: bool = True,
         ebm_normalize: bool = True,
     ) -> None:
@@ -419,7 +419,7 @@ class DAREGPT(nn.Module):
         self.n_layer = n_layer
         self.num_slots = num_slots
         self.slot_dim = d_model // num_slots
-        self.dare_layers = tuple(sorted(dare_layers))
+        self.drega_layers = tuple(sorted(drega_layers))
         self.use_ebm = use_ebm
 
         self.tok_emb = nn.Embedding(vocab_size, d_model)
@@ -428,9 +428,9 @@ class DAREGPT(nn.Module):
         self.ln_f = nn.LayerNorm(d_model)
         self.lm_head = nn.Linear(d_model, vocab_size, bias=False)
 
-        self.dare_taps = nn.ModuleDict({
-            str(layer_idx): DARETokenTap(d_model, num_slots, ebm_normalize=ebm_normalize)
-            for layer_idx in self.dare_layers
+        self.drega_taps = nn.ModuleDict({
+            str(layer_idx): DREGATokenTap(d_model, num_slots, ebm_normalize=ebm_normalize)
+            for layer_idx in self.drega_layers
         })
 
         self.apply(self._init_weights)
@@ -453,24 +453,24 @@ class DAREGPT(nn.Module):
         self,
         emb: Tensor,
     ) -> tuple[Tensor, dict[int, Tensor], list[Tensor]]:
-        """Run Transformer blocks from input embeddings; return (logits, dare_slots_by_layer, block_hiddens)."""
+        """Run Transformer blocks from input embeddings; return (logits, drega_slots_by_layer, block_hiddens)."""
         x = emb
         block_hiddens: list[Tensor] = []
-        dare_slots: dict[int, Tensor] = {}
+        drega_slots: dict[int, Tensor] = {}
 
         for idx, block in enumerate(self.blocks):
             x = block(x)
-            if idx in self.dare_layers:
-                slots = self.dare_taps[str(idx)](x)  # [B, T, K, D]
-                dare_slots[idx] = slots
-                # Feed factorized residual representation forward on the final layer so DARE directly
+            if idx in self.drega_layers:
+                slots = self.drega_taps[str(idx)](x)  # [B, T, K, D]
+                drega_slots[idx] = slots
+                # Feed factorized residual representation forward on the final layer so DREGA directly
                 # structures the logits space, while keeping a residual skip on intermediate blocks.
                 flat_slots = slots.reshape(x.shape[0], x.shape[1], self.d_model)
                 x = flat_slots if idx == self.n_layer - 1 else (x + 0.5 * flat_slots)
             block_hiddens.append(x)
 
         logits = self.lm_head(self.ln_f(x))
-        return logits, dare_slots, block_hiddens
+        return logits, drega_slots, block_hiddens
 
     def forward(self, input_ids: Tensor) -> tuple[Tensor, dict[int, Tensor], list[Tensor]]:
         return self.forward_from_embeddings(self.embed_inputs(input_ids))

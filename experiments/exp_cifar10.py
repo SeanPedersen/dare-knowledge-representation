@@ -1,4 +1,4 @@
-"""CIFAR-10 Relational DARE Experiment: 5-Known vs. 5-Unknown + Chimeric OOD + Corruptions.
+"""CIFAR-10 Relational DREGA Experiment: 5-Known vs. 5-Unknown + Chimeric OOD + Corruptions.
 
 Designed to run strictly on Colab T4 GPU (downloads CIFAR-10 inside the VM only,
 never locally) with GPU-resident tensors and AMP fp16 for ~5-8 minute multi-seed sweeps.
@@ -26,9 +26,9 @@ if str(SRC_DIR) not in sys.path:
 from kr.losses import (
     anna_loss,
     factorization_loss,
-    dare_ebm_loss,
-    dare_group_loss,
-    dare_pred_loss,
+    drega_ebm_loss,
+    drega_group_loss,
+    drega_pred_loss,
     projection_orthogonality_loss,
 )
 from kr.metrics import (
@@ -60,7 +60,7 @@ class VisionMethodSpec:
     """Configuration for one CIFAR-10 image classification condition."""
 
     name: str
-    dare_variant: str = "none"  # none | ebm | pred | group
+    drega_variant: str = "none"  # none | ebm | pred | group
     stop_grad_rel: bool = False
     use_anna: bool = False
     lambda_anna: float = 0.0
@@ -79,37 +79,37 @@ CIFAR_METHODS: tuple[VisionMethodSpec, ...] = (
         lambda_ortho=0.05,
     ),
     VisionMethodSpec(
-        name="C3_dare_pred",
-        dare_variant="pred",
+        name="C3_drega_pred",
+        drega_variant="pred",
         lambda_fac=0.3,
         lambda_ortho=0.05,
         lambda_rel=0.2,
     ),
     VisionMethodSpec(
-        name="C4a_dare_ebm_mild",
-        dare_variant="ebm",
+        name="C4a_drega_ebm_mild",
+        drega_variant="ebm",
         lambda_fac=0.2,
         lambda_ortho=0.05,
         lambda_rel=0.1,
     ),
     VisionMethodSpec(
-        name="C4b_dare_ebm_strong",
-        dare_variant="ebm",
+        name="C4b_drega_ebm_strong",
+        drega_variant="ebm",
         lambda_fac=0.5,
         lambda_ortho=0.1,
         lambda_rel=0.25,
     ),
     VisionMethodSpec(
-        name="C4c_dare_ebm_sg",
-        dare_variant="ebm",
+        name="C4c_drega_ebm_sg",
+        drega_variant="ebm",
         stop_grad_rel=True,
         lambda_fac=0.3,
         lambda_ortho=0.05,
         lambda_rel=0.25,
     ),
     VisionMethodSpec(
-        name="D_anna_plus_dare_ebm",
-        dare_variant="ebm",
+        name="D_anna_plus_drega_ebm",
+        drega_variant="ebm",
         use_anna=True,
         lambda_anna=0.1,
         lambda_fac=0.2,
@@ -183,17 +183,17 @@ def compute_relational_loss_and_score(
 ) -> tuple[Tensor, Tensor]:
     """Compute relational loss and per-sample intrinsic novelty score in float32."""
     rel_in = slots_f32.detach() if spec.stop_grad_rel else slots_f32
-    if spec.dare_variant == "ebm":
+    if spec.drega_variant == "ebm":
         assert model.ebm_head is not None
-        return dare_ebm_loss(model.ebm_head, rel_in, margin=spec.ebm_margin)
-    if spec.dare_variant == "pred":
+        return drega_ebm_loss(model.ebm_head, rel_in, margin=spec.ebm_margin)
+    if spec.drega_variant == "pred":
         assert model.pred_head is not None
         pred = model.pred_head(rel_in)
-        return dare_pred_loss(slots_f32, pred)
-    if spec.dare_variant == "group":
+        return drega_pred_loss(slots_f32, pred)
+    if spec.drega_variant == "group":
         assert model.group_head is not None
         grouped = model.group_head(rel_in)
-        return dare_group_loss(grouped, anti_collapse="infonce")
+        return drega_group_loss(grouped, anti_collapse="infonce")
     zero = slots_f32.new_tensor(0.0)
     return zero, torch.zeros(slots_f32.shape[0], device=slots_f32.device)
 
@@ -205,7 +205,7 @@ def forward_batched(
     spec: VisionMethodSpec,
     batch_size: int = 512,
 ) -> tuple[Tensor, Tensor, Tensor]:
-    """Run eval inference in batches and return (logits, slots_f32, dare_novelty_scores)."""
+    """Run eval inference in batches and return (logits, slots_f32, drega_novelty_scores)."""
     model.eval()
     logits_list, slots_list, nov_list = [], [], []
     use_amp = images.device.type == "cuda"
@@ -295,7 +295,7 @@ def train_and_evaluate_seed(
         num_slots=8,
         slot_dim=slot_dim,
         base_width=32,
-        dare_variant=spec.dare_variant,
+        drega_variant=spec.drega_variant,
     ).to(device)
     if device.type == "cuda":
         model = model.to(memory_format=torch.channels_last)
@@ -340,7 +340,7 @@ def train_and_evaluate_seed(
                 loss = loss + spec.lambda_fac * factorization_loss(slots_f32)
             if spec.lambda_ortho > 0.0 and model.latent.weight is not None:
                 loss = loss + spec.lambda_ortho * projection_orthogonality_loss(model.latent.weight.float())
-            if spec.lambda_rel > 0.0 and spec.dare_variant != "none":
+            if spec.lambda_rel > 0.0 and spec.drega_variant != "none":
                 rel_loss, _ = compute_relational_loss_and_score(model, slots_f32, spec)
                 loss = loss + spec.lambda_rel * rel_loss
 
@@ -400,8 +400,8 @@ def train_and_evaluate_seed(
             "mahal": (id_mah, mahalanobis_ood_scores(slots_train_ref, ood_slots)),
             "knn": (id_knn, knn_ood_scores(slots_train_ref, ood_slots, k=10)),
         }
-        if spec.dare_variant != "none":
-            scorers["dare"] = (nov_id, ood_nov)
+        if spec.drega_variant != "none":
+            scorers["drega"] = (nov_id, ood_nov)
 
         for scorer_name, (s_id, s_ood) in scorers.items():
             metrics[f"{split_name}_auroc_{scorer_name}"] = auroc(s_id, s_ood)
@@ -427,8 +427,8 @@ def print_summary_table(results: dict[str, dict[str, dict[str, float]]]) -> None
     print("\n=== CIFAR-10 (5 Known vs. 5 Unknown + Chimera + Jigsaw) ===")
     header = (
         f"{'Method':<21} | {'IDAcc':>5} | {'Ep90':>4} | {'CKA':>5} | "
-        f"{'SemDARE':>6} {'SemMSP':>6} {'SemkNN':>6} | "
-        f"{'ChiDARE':>6} {'ChikNN':>6} | {'JigDARE':>6} {'JigkNN':>6} | "
+        f"{'SemDREGA':>6} {'SemMSP':>6} {'SemkNN':>6} | "
+        f"{'ChiDREGA':>6} {'ChikNN':>6} | {'JigDREGA':>6} {'JigkNN':>6} | "
         f"{'Noise':>5} {'Drift':>5} {'Occ':>5}"
     )
     print(header)
@@ -440,15 +440,15 @@ def print_summary_table(results: dict[str, dict[str, dict[str, float]]]) -> None
         print(
             f"{name:<21} | {s['id_acc']['mean']:5.3f} | {s['epoch_to_90']['mean']:4.1f} | "
             f"{s['mean_inter_slot_cka']['mean']:5.3f} | "
-            f"{fval('sem_auroc_dare')} {s['sem_auroc_msp']['mean']:6.3f} {s['sem_auroc_knn']['mean']:6.3f} | "
-            f"{fval('chimera_auroc_dare')} {s['chimera_auroc_knn']['mean']:6.3f} | "
-            f"{fval('jigsaw_auroc_dare')} {s['jigsaw_auroc_knn']['mean']:6.3f} | "
+            f"{fval('sem_auroc_drega')} {s['sem_auroc_msp']['mean']:6.3f} {s['sem_auroc_knn']['mean']:6.3f} | "
+            f"{fval('chimera_auroc_drega')} {s['chimera_auroc_knn']['mean']:6.3f} | "
+            f"{fval('jigsaw_auroc_drega')} {s['jigsaw_auroc_knn']['mean']:6.3f} | "
             f"{s['noise_aurc']['mean']:5.3f} {s['noise_drift']['mean']:5.3f} {s['occlusion_acc']['mean']:5.3f}"
         )
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Run CIFAR-10 Relational DARE Experiment")
+    parser = argparse.ArgumentParser(description="Run CIFAR-10 Relational DREGA Experiment")
     parser.add_argument("--seeds", type=int, default=3, help="Random seeds per configuration")
     parser.add_argument("--epochs", type=int, default=40, help="Training epochs per run")
     parser.add_argument("--batch-size", type=int, default=256, help="Mini-batch size")
@@ -494,12 +494,12 @@ def main() -> None:
             print(f"    [{spec.name}] seed={seed} ({time.time() - t_s:.1f}s) id_acc={res['id_acc']:.3f}", flush=True)
         summary = summarize_runs(runs)
         all_results[spec.name] = summary
-        sem_dare = summary.get("sem_auroc_dare", {}).get("mean", float("nan"))
-        chi_dare = summary.get("chimera_auroc_dare", {}).get("mean", float("nan"))
+        sem_drega = summary.get("sem_auroc_drega", {}).get("mean", float("nan"))
+        chi_drega = summary.get("chimera_auroc_drega", {}).get("mean", float("nan"))
         print(
             f"  done {spec.name:<21} ({time.time() - t_m:5.1f}s) | "
             f"id_acc={summary['id_acc']['mean']:.3f} cka={summary['mean_inter_slot_cka']['mean']:.3f} "
-            f"sem_dare={sem_dare:.3f} chi_dare={chi_dare:.3f} sem_knn={summary['sem_auroc_knn']['mean']:.3f} "
+            f"sem_drega={sem_drega:.3f} chi_drega={chi_drega:.3f} sem_knn={summary['sem_auroc_knn']['mean']:.3f} "
             f"noise={summary['noise_aurc']['mean']:.3f}",
             flush=True,
         )

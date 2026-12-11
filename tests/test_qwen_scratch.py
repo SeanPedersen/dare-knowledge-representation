@@ -1,4 +1,4 @@
-"""Unit tests for from-scratch small Qwen2.5 DARE pipeline, zero-leakage splits, and editing."""
+"""Unit tests for from-scratch small Qwen2.5 DREGA pipeline, zero-leakage splits, and editing."""
 
 import gzip
 import json
@@ -14,11 +14,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "experiments"))
 
-from exp_qwen_scratch_dare import train_scratch_arm  # noqa: E402
-from kr.qwen_dare import choose_slot_partition  # noqa: E402
+from exp_qwen_scratch_drega import train_scratch_arm  # noqa: E402
+from kr.qwen_drega import choose_slot_partition  # noqa: E402
 from kr.qwen_scratch import (  # noqa: E402
     SCRATCH_ARMS,
-    SCRATCH_DARE_LAYERS,
+    SCRATCH_DREGA_LAYERS,
     SCRATCH_EDIT_LAYER,
     SCRATCH_HIDDEN_SIZE,
     SCRATCH_INTERMEDIATE_SIZE,
@@ -242,7 +242,7 @@ def test_paired_scratch_training_and_editing_end_to_end():
         assert "1" in diag and "3" in diag
         fingerprints.append(fp)
         # Ensure all adapter hooks were cleanly removed.
-        for layer_idx in SCRATCH_DARE_LAYERS:
+        for layer_idx in SCRATCH_DREGA_LAYERS:
             assert len(model.model.layers[layer_idx]._forward_hooks) == 0
         assert len(model.model.layers[SCRATCH_KEY_LAYER].mlp.down_proj._forward_pre_hooks) == 0
 
@@ -273,7 +273,7 @@ def test_paired_scratch_training_and_editing_end_to_end():
 
 
 def test_margin_paraphrase_loss_and_followup_arms_k_and_twostage():
-    from kr.qwen_dare import DirectKeyDAREAdapter, same_subject_paraphrase_loss
+    from kr.qwen_drega import DirectKeyDREGAAdapter, same_subject_paraphrase_loss
 
     # Margin hinge returns 0 once cosine >= margin, preventing relation-template collapse.
     a = torch.tensor([[1.0, 0.0], [1.0, 0.0]])
@@ -285,7 +285,7 @@ def test_margin_paraphrase_loss_and_followup_arms_k_and_twostage():
     device = torch.device("cpu")
     model = _TinyQwen8L(vocab=128, hidden=64, inter=128, n_layers=8)
     for k in (4, 8, 16):
-        ad = DirectKeyDAREAdapter(model, mode="direct_key_dare", dare_layers=(5, 6), key_layer=5, num_groups=k)
+        ad = DirectKeyDREGAAdapter(model, mode="direct_key_drega", drega_layers=(5, 6), key_layer=5, num_groups=k)
         assert ad.num_groups == k and ad.slot_dim == 64 // k
         ad.remove()
 
@@ -307,7 +307,7 @@ def test_margin_paraphrase_loss_and_followup_arms_k_and_twostage():
         key_interf_weight=0.8, pos_weight=1.0, key_top_k=4,
     )
     fps = []
-    for arm in ("qwen_scratch_twostage_dare", "qwen_scratch_unlabeled_dare_k4", "qwen_scratch_unlabeled_dare_k16"):
+    for arm in ("qwen_scratch_twostage_drega", "qwen_scratch_unlabeled_drega_k4", "qwen_scratch_unlabeled_drega_k16"):
         _, _, fp, _ = train_scratch_arm(
             base_state, model, arm, train_chunks, eval_facts, train_pairs, pad_id=0, args=args, device=device
         )

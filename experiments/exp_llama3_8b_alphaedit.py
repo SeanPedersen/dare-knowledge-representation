@@ -1,4 +1,4 @@
-"""Headline SOTA Benchmark: Direct-Key-DARE + Official AlphaEdit / ENCORE on Llama-3-8B.
+"""Headline SOTA Benchmark: Direct-Key-DREGA + Official AlphaEdit / ENCORE on Llama-3-8B.
 
 Tests upstream training-time complementarity at standard 8B / 2,000-edit SOTA scale:
 - Model: ``meta-llama/Meta-Llama-3-8B`` (if ``HF_TOKEN`` set) or ungated exact weights
@@ -6,7 +6,7 @@ Tests upstream training-time complementarity at standard 8B / 2,000-edit SOTA sc
 - Exact AlphaEdit layer alignment:
     * ``edit_layers = (4, 5, 6, 7, 8)``
     * ``key_layers = (4, 5, 6, 7, 8)`` (SwiGLU ``mlp.down_proj`` inputs, dim 14336)
-    * ``dare_layers = (5, 6, 7, 8)`` with ``16 x 256D`` exact-orthogonal Direct DARE
+    * ``drega_layers = (5, 6, 7, 8)`` with ``16 x 256D`` exact-orthogonal Direct DREGA
     * ``trainable_layers = (2, 3, 4, 5, 6, 7, 8, 9)`` (~1.75B params; ``embed_tokens``,
       ``layers[0,1]``, ``layers[10..31]``, ``norm``, ``lm_head`` frozen -> ~3.5 GB SSD slices!)
 - Strictly paired zero-leakage adaptation (450 steps, ``lr=2e-5``, cosine decay,
@@ -15,7 +15,7 @@ Tests upstream training-time complementarity at standard 8B / 2,000-edit SOTA sc
   and ZERO ZsRE subjects seen!) across:
     1. ``pretrained_base``
     2. ``vanilla_ft``
-    3. ``contrastive_dare_ft`` (all DARE hooks removed -> 100% standard LlamaForCausalLM)
+    3. ``contrastive_drega_ft`` (all DREGA hooks removed -> 100% standard LlamaForCausalLM)
 - Benchmarks per arm:
     1. Subject-position SwiGLU key geometry (``Edit SIR_nb``, ``Edit SIR_sv``, rank) & WT2 PPL parity.
     2. **2,000 sequential CounterFact edits** (20 batches x 100 edits, no reset) with exact
@@ -45,8 +45,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "experiments"))
 
-from exp_qwen_contrastive_dare import ARM_TO_MODE  # noqa: E402
-from exp_qwen_dare_edit import evaluate_wikitext_ppl  # noqa: E402
+from exp_qwen_contrastive_drega import ARM_TO_MODE  # noqa: E402
+from exp_qwen_drega_edit import evaluate_wikitext_ppl  # noqa: E402
 from kr.alphaedit_solver import (  # noqa: E402
     AlphaEditConfig,
     AlphaEditSolver,
@@ -70,10 +70,10 @@ from kr.llama_utils import (  # noqa: E402
     load_trainable_slice,
     save_trainable_slice,
 )
-from kr.qwen_dare import DirectKeyDAREAdapter, sample_content_positions  # noqa: E402
+from kr.qwen_drega import DirectKeyDREGAAdapter, sample_content_positions  # noqa: E402
 from kr.qwen_scratch import atomic_json_gz  # noqa: E402
 
-DEFAULT_ARMS = ("pretrained_base", "vanilla_ft", "contrastive_dare_ft")
+DEFAULT_ARMS = ("pretrained_base", "vanilla_ft", "contrastive_drega_ft")
 
 
 def collate_subject_pair_batch(
@@ -149,10 +149,10 @@ def adapt_llama3_8b_arm(
                 p.requires_grad_(True)
         backbone_trainable = [p for p in model.parameters() if p.requires_grad]
 
-    adapter = DirectKeyDAREAdapter(
+    adapter = DirectKeyDREGAAdapter(
         model,
         mode=mode,
-        dare_layers=preset.dare_layers,
+        drega_layers=preset.drega_layers,
         key_layers=preset.key_layers,
         queue_size=args.queue_size,
         direct_weight=args.direct_weight,
@@ -270,7 +270,7 @@ def adapt_llama3_8b_arm(
     if use_gc and hasattr(model, "gradient_checkpointing_disable"):
         model.gradient_checkpointing_disable()
     adapter.remove()
-    assert len(adapter._handles) == 0, "DARE hooks were not cleanly removed!"
+    assert len(adapter._handles) == 0, "DREGA hooks were not cleanly removed!"
     if use_lora:
         merged = merge_and_remove_lora(model, trainable_layers)
         assert merged > 0, "Expected LoRA modules to be merged into base layers"
@@ -537,7 +537,7 @@ def main() -> None:
     print(
         f"L8B_MODEL repo={resolved_repo} device={torch.cuda.get_device_name()} vram={total_vram_gb:.1f}GB "
         f"adapt_mode={'lora_merge_r' + str(args.lora_rank) if use_lora else 'full_rank_bf16master'} "
-        f"edit_layers={preset.key_layers} dare_layers={preset.dare_layers} "
+        f"edit_layers={preset.key_layers} drega_layers={preset.drega_layers} "
         f"trainable_layers={preset.resolved_trainable_layers()} groups={preset.num_groups}x{preset.expected_hidden_size // preset.num_groups}",
         flush=True,
     )
@@ -612,7 +612,7 @@ def main() -> None:
         "hidden_size": int(model.config.hidden_size),
         "intermediate_size": int(model.config.intermediate_size),
         "edit_layers": list(preset.key_layers),
-        "dare_layers": list(preset.dare_layers),
+        "drega_layers": list(preset.drega_layers),
         "trainable_layers": list(trainable_layers),
         "num_groups": preset.num_groups,
         "slot_dim": preset.expected_hidden_size // preset.num_groups,

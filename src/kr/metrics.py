@@ -59,7 +59,7 @@ def mahalanobis_ood_scores(
     eval_latents: Tensor,
     ridge: float = 1e-3,
 ) -> Tensor:
-    """Global Mahalanobis distance in latent space (strong non-DARE baseline)."""
+    """Global Mahalanobis distance in latent space (strong non-DREGA baseline)."""
     train_flat = train_latents.detach().float().reshape(train_latents.shape[0], -1)
     eval_flat = eval_latents.detach().float().reshape(eval_latents.shape[0], -1)
     mean = train_flat.mean(dim=0, keepdim=True)

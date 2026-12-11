@@ -7,7 +7,7 @@
   "methods": [
     {
       "name": "A_vanilla_81M",
-      "dare_layers": [],
+      "drega_layers": [],
       "use_ebm": false,
       "lambda_fac": 0.03,
       "lambda_ortho": 0.02,
@@ -17,7 +17,7 @@
     },
     {
       "name": "C0_fac_81M_v2",
-      "dare_layers": [
+      "drega_layers": [
         4,
         5
       ],
@@ -29,8 +29,8 @@
       "warmup_steps": 200
     },
     {
-      "name": "C4_dare_81M_v2",
-      "dare_layers": [
+      "name": "C4_drega_81M_v2",
+      "drega_layers": [
         4,
         5
       ],
@@ -42,8 +42,8 @@
       "warmup_steps": 200
     },
     {
-      "name": "C4b_dare_81M_mod",
-      "dare_layers": [
+      "name": "C4b_drega_81M_mod",
+      "drega_layers": [
         4,
         5
       ],
@@ -56,7 +56,7 @@
     }
   ],
   "results": {
-    "C4_dare_81M_v2": {
+    "C4_drega_81M_v2": {
       "params_m": {
         "mean": 82.400256,
         "std": 0.0
@@ -145,15 +145,15 @@
         "mean": 0.7356224060058594,
         "std": 0.0
       },
-      "splice_dare": {
+      "splice_drega": {
         "mean": 0.7035980224609375,
         "std": 0.0
       },
-      "shuffle_dare": {
+      "shuffle_drega": {
         "mean": 0.4844169616699219,
         "std": 0.0
       },
-      "salad_dare": {
+      "salad_drega": {
         "mean": 0.9632072448730469,
         "std": 0.0
       }

@@ -1,6 +1,6 @@
 """Gate 2 comparison: print a markdown table of FineWeb pilot arms (PPL, MC, PTQ, outliers, editing).
 
-Usage: python experiments/compare_fineweb_gate2.py results/fineweb_scratch_pilot/seed0_{vanilla,dare_strong,dare_allL_kneg035}.json.gz
+Usage: python experiments/compare_fineweb_gate2.py results/fineweb_scratch_pilot/seed0_{vanilla,drega_strong,drega_allL_kneg035}.json.gz
 """
 
 from __future__ import annotations

@@ -308,7 +308,7 @@
             }
           }
         },
-        "side_dare": {
+        "side_drega": {
           "train_seconds": 61.56316379500004,
           "known_both_forms": 766,
           "canonical_accuracy": 0.965,
@@ -611,7 +611,7 @@
             }
           }
         },
-        "direct_dare": {
+        "direct_drega": {
           "train_seconds": 49.11309918100005,
           "known_both_forms": 637,
           "canonical_accuracy": 0.95375,
@@ -1830,7 +1830,7 @@
             }
           }
         },
-        "side_dare": {
+        "side_drega": {
           "train_seconds": 61.574592491999965,
           "known_both_forms": 751,
           "canonical_accuracy": 0.9725,
@@ -2133,7 +2133,7 @@
             }
           }
         },
-        "direct_dare": {
+        "direct_drega": {
           "train_seconds": 49.14529103999985,
           "known_both_forms": 559,
           "canonical_accuracy": 0.92625,
@@ -3352,7 +3352,7 @@
             }
           }
         },
-        "side_dare": {
+        "side_drega": {
           "train_seconds": 61.058685319999995,
           "known_both_forms": 760,
           "canonical_accuracy": 0.96875,
@@ -3655,7 +3655,7 @@
             }
           }
         },
-        "direct_dare": {
+        "direct_drega": {
           "train_seconds": 48.74967668099998,
           "known_both_forms": 592,
           "canonical_accuracy": 0.88875,

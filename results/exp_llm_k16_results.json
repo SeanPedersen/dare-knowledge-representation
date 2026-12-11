@@ -7,7 +7,7 @@
   "methods": [
     {
       "name": "A_vanilla_81M",
-      "dare_layers": [],
+      "drega_layers": [],
       "num_slots": 8,
       "slot_dim": 64,
       "use_ebm": false,
@@ -19,7 +19,7 @@
     },
     {
       "name": "C0_fac_81M_v2",
-      "dare_layers": [
+      "drega_layers": [
         4,
         5
       ],
@@ -33,8 +33,8 @@
       "warmup_steps": 200
     },
     {
-      "name": "C4_dare_81M_v2",
-      "dare_layers": [
+      "name": "C4_drega_81M_v2",
+      "drega_layers": [
         4,
         5
       ],
@@ -48,8 +48,8 @@
       "warmup_steps": 200
     },
     {
-      "name": "C4b_dare_81M_mod",
-      "dare_layers": [
+      "name": "C4b_drega_81M_mod",
+      "drega_layers": [
         4,
         5
       ],
@@ -64,7 +64,7 @@
     },
     {
       "name": "C4_k16_l2",
-      "dare_layers": [
+      "drega_layers": [
         4,
         5
       ],
@@ -79,7 +79,7 @@
     },
     {
       "name": "C4_k16_all6",
-      "dare_layers": [
+      "drega_layers": [
         0,
         1,
         2,
@@ -98,7 +98,7 @@
     },
     {
       "name": "C4_k8_all6",
-      "dare_layers": [
+      "drega_layers": [
         0,
         1,
         2,
@@ -206,15 +206,15 @@
         "mean": 0.71612548828125,
         "std": 0.0
       },
-      "splice_dare": {
+      "splice_drega": {
         "mean": 0.7427902221679688,
         "std": 0.0
       },
-      "shuffle_dare": {
+      "shuffle_drega": {
         "mean": 0.4763603210449219,
         "std": 0.0
       },
-      "salad_dare": {
+      "salad_drega": {
         "mean": 0.9533195495605469,
         "std": 0.0
       }
@@ -308,15 +308,15 @@
         "mean": 0.8445949554443359,
         "std": 0.0
       },
-      "splice_dare": {
+      "splice_drega": {
         "mean": 0.7447776794433594,
         "std": 0.0
       },
-      "shuffle_dare": {
+      "shuffle_drega": {
         "mean": 0.4869422912597656,
         "std": 0.0
       },
-      "salad_dare": {
+      "salad_drega": {
         "mean": 0.979766845703125,
         "std": 0.0
       }

@@ -21,7 +21,7 @@
   "methods": [
     {
       "name": "A_baseline",
-      "dare_variant": "none",
+      "drega_variant": "none",
       "stop_grad_rel": false,
       "use_anna": false,
       "lambda_anna": 0.0,
@@ -32,7 +32,7 @@
     },
     {
       "name": "B_anna",
-      "dare_variant": "none",
+      "drega_variant": "none",
       "stop_grad_rel": false,
       "use_anna": true,
       "lambda_anna": 0.1,
@@ -43,7 +43,7 @@
     },
     {
       "name": "C0_fac_only",
-      "dare_variant": "none",
+      "drega_variant": "none",
       "stop_grad_rel": false,
       "use_anna": false,
       "lambda_anna": 0.0,
@@ -53,8 +53,8 @@
       "ebm_margin": 1.0
     },
     {
-      "name": "C3_dare_pred",
-      "dare_variant": "pred",
+      "name": "C3_drega_pred",
+      "drega_variant": "pred",
       "stop_grad_rel": false,
       "use_anna": false,
       "lambda_anna": 0.0,
@@ -64,8 +64,8 @@
       "ebm_margin": 1.0
     },
     {
-      "name": "C4a_dare_ebm_mild",
-      "dare_variant": "ebm",
+      "name": "C4a_drega_ebm_mild",
+      "drega_variant": "ebm",
       "stop_grad_rel": false,
       "use_anna": false,
       "lambda_anna": 0.0,
@@ -75,8 +75,8 @@
       "ebm_margin": 1.0
     },
     {
-      "name": "C4b_dare_ebm_strong",
-      "dare_variant": "ebm",
+      "name": "C4b_drega_ebm_strong",
+      "drega_variant": "ebm",
       "stop_grad_rel": false,
       "use_anna": false,
       "lambda_anna": 0.0,
@@ -86,8 +86,8 @@
       "ebm_margin": 1.0
     },
     {
-      "name": "C4c_dare_ebm_sg",
-      "dare_variant": "ebm",
+      "name": "C4c_drega_ebm_sg",
+      "drega_variant": "ebm",
       "stop_grad_rel": true,
       "use_anna": false,
       "lambda_anna": 0.0,
@@ -97,8 +97,8 @@
       "ebm_margin": 1.0
     },
     {
-      "name": "D_anna_plus_dare_ebm",
-      "dare_variant": "ebm",
+      "name": "D_anna_plus_drega_ebm",
+      "drega_variant": "ebm",
       "stop_grad_rel": false,
       "use_anna": true,
       "lambda_anna": 0.1,
@@ -583,7 +583,7 @@
         "std": 0.0015026036380422023
       }
     },
-    "C3_dare_pred": {
+    "C3_drega_pred": {
       "id_acc": {
         "mean": 0.9429999887943268,
         "std": 0.002262737856004368
@@ -644,11 +644,11 @@
         "mean": 0.7022999823093414,
         "std": 0.012020829104337619
       },
-      "sem_auroc_dare": {
+      "sem_auroc_drega": {
         "mean": 0.58635826,
         "std": 0.0034241221614889875
       },
-      "sem_fpr95_dare": {
+      "sem_fpr95_drega": {
         "mean": 0.9178000092506409,
         "std": 0.0011313900014264394
       },
@@ -684,11 +684,11 @@
         "mean": 0.6186999976634979,
         "std": 0.02305167088400285
       },
-      "chimera_auroc_dare": {
+      "chimera_auroc_drega": {
         "mean": 0.64901355,
         "std": 0.003472530691728974
       },
-      "chimera_fpr95_dare": {
+      "chimera_fpr95_drega": {
         "mean": 0.8950999975204468,
         "std": 0.01060659160255457
       },
@@ -724,11 +724,11 @@
         "mean": 0.4464999884366989,
         "std": 0.11808680835015609
       },
-      "jigsaw_auroc_dare": {
+      "jigsaw_auroc_drega": {
         "mean": 0.67489278,
         "std": 0.011520325100447454
       },
-      "jigsaw_fpr95_dare": {
+      "jigsaw_fpr95_drega": {
         "mean": 0.8288000226020813,
         "std": 0.012727926781804889
       },
@@ -765,7 +765,7 @@
         "std": 0.010129310153305078
       }
     },
-    "C4a_dare_ebm_mild": {
+    "C4a_drega_ebm_mild": {
       "id_acc": {
         "mean": 0.9422999918460846,
         "std": 0.0024041826796069284
@@ -826,11 +826,11 @@
         "mean": 0.7046000063419342,
         "std": 0.026304396064679606
       },
-      "sem_auroc_dare": {
+      "sem_auroc_drega": {
         "mean": 0.67987923,
         "std": 0.0038752987142928732
       },
-      "sem_fpr95_dare": {
+      "sem_fpr95_drega": {
         "mean": 0.8660999834537506,
         "std": 0.016546304816346356
       },
@@ -866,11 +866,11 @@
         "mean": 0.6010000109672546,
         "std": 0.01103084177966523
       },
-      "chimera_auroc_dare": {
+      "chimera_auroc_drega": {
         "mean": 0.80764143,
         "std": 0.012328760283378004
       },
-      "chimera_fpr95_dare": {
+      "chimera_fpr95_drega": {
         "mean": 0.7346999943256378,
         "std": 0.029274231598151245
       },
@@ -906,11 +906,11 @@
         "mean": 0.37449999153614044,
         "std": 0.01796052124470515
       },
-      "jigsaw_auroc_dare": {
+      "jigsaw_auroc_drega": {
         "mean": 0.63824551,
         "std": 0.015167878862655764
       },
-      "jigsaw_fpr95_dare": {
+      "jigsaw_fpr95_drega": {
         "mean": 0.938400000333786,
         "std": 0.04016362855421391
       },
@@ -947,7 +947,7 @@
         "std": 0.011561201916258129
       }
     },
-    "C4b_dare_ebm_strong": {
+    "C4b_drega_ebm_strong": {
       "id_acc": {
         "mean": 0.9432999789714813,
         "std": 0.0004242923239591702
@@ -1008,11 +1008,11 @@
         "mean": 0.7261999845504761,
         "std": 0.001979890355647758
       },
-      "sem_auroc_dare": {
+      "sem_auroc_drega": {
         "mean": 0.6878424,
         "std": 0.015029271791407601
       },
-      "sem_fpr95_dare": {
+      "sem_fpr95_drega": {
         "mean": 0.864300012588501,
         "std": 0.029839884452015953
       },
@@ -1048,11 +1048,11 @@
         "mean": 0.6064000129699707,
         "std": 0.026870048918544314
       },
-      "chimera_auroc_dare": {
+      "chimera_auroc_drega": {
         "mean": 0.7973052899999999,
         "std": 0.002018690865338159
       },
-      "chimera_fpr95_dare": {
+      "chimera_fpr95_drega": {
         "mean": 0.7343000173568726,
         "std": 0.013717871959628768
       },
@@ -1088,11 +1088,11 @@
         "mean": 0.4994000047445297,
         "std": 0.0019799114290720136
       },
-      "jigsaw_auroc_dare": {
+      "jigsaw_auroc_drega": {
         "mean": 0.52608445,
         "std": 0.005696692645544427
       },
-      "jigsaw_fpr95_dare": {
+      "jigsaw_fpr95_drega": {
         "mean": 0.9866000115871429,
         "std": 0.003394127857430807
       },
@@ -1129,7 +1129,7 @@
         "std": 0.002934500669351316
       }
     },
-    "C4c_dare_ebm_sg": {
+    "C4c_drega_ebm_sg": {
       "id_acc": {
         "mean": 0.9453999996185303,
         "std": 0.001979890355647758
@@ -1190,11 +1190,11 @@
         "mean": 0.7001999914646149,
         "std": 0.04582049426764909
       },
-      "sem_auroc_dare": {
+      "sem_auroc_drega": {
         "mean": 0.52380535,
         "std": 0.04717139035780272
       },
-      "sem_fpr95_dare": {
+      "sem_fpr95_drega": {
         "mean": 0.8971999883651733,
         "std": 0.01131373142687035
       },
@@ -1230,11 +1230,11 @@
         "mean": 0.6321000158786774,
         "std": 0.012020829104337619
       },
-      "chimera_auroc_dare": {
+      "chimera_auroc_drega": {
         "mean": 0.53041474,
         "std": 0.023679959583901258
       },
-      "chimera_fpr95_dare": {
+      "chimera_fpr95_drega": {
         "mean": 0.8740000128746033,
         "std": 0.04016367070106242
       },
@@ -1270,11 +1270,11 @@
         "mean": 0.42639999091625214,
         "std": 0.08598418604213577
       },
-      "jigsaw_auroc_dare": {
+      "jigsaw_auroc_drega": {
         "mean": 0.61995874,
         "std": 0.13112223283224245
       },
-      "jigsaw_fpr95_dare": {
+      "jigsaw_fpr95_drega": {
         "mean": 0.8010999858379364,
         "std": 0.13449173156317265
       },
@@ -1311,7 +1311,7 @@
         "std": 0.011861719482852931
       }
     },
-    "D_anna_plus_dare_ebm": {
+    "D_anna_plus_drega_ebm": {
       "id_acc": {
         "mean": 0.9453999698162079,
         "std": 0.0011313478545779286
@@ -1372,11 +1372,11 @@
         "mean": 0.7150999903678894,
         "std": 0.022486018030138142
       },
-      "sem_auroc_dare": {
+      "sem_auroc_drega": {
         "mean": 0.6989702799999999,
         "std": 0.00980745791797244
       },
-      "sem_fpr95_dare": {
+      "sem_fpr95_drega": {
         "mean": 0.8539000153541565,
         "std": 0.034931055164737906
       },
@@ -1412,11 +1412,11 @@
         "mean": 0.5964000225067139,
         "std": 0.01216223178109167
       },
-      "chimera_auroc_dare": {
+      "chimera_auroc_drega": {
         "mean": 0.79584539,
         "std": 0.014186782345895054
       },
-      "chimera_fpr95_dare": {
+      "chimera_fpr95_drega": {
         "mean": 0.7312000095844269,
         "std": 0.013576469282874717
       },
@@ -1452,11 +1452,11 @@
         "mean": 0.3644999861717224,
         "std": 0.08584276229195746
       },
-      "jigsaw_auroc_dare": {
+      "jigsaw_auroc_drega": {
         "mean": 0.69247587,
         "std": 0.12066263861425286
       },
-      "jigsaw_fpr95_dare": {
+      "jigsaw_fpr95_drega": {
         "mean": 0.8560999929904938,
         "std": 0.14043140263011591
       },

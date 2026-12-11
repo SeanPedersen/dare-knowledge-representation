@@ -1,6 +1,6 @@
-"""CIFAR-10 Layer-Depth Ablation: DARE on Last Layer vs. Last 2 Layers vs. All 3 Stages (+ Multi-Layer ANNA).
+"""CIFAR-10 Layer-Depth Ablation: DREGA on Last Layer vs. Last 2 Layers vs. All 3 Stages (+ Multi-Layer ANNA).
 
-Tests how placing Spatial-Slot Cosine DARE across different CNN depths affects:
+Tests how placing Spatial-Slot Cosine DREGA across different CNN depths affects:
   1. Clean learning speed & final 10-class generalization
   2. FGSM & PGD-10 adversarial accuracy + input-gradient smoothness
   3. Multi-scale & per-layer adversarial detection AUROC (PGD-10 eps=4/255)
@@ -28,12 +28,12 @@ if str(SRC_DIR) not in sys.path:
 
 from kr.losses import (
     anna_loss,
-    dare_ebm_loss,
+    drega_ebm_loss,
     projection_orthogonality_loss,
     scale_free_factorization_loss,
 )
 from kr.metrics import auroc, energy_ood_scores, knn_ood_scores, msp_ood_scores, representation_diagnostics
-from kr.vision import MultiLayerDAREResNet9, gpu_augment_cifar, make_patch_swap_chimeras, pgd_linf_attack
+from kr.vision import MultiLayerDREGAResNet9, gpu_augment_cifar, make_patch_swap_chimeras, pgd_linf_attack
 
 CIFAR_MEAN = (0.4914, 0.4822, 0.4465)
 CIFAR_STD = (0.2470, 0.2435, 0.2616)
@@ -42,7 +42,7 @@ CIFAR_STD = (0.2470, 0.2435, 0.2616)
 @dataclass(frozen=True)
 class LayerAblationSpec:
     name: str
-    dare_stages: tuple[int, ...] = ()
+    drega_stages: tuple[int, ...] = ()
     use_anna: bool = False
     lambda_anna: float = 0.05
     lambda_fac: float = 0.2
@@ -52,11 +52,11 @@ class LayerAblationSpec:
 
 
 LAYER_SPECS: tuple[LayerAblationSpec, ...] = (
-    LayerAblationSpec(name="L0_vanilla", dare_stages=()),
-    LayerAblationSpec(name="L1_last_only", dare_stages=(3,)),
-    LayerAblationSpec(name="L2_last_two", dare_stages=(2, 3)),
-    LayerAblationSpec(name="L3_all_three", dare_stages=(1, 2, 3)),
-    LayerAblationSpec(name="L3_all_plus_anna", dare_stages=(1, 2, 3), use_anna=True),
+    LayerAblationSpec(name="L0_vanilla", drega_stages=()),
+    LayerAblationSpec(name="L1_last_only", drega_stages=(3,)),
+    LayerAblationSpec(name="L2_last_two", drega_stages=(2, 3)),
+    LayerAblationSpec(name="L3_all_three", drega_stages=(1, 2, 3)),
+    LayerAblationSpec(name="L3_all_plus_anna", drega_stages=(1, 2, 3), use_anna=True),
 )
 
 
@@ -82,14 +82,14 @@ def load_full_cifar10(data_dir: Path, device: torch.device) -> tuple[Tensor, Ten
 
 @torch.no_grad()
 def forward_stages_batched(
-    model: MultiLayerDAREResNet9,
+    model: MultiLayerDREGAResNet9,
     images: Tensor,
     batch_size: int = 512,
 ) -> tuple[Tensor, Tensor, dict[int, Tensor]]:
     """Return (logits, final_slots, {stage: energy[N]})."""
     model.eval()
     logits_l, slots_l = [], []
-    energies_l: dict[int, list[Tensor]] = {s: [] for s in model.dare_stages}
+    energies_l: dict[int, list[Tensor]] = {s: [] for s in model.drega_stages}
     use_amp = images.device.type == "cuda"
 
     for start in range(0, images.shape[0], batch_size):
@@ -100,7 +100,7 @@ def forward_stages_batched(
             logits, stage_slots, (_, _, final_slots) = model.forward_stages(batch)
         logits_l.append(logits.float())
         slots_l.append(final_slots.float())
-        for stage in model.dare_stages:
+        for stage in model.drega_stages:
             head = model.stage_heads[str(stage)]
             energies_l[stage].append(head.ebm(stage_slots[stage].float()).float())
 
@@ -115,7 +115,7 @@ def zscore_multi_energy(
     ref_energies: dict[int, Tensor],
     eval_energies: dict[int, Tensor],
 ) -> Tensor:
-    """Aggregate z-scored per-layer energies across all active DARE stages."""
+    """Aggregate z-scored per-layer energies across all active DREGA stages."""
     z_terms = []
     for stage, ref_e in ref_energies.items():
         mu = ref_e.mean()
@@ -139,9 +139,9 @@ def train_and_evaluate(
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
 
-    model = MultiLayerDAREResNet9(
+    model = MultiLayerDREGAResNet9(
         num_classes=10,
-        dare_stages=spec.dare_stages,
+        drega_stages=spec.drega_stages,
         num_slots=8,
         base_width=32,
         ebm_normalize=True,
@@ -165,7 +165,7 @@ def train_and_evaluate(
     acc_ep10 = 0.0
     acc_ep20 = 0.0
     step_count = 0
-    num_dare = max(1, len(spec.dare_stages))
+    num_drega = max(1, len(spec.drega_stages))
 
     for epoch in range(1, epochs + 1):
         model.train()
@@ -193,22 +193,22 @@ def train_and_evaluate(
                 ) / 3.0
                 loss = loss + (ramp * spec.lambda_anna) * a_loss
 
-            # Average DARE losses across active stages so total regularization scale stays comparable.
-            if spec.dare_stages:
+            # Average DREGA losses across active stages so total regularization scale stays comparable.
+            if spec.drega_stages:
                 fac_sum = loss.new_tensor(0.0)
                 ortho_sum = loss.new_tensor(0.0)
                 rel_sum = loss.new_tensor(0.0)
-                for stage in spec.dare_stages:
+                for stage in spec.drega_stages:
                     s_f32 = stage_slots[stage].float()
                     head = model.stage_heads[str(stage)]
                     fac_sum = fac_sum + scale_free_factorization_loss(s_f32)
                     ortho_sum = ortho_sum + projection_orthogonality_loss(head.proj_w.float())
-                    rel_l, _ = dare_ebm_loss(head.ebm, s_f32, margin=1.0)
+                    rel_l, _ = drega_ebm_loss(head.ebm, s_f32, margin=1.0)
                     rel_sum = rel_sum + rel_l
                 loss = loss + ramp * (
-                    spec.lambda_fac * (fac_sum / num_dare)
-                    + spec.lambda_ortho * (ortho_sum / num_dare)
-                    + spec.lambda_rel * (rel_sum / num_dare)
+                    spec.lambda_fac * (fac_sum / num_drega)
+                    + spec.lambda_ortho * (ortho_sum / num_drega)
+                    + spec.lambda_rel * (rel_sum / num_drega)
                 )
 
             optimizer.zero_grad(set_to_none=True)
@@ -261,8 +261,8 @@ def train_and_evaluate(
         "chi_knn": auroc(knn_ood_scores(slots_ref, slots_id, k=10), knn_ood_scores(slots_ref, slots_chi, k=10)),
         **diag,
     }
-    if spec.dare_stages:
-        for stage in spec.dare_stages:
+    if spec.drega_stages:
+        for stage in spec.drega_stages:
             metrics[f"chi_E{stage}"] = auroc(energies_id[stage], energies_chi[stage])
         metrics["chi_multi"] = auroc(
             zscore_multi_energy(energies_ref, energies_id),
@@ -310,8 +310,8 @@ def train_and_evaluate(
             knn_ood_scores(slots_ref, slots_clean, k=10),
             knn_ood_scores(slots_ref, adv_slots[fooled], k=10),
         )
-        if spec.dare_stages:
-            for stage in spec.dare_stages:
+        if spec.drega_stages:
+            for stage in spec.drega_stages:
                 metrics[f"advdet_E{stage}"] = auroc(energies_clean[stage], adv_energies[stage][fooled])
             multi_clean = zscore_multi_energy(energies_ref, energies_clean)
             multi_adv = zscore_multi_energy(energies_ref, {s: e[fooled] for s, e in adv_energies.items()})
@@ -331,7 +331,7 @@ def summarize(runs: list[dict[str, float]]) -> dict[str, dict[str, float]]:
 
 
 def print_table(results: dict[str, dict[str, dict[str, float]]]) -> None:
-    print("\n=== CIFAR-10 Multi-Layer DARE Depth Ablation (10-Class, Full 50k) ===")
+    print("\n=== CIFAR-10 Multi-Layer DREGA Depth Ablation (10-Class, Full 50k) ===")
     header = (
         f"{'Config':<18} | {'Test':>5} {'Ep10':>5} {'CKA':>5} | "
         f"{'FGSM2':>5} {'PGD1':>5} {'PGD2':>5} {'PGD4':>5} | "
@@ -355,7 +355,7 @@ def print_table(results: dict[str, dict[str, dict[str, float]]]) -> None:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="CIFAR-10 Multi-Layer DARE Depth Ablation")
+    parser = argparse.ArgumentParser(description="CIFAR-10 Multi-Layer DREGA Depth Ablation")
     parser.add_argument("--seeds", type=int, default=2)
     parser.add_argument("--epochs", type=int, default=30)
     parser.add_argument("--batch-size", type=int, default=256)

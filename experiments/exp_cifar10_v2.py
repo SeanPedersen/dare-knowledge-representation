@@ -3,7 +3,7 @@
 Tests 5 freshly initialized ResNet-9 configs across two regimes:
   - Regime A (Low-Data 20% = 10k train, 40 epochs): sample-efficient learning speed & generalization gap.
   - Regime B (Full 100% = 50k train, 30 epochs): learning speed, FGSM & PGD-10 adversarial accuracy,
-    input-gradient smoothness, adversarial detection AUROC (DARE energy vs. MSP/Energy/kNN),
+    input-gradient smoothness, adversarial detection AUROC (DREGA energy vs. MSP/Energy/kNN),
     plus PatchSwap Chimera OOD & Gaussian noise robustness.
 """
 
@@ -28,7 +28,7 @@ if str(SRC_DIR) not in sys.path:
 
 from kr.losses import (
     anna_loss,
-    dare_ebm_loss,
+    drega_ebm_loss,
     projection_orthogonality_loss,
     scale_free_factorization_loss,
 )
@@ -56,7 +56,7 @@ class CifarV2Spec:
 
     name: str
     spatial_slots: bool = False
-    dare_variant: str = "none"  # none | ebm
+    drega_variant: str = "none"  # none | ebm
     ebm_normalize: bool = True
     use_multilayer_anna: bool = False
     lambda_anna: float = 0.0
@@ -84,7 +84,7 @@ V2_METHODS: tuple[CifarV2Spec, ...] = (
     CifarV2Spec(
         name="C4_spatial_ebm_cos",
         spatial_slots=True,
-        dare_variant="ebm",
+        drega_variant="ebm",
         ebm_normalize=True,
         lambda_fac=0.2,
         lambda_ortho=0.05,
@@ -94,7 +94,7 @@ V2_METHODS: tuple[CifarV2Spec, ...] = (
     CifarV2Spec(
         name="D_ml_anna_spatial_ebm",
         spatial_slots=True,
-        dare_variant="ebm",
+        drega_variant="ebm",
         ebm_normalize=True,
         use_multilayer_anna=True,
         lambda_anna=0.05,
@@ -232,7 +232,7 @@ def evaluate_adversarial_suite(
             knn_ood_scores(slots_train_ref, adv_slots[fooled], k=10),
         )
         if model.ebm_head is not None:
-            metrics["advdet_dare"] = auroc(energy_clean, adv_energy[fooled])
+            metrics["advdet_drega"] = auroc(energy_clean, adv_energy[fooled])
     return metrics
 
 
@@ -259,7 +259,7 @@ def train_and_evaluate(
         slot_dim=64,
         base_width=32,
         spatial_slots=spec.spatial_slots,
-        dare_variant=spec.dare_variant,
+        drega_variant=spec.drega_variant,
         ebm_normalize=spec.ebm_normalize,
     ).to(device)
     use_amp = device.type == "cuda"
@@ -320,7 +320,7 @@ def train_and_evaluate(
                 loss = loss + (ramp * spec.lambda_ortho) * projection_orthogonality_loss(proj_w.float())
 
             if spec.lambda_rel > 0.0 and model.ebm_head is not None:
-                rel_loss, _ = dare_ebm_loss(model.ebm_head, slots_f32, margin=1.0)
+                rel_loss, _ = drega_ebm_loss(model.ebm_head, slots_f32, margin=1.0)
                 loss = loss + (ramp * spec.lambda_rel) * rel_loss
 
             optimizer.zero_grad(set_to_none=True)
@@ -386,7 +386,7 @@ def train_and_evaluate(
         **diag,
     }
     if model.ebm_head is not None:
-        metrics["chi_dare"] = auroc(energy_id, energy_chi)
+        metrics["chi_drega"] = auroc(energy_id, energy_chi)
 
     if run_adv:
         adv_metrics = evaluate_adversarial_suite(model, x_test, y_test, slots_train_ref, eval_n=2000)
@@ -410,12 +410,12 @@ def print_regime_table(regime: str, results: dict[str, dict[str, dict[str, float
     if not has_adv:
         header = (
             f"{'Method':<22} | {'Test':>5} {'Ep05':>5} {'Ep10':>5} {'Ep20':>5} | {'Gap':>5} | "
-            f"{'CKA':>5} | {'ChiDARE':>6} {'ChiMSP':>6} | {'N025':>5} {'Drft':>5}"
+            f"{'CKA':>5} | {'ChiDREGA':>6} {'ChiMSP':>6} | {'N025':>5} {'Drft':>5}"
         )
         print(header)
         print("-" * len(header))
         for m, s in results.items():
-            cl = f"{s['chi_dare']['mean']:6.3f}" if "chi_dare" in s else f"{'---':>6}"
+            cl = f"{s['chi_drega']['mean']:6.3f}" if "chi_drega" in s else f"{'---':>6}"
             print(
                 f"{m:<22} | {s['test_acc']['mean']:5.3f} {s['acc_ep05']['mean']:5.3f} "
                 f"{s['acc_ep10']['mean']:5.3f} {s['acc_ep20']['mean']:5.3f} | {s['gen_gap']['mean']:5.3f} | "
@@ -426,13 +426,13 @@ def print_regime_table(regime: str, results: dict[str, dict[str, dict[str, float
         header = (
             f"{'Method':<22} | {'Test':>5} {'Ep10':>5} {'CKA':>5} | "
             f"{'FGSM2':>5} {'FGSM4':>5} {'PGD1':>5} {'PGD2':>5} {'PGD4':>5} | {'Grad':>5} | "
-            f"{'AdvDARE':>6} {'AdvMSP':>6} {'AdvkNN':>6} | {'ChiDARE':>6} {'N025':>5}"
+            f"{'AdvDREGA':>6} {'AdvMSP':>6} {'AdvkNN':>6} | {'ChiDREGA':>6} {'N025':>5}"
         )
         print(header)
         print("-" * len(header))
         for m, s in results.items():
-            al = f"{s['advdet_dare']['mean']:6.3f}" if "advdet_dare" in s else f"{'---':>6}"
-            cl = f"{s['chi_dare']['mean']:6.3f}" if "chi_dare" in s else f"{'---':>6}"
+            al = f"{s['advdet_drega']['mean']:6.3f}" if "advdet_drega" in s else f"{'---':>6}"
+            cl = f"{s['chi_drega']['mean']:6.3f}" if "chi_drega" in s else f"{'---':>6}"
             print(
                 f"{m:<22} | {s['test_acc']['mean']:5.3f} {s['acc_ep10']['mean']:5.3f} "
                 f"{s['mean_inter_slot_cka']['mean']:5.3f} | "
@@ -513,7 +513,7 @@ def main() -> None:
             f"  done {spec.name:<22} ({time.time() - t_m:5.1f}s) | "
             f"test={summary['test_acc']['mean']:.3f} ep10={summary['acc_ep10']['mean']:.3f} "
             f"gap={summary['gen_gap']['mean']:.3f} cka={summary['mean_inter_slot_cka']['mean']:.3f} "
-            f"chi_dare={summary.get('chi_dare', {}).get('mean', float('nan')):.3f}",
+            f"chi_drega={summary.get('chi_drega', {}).get('mean', float('nan')):.3f}",
             flush=True,
         )
     print_regime_table(regime_a, res_a, has_adv=False)
@@ -549,8 +549,8 @@ def main() -> None:
             f"  done {spec.name:<22} ({time.time() - t_m:5.1f}s) | "
             f"test={summary['test_acc']['mean']:.3f} fgsm2={summary['acc_fgsm_2']['mean']:.3f} "
             f"pgd2={summary['acc_pgd10_2']['mean']:.3f} grad={summary['clean_grad_l2']['mean']:.2f} "
-            f"advDARE={summary.get('advdet_dare', {}).get('mean', float('nan')):.3f} "
-            f"advMSP={summary['advdet_msp']['mean']:.3f} chiDARE={summary.get('chi_dare', {}).get('mean', float('nan')):.3f}",
+            f"advDREGA={summary.get('advdet_drega', {}).get('mean', float('nan')):.3f} "
+            f"advMSP={summary['advdet_msp']['mean']:.3f} chiDREGA={summary.get('chi_drega', {}).get('mean', float('nan')):.3f}",
             flush=True,
         )
     print_regime_table(regime_b, res_b, has_adv=True)

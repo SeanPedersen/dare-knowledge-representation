@@ -132,7 +132,7 @@ def test_sequential_multi_and_sleep_loop_smoke(monkeypatch):
         assert torch.allclose(model.model.layers[l].mlp.down_proj.weight, w_before[l])
 
     waves = [cases[:4], cases[4:8]]
-    for cond in ("no_sleep", "cov_refresh_only", "dare_sleep_zero_replay", "dare_sleep_light_replay"):
+    for cond in ("no_sleep", "cov_refresh_only", "drega_sleep_zero_replay", "drega_sleep_light_replay"):
         m_copy = _MockQwenDeep(n_layers=6)
         m_copy.load_state_dict(model.state_dict())
         res = run_multiwave_sleep_loop(
@@ -144,7 +144,7 @@ def test_sequential_multi_and_sleep_loop_smoke(monkeypatch):
             pad_id=0,
             condition=cond,
             layer_indices=layers,
-            dare_layers=(3, 4),
+            drega_layers=(3, 4),
             max_total_norm=0.4,
             step_size=0.15,
             edit_steps=2,

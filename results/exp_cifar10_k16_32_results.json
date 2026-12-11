@@ -1,6 +1,6 @@
 {
   "device": "cuda",
-  "dare_stages": [
+  "drega_stages": [
     2,
     3
   ],

@@ -1,27 +1,0 @@
-Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-Generating test split:   0%|          | 0/4358 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 4358/4358 [00:00<00:00, 104716.43 examples/s]
-Generating train split:   0%|          | 0/36718 [00:00<?, ? examples/s]Generating train split: 100%|██████████| 36718/36718 [00:00<00:00, 706075.91 examples/s]
-Generating validation split:   0%|          | 0/3760 [00:00<?, ? examples/s]Generating validation split: 100%|██████████| 3760/3760 [00:00<00:00, 585331.37 examples/s]
-Generating train split:   0%|          | 0/19728 [00:00<?, ? examples/s]Generating train split:  46%|████▌     | 9000/19728 [00:00<00:00, 77568.87 examples/s]Generating train split: 100%|██████████| 19728/19728 [00:00<00:00, 95203.57 examples/s]
-Generating test split:   0%|          | 0/2191 [00:00<?, ? examples/s]Generating test split: 100%|██████████| 2191/2191 [00:00<00:00, 83350.45 examples/s]
-Loaded WikiText-2 train=2500 val=128 CounterFact candidates=2129
-Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights:   0%|          | 1/290 [00:00<01:45,  2.74it/s]Loading weights:  54%|█████▍    | 158/290 [00:00<00:00, 441.62it/s]Loading weights:  86%|████████▌ | 249/290 [00:00<00:00, 470.08it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 406.93it/s]
-Qwen2.5-0.5B loaded | layers[15].mlp.down_proj norm = 40.311
-ARM_ADAPTED pretrained_base ppl=18.999 known=235/2129 time=0.0s
-QWEN_ADAPT vanilla_ft 100 ce 2.5848 aux 0.0
-QWEN_ADAPT vanilla_ft 200 ce 2.2776 aux 0.0
-QWEN_ADAPT vanilla_ft 300 ce 2.0815 aux 0.0
-ARM_ADAPTED vanilla_ft ppl=15.691 known=190/2129 time=126.9s
-QWEN_ADAPT key_interf_only_ft 100 ce 2.5935 aux 0.0724
-QWEN_ADAPT key_interf_only_ft 200 ce 2.2719 aux 0.0637
-QWEN_ADAPT key_interf_only_ft 300 ce 2.0727 aux 0.0537
-ARM_ADAPTED key_interf_only_ft ppl=16.073 known=178/2129 time=132.1s
-QWEN_ADAPT direct_key_dare_ft 100 ce 2.5963 aux 0.1331
-QWEN_ADAPT direct_key_dare_ft 200 ce 2.2702 aux 0.1209
-QWEN_ADAPT direct_key_dare_ft 300 ce 2.0698 aux 0.1096
-ARM_ADAPTED direct_key_dare_ft ppl=16.276 known=175/2129 time=152.7s
-QWEN_EDIT_DONE pretrained_base SIR_nb= 0.89
-QWEN_EDIT_DONE vanilla_ft SIR_nb= 0.879
-QWEN_EDIT_DONE key_interf_only_ft SIR_nb= 0.861
-QWEN_EDIT_DONE direct_key_dare_ft SIR_nb= 0.857
-QWEN_DARE_COMPLETE

@@ -1,10 +1,10 @@
-# Experiment Report: Multi-Layer DARE Depth Ablation on CIFAR-10
+# Experiment Report: Multi-Layer DREGA Depth Ablation on CIFAR-10
 
 **Date:** 2026-12-02  
 **Hardware:** Google Colab T4 GPU (`cuda`, AMP fp16, `cudnn.benchmark`, `channels_last`)  
 **Backbone:** Freshly initialized ResNet-9 (`base_width=32`, ~1.6M params, `K=8` spatial slots) trained from scratch on full 10-class CIFAR-10 (`50,000` train / `10,000` test, 30 epochs, 2 seeds, **zero adversarial training**)  
 **Raw Data:** [exp_cifar10_layers_results.json](exp_cifar10_layers_results.json)  
-**Code:** [exp_cifar10_layers.py](../experiments/exp_cifar10_layers.py), [MultiLayerDAREResNet9](../src/kr/vision.py)
+**Code:** [exp_cifar10_layers.py](../experiments/exp_cifar10_layers.py), [MultiLayerDREGAResNet9](../src/kr/vision.py)
 
 ---
 
@@ -22,16 +22,16 @@
 
 ## 2. Key Findings
 
-1. **`L2_last_two` (DARE on mid `layer2` + late `res3`) is the overall sweet spot for Clean Accuracy + Robustness:**
+1. **`L2_last_two` (DREGA on mid `layer2` + late `res3`) is the overall sweet spot for Clean Accuracy + Robustness:**
    - **+0.8 pts clean test accuracy** over Vanilla (`92.8% vs 92.0%`).
    - **#1 FGSM `4/255` (`23.6%`), #1 PGD-10 `2/255` (`20.3%`, +4.2 pts), #1 PGD-10 `4/255` (`7.7%`, 3.0× Vanilla), #1 Gaussian Noise (`54.4%`, +2.0 pts), and lowest noise latent drift (`0.422`).**
-   - Putting DARE on very early `layer1` (`16×16` edges/colors) still beats Vanilla (`92.6%` clean, `18.6%` PGD-2) but slightly softens mid/strong PGD and Gaussian noise accuracy compared to `L2_last_two`.
+   - Putting DREGA on very early `layer1` (`16×16` edges/colors) still beats Vanilla (`92.6%` clean, `18.6%` PGD-2) but slightly softens mid/strong PGD and Gaussian noise accuracy compared to `L2_last_two`.
 
 2. **Multi-Scale Hierarchy Confirmed Directly by Per-Layer Energy (`E1` vs `E2` vs `E3`):**
    - **Adversarial Detection (`PGD-10 ε=4/255`) strictly prefers *earlier* layers:**
      `Adv E1 (0.529)` $>$ `Adv E2 (0.506)` $>$ `Adv E3 (0.456)` $\gg$ `MSP (0.236)` — confirming that high-frequency adversarial perturbations disturb early local feature coherence most strongly (`+29.3 pts` above Softmax MSP!).
-   - **Chimeric OOD (`PatchSwap`) strictly improves with *more* DARE layers:**
-     `L1 (0.656)` $\to$ `L2 (0.688)` $\to$ `L3 (0.732)` $\to$ **`L3 + ANNA (0.736)`** (`+8.0 pts` over single-layer DARE), with combined multi-scale energy beating every single layer (`E1=0.619, E2=0.671, E3=0.662 -> Multi=0.736`).
+   - **Chimeric OOD (`PatchSwap`) strictly improves with *more* DREGA layers:**
+     `L1 (0.656)` $\to$ `L2 (0.688)` $\to$ `L3 (0.732)` $\to$ **`L3 + ANNA (0.736)`** (`+8.0 pts` over single-layer DREGA), with combined multi-scale energy beating every single layer (`E1=0.619, E2=0.671, E3=0.662 -> Multi=0.736`).
 
 3. **`L3_all_plus_anna` won Learning Speed, Small-`ε` Adversarial Robustness & Multi-Scale OOD:**
    - Fastest **Ep 10 (`84.5%`)** and **Ep 20 (`90.7%`, +1.1 pts ahead of Vanilla `89.6%`)**, #1 **`PGD-10 1/255` (`53.4%`, +5.0 pts over Vanilla `48.4%`)**, #1 **`Adv E1` (`0.529`)**, and #1 **Chimeric OOD (`0.736`)**.

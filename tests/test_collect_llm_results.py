@@ -9,10 +9,10 @@ module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
 def test_collector_checks_manifest_and_digests(tmp_path):
     module.RESULTS=tmp_path/'results'; module.METHODS=('dropout',); remote=tmp_path/'remote';remote.mkdir()
     names=[f'analysis_{task}_dropout.json' for task in module.TASKS]
-    names += ['exp_llm_datalim_results.json','exp_llm_direct_results.json','exp_llm_dropout_dare_results.json','exp_llm_datalim_split_audit.json']
+    names += ['exp_llm_datalim_results.json','exp_llm_direct_results.json','exp_llm_dropout_drega_results.json','exp_llm_datalim_split_audit.json']
     combos=('direct_full_dropout','direct_fac_dropout','full_dropout','factorization_dropout','diversity_dropout','relational_dropout')
     contents={'exp_llm_direct_results.json':{'runs':{'direct_fac':{'complete':True}}},
-              'exp_llm_dropout_dare_results.json':{'runs':{k:{'complete':True} for k in combos}}}
+              'exp_llm_dropout_drega_results.json':{'runs':{k:{'complete':True} for k in combos}}}
     files=[]
     for name in names:
         blob=gzip.compress(json.dumps(contents.get(name,{})).encode())

@@ -5,7 +5,7 @@
     {
       "name": "A_vanilla_cnn",
       "spatial_slots": false,
-      "dare_variant": "none",
+      "drega_variant": "none",
       "ebm_normalize": true,
       "use_multilayer_anna": false,
       "lambda_anna": 0.0,
@@ -17,7 +17,7 @@
     {
       "name": "B_multilayer_anna",
       "spatial_slots": false,
-      "dare_variant": "none",
+      "drega_variant": "none",
       "ebm_normalize": true,
       "use_multilayer_anna": true,
       "lambda_anna": 0.05,
@@ -29,7 +29,7 @@
     {
       "name": "C0_spatial_fac",
       "spatial_slots": true,
-      "dare_variant": "none",
+      "drega_variant": "none",
       "ebm_normalize": true,
       "use_multilayer_anna": false,
       "lambda_anna": 0.0,
@@ -41,7 +41,7 @@
     {
       "name": "C4_spatial_ebm_cos",
       "spatial_slots": true,
-      "dare_variant": "ebm",
+      "drega_variant": "ebm",
       "ebm_normalize": true,
       "use_multilayer_anna": false,
       "lambda_anna": 0.0,
@@ -53,7 +53,7 @@
     {
       "name": "D_ml_anna_spatial_ebm",
       "spatial_slots": true,
-      "dare_variant": "ebm",
+      "drega_variant": "ebm",
       "ebm_normalize": true,
       "use_multilayer_anna": true,
       "lambda_anna": 0.05,
@@ -360,7 +360,7 @@
           "mean": 0.05684630000281946,
           "std": 0.015964933592850512
         },
-        "chi_dare": {
+        "chi_drega": {
           "mean": 0.6834383175000001,
           "std": 0.0006592957561765658
         }
@@ -438,7 +438,7 @@
           "mean": 0.04034681641496718,
           "std": 0.019745113758662787
         },
-        "chi_dare": {
+        "chi_drega": {
           "mean": 0.695072695,
           "std": 0.0036563572416340394
         }
@@ -860,7 +860,7 @@
           "mean": 0.0015194711622906912,
           "std": 0.00027893208501883075
         },
-        "chi_dare": {
+        "chi_drega": {
           "mean": 0.6372156325,
           "std": 0.005229135964154361
         },
@@ -904,7 +904,7 @@
           "mean": 0.44669130450086825,
           "std": 0.011886251933805521
         },
-        "advdet_dare": {
+        "advdet_drega": {
           "mean": 0.45378617951772315,
           "std": 0.014763994207134963
         }
@@ -982,7 +982,7 @@
           "mean": 0.001587006785257472,
           "std": 0.00029176952166527824
         },
-        "chi_dare": {
+        "chi_drega": {
           "mean": 0.6341039275,
           "std": 0.013687922047301812
         },
@@ -1026,7 +1026,7 @@
           "mean": 0.4238463017724393,
           "std": 0.009354800409033054
         },
-        "advdet_dare": {
+        "advdet_drega": {
           "mean": 0.46851780175412894,
           "std": 0.01608288893416499
         }

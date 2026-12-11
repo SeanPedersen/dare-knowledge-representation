@@ -2,7 +2,7 @@
 
 Fixes the two defects identified in ``results/exp_bios_ufo_analysis.md``:
 
-1. DARE taps were computed off the inference path, so a slot could not carry an answer.
+1. DREGA taps were computed off the inference path, so a slot could not carry an answer.
    ``onpath_*`` arms route the answer through slot values behind a content router.
 2. Every edit targeted a matrix shared by all tokens of all sequences, so leakage was
    structural. ``onpath_*`` arms additionally expose a keyed target,
@@ -501,7 +501,7 @@ def main():
 
 def validate_smoke(models, corpus, profiles, data, args, device, meta):
     """Full-size behavioral checks, including the keyed target and the memory objective."""
-    for name in ("side_dare", "direct_fixed"):
+    for name in ("side_drega", "direct_fixed"):
         assert meta["methods"][name]["diagnostics"][str(args.steps)]["aux_grad_norm"] > 0, name
 
     question_form = alternate_training_ids(corpus, profiles, args.test_indices[:8]).to(device)

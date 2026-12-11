@@ -52,8 +52,8 @@ def main():
         model.to(device).eval()
         activations=[[] for _ in model.blocks]
         hooks=[]
-        tap_slots={i:[] for i in model.dare_layers}
-        overlap={i:[] for i in model.dare_layers}
+        tap_slots={i:[] for i in model.drega_layers}
+        overlap={i:[] for i in model.drega_layers}
         for i, block in enumerate(model.blocks):
             def capture(module, inputs, output, index=i):
                 activations[index].append(output[:, -1, :].float().cpu())
@@ -62,7 +62,7 @@ def main():
             for batch in blocks.split(args.batch_size):
                 with torch.amp.autocast(device_type=device.type,dtype=torch.bfloat16,enabled=device.type=='cuda'):
                     _, slots, attns, _ = model(batch[:,:-1].to(device))
-                for i in model.dare_layers:
+                for i in model.drega_layers:
                     tap_slots[i].append(slots[i].float().cpu())
                     overlap[i].append((attention_diversity_loss(attns[i]).item(),len(batch)))
         for hook in hooks: hook.remove()

@@ -1,11 +1,11 @@
-"""Core modules for Decorrelated Associative Relational Energy (DARE + ANNA)."""
+"""Core modules for Decorrelated Representations with Energy-based Grouped Activations (DREGA + ANNA)."""
 
 from kr.losses import (
     anna_loss,
     factorization_loss,
-    dare_ebm_loss,
-    dare_group_loss,
-    dare_pred_loss,
+    drega_ebm_loss,
+    drega_group_loss,
+    drega_pred_loss,
     projection_orthogonality_loss,
 )
 from kr.modules import (
@@ -19,9 +19,9 @@ from kr.modules import (
 __all__ = [
     "anna_loss",
     "factorization_loss",
-    "dare_ebm_loss",
-    "dare_group_loss",
-    "dare_pred_loss",
+    "drega_ebm_loss",
+    "drega_group_loss",
+    "drega_pred_loss",
     "projection_orthogonality_loss",
     "BilinearEnergyHead",
     "BlindSlotGroupingHead",

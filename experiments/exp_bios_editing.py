@@ -1,4 +1,4 @@
-"""Controlled BioS weight-edit pilot: vanilla vs residual-preserving DARE.
+"""Controlled BioS weight-edit pilot: vanilla vs residual-preserving DREGA.
 
 No dropout. Both models see identical corpus samples and start from identical
 shared backbone weights. The test edits only facts both models answer correctly
@@ -13,9 +13,9 @@ import torch.nn.functional as F
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from kr.lm import SequenceDAREGPT, build_factual_lm_corpus
+from kr.lm import SequenceDREGAGPT, build_factual_lm_corpus
 from kr.bios_editing import ATTRIBUTES, profiles_from_corpus, question_prefix, alternate_training_ids, batch_prefixes, answer_logits, edit_weight
-from kr.losses import scale_free_factorization_loss, projection_orthogonality_loss, dare_ebm_loss
+from kr.losses import scale_free_factorization_loss, projection_orthogonality_loss, drega_ebm_loss
 from kr.metrics import representation_diagnostics
 
 
@@ -27,9 +27,9 @@ def atomic_json(path,data):
     tmp_compressed.write_bytes(gzip.compress(payload));os.replace(tmp_compressed,compressed)
 
 
-def init_model(corpus,dim,layers,heads,dare):
-    layers_used=tuple(range(max(0,layers-2),layers)) if dare else ()
-    return SequenceDAREGPT(vocab_size=len(corpus.vocab),max_seq_len=corpus.seq_len,d_model=dim,n_layer=layers,n_head=heads,num_slots=8,dare_layers=layers_used,use_ebm=dare,ebm_normalize=True)
+def init_model(corpus,dim,layers,heads,drega):
+    layers_used=tuple(range(max(0,layers-2),layers)) if drega else ()
+    return SequenceDREGAGPT(vocab_size=len(corpus.vocab),max_seq_len=corpus.seq_len,d_model=dim,n_layer=layers,n_head=heads,num_slots=8,drega_layers=layers_used,use_ebm=drega,ebm_normalize=True)
 
 
 def train(model,train_ids,corpus,args,device):
@@ -45,24 +45,24 @@ def train(model,train_ids,corpus,args,device):
             logits,slots,_=model(inp,inp!=corpus.pad_id)
             ce=F.cross_entropy(logits.reshape(-1,logits.shape[-1]),tgt.reshape(-1),ignore_index=corpus.pad_id)
         loss=ce.float()
-        if model.dare_layers:
+        if model.drega_layers:
             fac=loss.new_zeros(());ortho=loss.new_zeros(());rel=loss.new_zeros(())
-            for i in model.dare_layers:
-                z=slots[i].float();tap=model.dare_taps[str(i)]
+            for i in model.drega_layers:
+                z=slots[i].float();tap=model.drega_taps[str(i)]
                 fac=fac+scale_free_factorization_loss(z)
                 ortho=ortho+projection_orthogonality_loss(tap.proj_w.float())
-                rel=rel+dare_ebm_loss(tap.ebm,z,margin=1.)[0]
-            ramp=min(1.,step/200);n=len(model.dare_layers)
+                rel=rel+drega_ebm_loss(tap.ebm,z,margin=1.)[0]
+            ramp=min(1.,step/200);n=len(model.drega_layers)
             loss=loss+ramp*(.2*fac+.05*ortho+.15*rel)/n
         if not torch.isfinite(loss):raise RuntimeError('Non-finite training loss')
-        if model.dare_layers and step in (1,args.steps):
+        if model.drega_layers and step in (1,args.steps):
             target=model.blocks[-1].mlp[2].weight
             gm=torch.autograd.grad(ce,target,retain_graph=True)[0]
             ga=torch.autograd.grad(loss-ce.float(),target,retain_graph=True)[0]
             diagnostics[str(step)]={'aux_to_lm_grad_norm':float(ga.norm()/gm.norm().clamp_min(1e-12)),
                                     'gradient_cosine':float(F.cosine_similarity(ga.flatten(),gm.flatten(),dim=0))}
         optimizer.zero_grad(set_to_none=True);loss.backward();torch.nn.utils.clip_grad_norm_(model.parameters(),1.);optimizer.step();scheduler.step()
-        if step%400==0 or step==args.steps:print('train', 'dare' if model.dare_layers else 'vanilla',step,'lm_loss',round(ce.item(),4),flush=True)
+        if step%400==0 or step==args.steps:print('train', 'drega' if model.drega_layers else 'vanilla',step,'lm_loss',round(ce.item(),4),flush=True)
     if device.type=='cuda':torch.cuda.synchronize()
     return time.perf_counter()-started,diagnostics
 
@@ -93,7 +93,7 @@ def evaluate_controls(model,controls,profiles,corpus,device):
 @torch.no_grad()
 def geometry(model,entries,profiles,corpus,device,batch_size=128):
     """Fixed held-out prompts, the same residual-channel partitions in both models."""
-    model.eval();residual=[[] for _ in model.blocks];side={i:[] for i in model.dare_layers}
+    model.eval();residual=[[] for _ in model.blocks];side={i:[] for i in model.drega_layers}
     for start in range(0,len(entries),batch_size):
         chunk=entries[start:start+batch_size]
         prompts=[question_prefix(profiles[i],a,corpus.vocab,v) for i,a,v in chunk]
@@ -149,17 +149,17 @@ def main():
             'alternate_train_entities':len(alt_train),'test_entities':len(test_indices),'models':{},'edits':[],
             'source_sha256':{str(x.relative_to(ROOT)):hashlib.sha256(x.read_bytes()).hexdigest() for x in (Path(__file__).resolve(),ROOT/'src/kr/bios_editing.py',ROOT/'src/kr/lm.py',ROOT/'src/kr/losses.py')}}
     models={}
-    for name in ('vanilla','dare'):
-        torch.manual_seed(args.seed);model=init_model(corpus,args.dim,args.layers,args.heads,name=='dare')
+    for name in ('vanilla','drega'):
+        torch.manual_seed(args.seed);model=init_model(corpus,args.dim,args.layers,args.heads,name=='drega')
         missing,unexpected=model.load_state_dict(backbone,strict=False)
-        if unexpected or any(not k.startswith('dare_taps.') for k in missing):raise RuntimeError('Backbone initialization mismatch')
+        if unexpected or any(not k.startswith('drega_taps.') for k in missing):raise RuntimeError('Backbone initialization mismatch')
         model.to(device);elapsed,diagnostics=train(model,data,corpus,args,device);model.eval()
         torch.save({'model':model.state_dict(),'config':result['config'],'method':name},args.checkpoint_dir/(name+'.pt'))
         models[name]=model;result['models'][name]={'train_seconds':elapsed,'parameters':sum(x.numel() for x in model.parameters()),'gradient_diagnostics':diagnostics}
         atomic_json(args.output,result)
     if args.training_only_smoke:
-        if not result['models']['dare']['gradient_diagnostics'].get(str(args.steps),{}).get('aux_to_lm_grad_norm',0)>0:
-            raise RuntimeError('No DARE gradient reached the last backbone block')
+        if not result['models']['drega']['gradient_diagnostics'].get(str(args.steps),{}).get('aux_to_lm_grad_norm',0)>0:
+            raise RuntimeError('No DREGA gradient reached the last backbone block')
         result['smoke_complete']=True;atomic_json(args.output,result);print('TRAINING_SMOKE_COMPLETE',flush=True);return
     entries=[(i,a,v) for i in test_indices for a in range(len(ATTRIBUTES)) for v in (0,1)]
     labels=[profiles[i].values[a] for i,a,v in entries];predictions={name:predict(model,entries,profiles,corpus,device) for name,model in models.items()}

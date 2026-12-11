@@ -1,11 +1,11 @@
-"""Paired BioS editing comparison: side/direct DARE and intercomponent UFO.
+"""Paired BioS editing comparison: side/direct DREGA and intercomponent UFO.
 
 UFO adapts fl97inc/are-ufos-real's intercomponent MLP method (Apache-2.0):
 per-layer per-feature batch normalization, layer metadata, bottleneck AE,
 separate stopped-gradient organizer update, lowest-error selection per layer.
 For variable-length biographies, the readout position is the colon after
 Answer when present, otherwise the final non-padding input token. Direct
-DARE partitions the unmodified residual at that same per-row position.
+DREGA partitions the unmodified residual at that same per-row position.
 """
 from __future__ import annotations
 import argparse,hashlib,math,sys,time
@@ -17,10 +17,10 @@ ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
 from kr.lm import build_factual_lm_corpus
 from kr.bios_editing import ATTRIBUTES,profiles_from_corpus,question_prefix,alternate_training_ids,answer_logits,edit_weight
 from kr.modules import BilinearEnergyHead
-from kr.losses import scale_free_factorization_loss,projection_orthogonality_loss,dare_ebm_loss
+from kr.losses import scale_free_factorization_loss,projection_orthogonality_loss,drega_ebm_loss
 from exp_bios_editing import init_model,atomic_json,predict,evaluate_controls,control_groups
 
-METHODS=('vanilla','side_dare','direct_dare','ufo_selective','ufo_all')
+METHODS=('vanilla','side_drega','direct_drega','ufo_selective','ufo_all')
 LAYERS=(2,3)
 class Organizer(nn.Module):
  def __init__(self,width):
@@ -43,11 +43,11 @@ def ufo_rows(features,positions):
  return torch.cat(rows)
 
 def build_model(corpus,args,method,backbone,device):
- torch.manual_seed(args.seed); model=init_model(corpus,args.dim,4,8,method=='side_dare')
+ torch.manual_seed(args.seed); model=init_model(corpus,args.dim,4,8,method=='side_drega')
  missing,unexpected=model.load_state_dict(backbone,strict=False)
- if unexpected or any(not k.startswith('dare_taps.') for k in missing):raise RuntimeError('Unmatched backbone')
+ if unexpected or any(not k.startswith('drega_taps.') for k in missing):raise RuntimeError('Unmatched backbone')
  if not all(torch.equal(value,model.state_dict()[key]) for key,value in backbone.items()):raise RuntimeError('Backbone differs')
- if method=='direct_dare':
+ if method=='direct_drega':
   model.direct_energies=nn.ModuleDict({str(i):BilinearEnergyHead(8,args.dim//8,normalize=True) for i in LAYERS})
  assert all(getattr(m,'dropout',0)==0 for m in model.modules() if isinstance(getattr(m,'dropout',0),(int,float)))
  return model.to(device)
@@ -75,15 +75,15 @@ def train(model,method,data,corpus,args,device):
    logits,slots,hidden=model(inp,inp!=corpus.pad_id)
    ce=F.cross_entropy(logits.reshape(-1,logits.shape[-1]),tgt.reshape(-1),ignore_index=corpus.pad_id)
   aux=ce.new_zeros((),dtype=torch.float32); org_rows=None; ramp=min(1.,step/200)
-  if method=='side_dare':
+  if method=='side_drega':
    for layer in LAYERS:
-    z=slots[layer].float();tap=model.dare_taps[str(layer)]
-    aux=aux+ramp*(.2*scale_free_factorization_loss(z)+.05*projection_orthogonality_loss(tap.proj_w.float())+.15*dare_ebm_loss(tap.ebm,z,margin=1.)[0])/len(LAYERS)
-  elif method=='direct_dare':
+    z=slots[layer].float();tap=model.drega_taps[str(layer)]
+    aux=aux+ramp*(.2*scale_free_factorization_loss(z)+.05*projection_orthogonality_loss(tap.proj_w.float())+.15*drega_ebm_loss(tap.ebm,z,margin=1.)[0])/len(LAYERS)
+  elif method=='direct_drega':
    ix=torch.arange(len(batch),device=device)
    for layer in LAYERS:
     z=hidden[layer][ix,positions].float().reshape(-1,8,args.dim//8)
-    aux=aux+ramp*(.2*scale_free_factorization_loss(z)+.15*dare_ebm_loss(model.direct_energies[str(layer)],z,margin=1.)[0])/len(LAYERS)
+    aux=aux+ramp*(.2*scale_free_factorization_loss(z)+.15*drega_ebm_loss(model.direct_energies[str(layer)],z,margin=1.)[0])/len(LAYERS)
   elif organizer is not None:
    organizer.requires_grad_(False);org_rows=ufo_rows(features,positions); rec=organizer(org_rows);aux=F.mse_loss(rec,org_rows[:,2:])*max(0.,min(1.,(step-250)/250))
   loss=ce.float()+aux
@@ -127,7 +127,7 @@ def main():
   meta['methods'][method]={'train_seconds':elapsed,'parameters':sum(p.numel() for p in model.parameters()),'organizer_parameters':sum(p.numel() for p in organizer.parameters()) if organizer else 0,'diagnostics':diag,'sampling_sha256_first_last':fp,**org}
   atomic_json(args.output_dir/f'seed{args.seed}_meta.json',meta)
  if args.smoke:
-  for name in ('side_dare','direct_dare'):
+  for name in ('side_drega','direct_drega'):
    assert meta['methods'][name]['diagnostics'][str(args.steps)]['aux_grad_norm']>0
   # UFO warmup is zero in a short smoke; independently exercise a nonzero loss below.
   sm=models['vanilla'];features={};hooks=[]

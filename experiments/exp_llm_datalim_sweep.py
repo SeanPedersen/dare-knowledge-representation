@@ -10,18 +10,18 @@ from pathlib import Path
 import torch
 import torch.nn.functional as F
 from exp_llm_wikitext import LLMSpec, load_wikitext_tokens, pack_blocks
-from kr.llm import ModernDARELLM, attention_diversity_loss
-from kr.losses import scale_free_factorization_loss, projection_orthogonality_loss, dare_ebm_loss
+from kr.llm import ModernDREGALLM, attention_diversity_loss
+from kr.losses import scale_free_factorization_loss, projection_orthogonality_loss, drega_ebm_loss
 from kr.metrics import representation_diagnostics
 
 LAYERS = tuple(range(6))
 SPECS = {
     'vanilla': LLMSpec(name='vanilla'),
     'dropout': LLMSpec(name='dropout', dropout=.1),
-    'diversity': LLMSpec(name='diversity', dare_layers=LAYERS, num_slots=16, lambda_fac=0, lambda_ortho=0),
-    'factorization': LLMSpec(name='factorization', dare_layers=LAYERS, num_slots=16),
-    'relational': LLMSpec(name='relational', dare_layers=LAYERS, num_slots=16, use_ebm=True, lambda_fac=0, lambda_ortho=0),
-    'full': LLMSpec(name='full', dare_layers=LAYERS, num_slots=16, use_ebm=True),
+    'diversity': LLMSpec(name='diversity', drega_layers=LAYERS, num_slots=16, lambda_fac=0, lambda_ortho=0),
+    'factorization': LLMSpec(name='factorization', drega_layers=LAYERS, num_slots=16),
+    'relational': LLMSpec(name='relational', drega_layers=LAYERS, num_slots=16, use_ebm=True, lambda_fac=0, lambda_ortho=0),
+    'full': LLMSpec(name='full', drega_layers=LAYERS, num_slots=16, use_ebm=True),
 }
 
 @torch.no_grad()
@@ -46,8 +46,8 @@ def sync(device):
     if device.type == 'cuda': torch.cuda.synchronize()
 
 def make_model(spec, vocab, seq, dim, layers, heads, hidden):
-    return ModernDARELLM(vocab_size=vocab, max_seq_len=seq, d_model=dim, n_layer=layers, n_head=heads, mlp_hidden=hidden,
-        num_slots=spec.num_slots, slot_dim=spec.slot_dim, dare_layers=tuple(i for i in spec.dare_layers if i < layers), use_ebm=spec.use_ebm, dropout=spec.dropout)
+    return ModernDREGALLM(vocab_size=vocab, max_seq_len=seq, d_model=dim, n_layer=layers, n_head=heads, mlp_hidden=hidden,
+        num_slots=spec.num_slots, slot_dim=spec.slot_dim, drega_layers=tuple(i for i in spec.drega_layers if i < layers), use_ebm=spec.use_ebm, dropout=spec.dropout)
 
 def run(args):
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -72,11 +72,11 @@ def run(args):
         torch.manual_seed(args.seed)
         model = make_model(spec, vocab, args.seq_len, args.dim, args.layers, args.heads, args.hidden)
         missing, unexpected = model.load_state_dict(backbone, strict=False)
-        assert not unexpected and all(k.startswith('dare_taps.') for k in missing)
+        assert not unexpected and all(k.startswith('drega_taps.') for k in missing)
         model = model.to(device)
         params = [(n,p) for n,p in model.named_parameters() if p.requires_grad]
-        decay = [p for n,p in params if p.ndim >= 2 and 'tok_emb' not in n and 'lm_head' not in n and 'dare_taps' not in n]
-        no_decay = [p for n,p in params if not (p.ndim >= 2 and 'tok_emb' not in n and 'lm_head' not in n and 'dare_taps' not in n)]
+        decay = [p for n,p in params if p.ndim >= 2 and 'tok_emb' not in n and 'lm_head' not in n and 'drega_taps' not in n]
+        no_decay = [p for n,p in params if not (p.ndim >= 2 and 'tok_emb' not in n and 'lm_head' not in n and 'drega_taps' not in n)]
         opt = torch.optim.AdamW([{'params':decay, 'weight_decay':.1}, {'params':no_decay, 'weight_decay':.01}], lr=6e-4, betas=(.9,.95), fused=device.type=='cuda')
         def lr(step):
             if step < 100: return (step+1)/100
@@ -97,18 +97,18 @@ def run(args):
                 logits, slots, attns, _ = model(batch[:,:-1])
                 ce = F.cross_entropy(logits.reshape(-1,vocab),batch[:,1:].reshape(-1))
             terms = {'fac':ce.new_zeros(()), 'ortho':ce.new_zeros(()), 'div':ce.new_zeros(()), 'rel':ce.new_zeros(())}
-            for i in model.dare_layers:
-                tap = model.dare_taps[str(i)]; live=slots[i].float(); eff=tap.slots_with_queue(live)
+            for i in model.drega_layers:
+                tap = model.drega_taps[str(i)]; live=slots[i].float(); eff=tap.slots_with_queue(live)
                 if spec.lambda_fac: terms['fac'] = terms['fac'] + scale_free_factorization_loss(eff)
                 if spec.lambda_ortho: terms['ortho'] = terms['ortho'] + projection_orthogonality_loss(tap.proj_w.float())
                 if spec.lambda_div: terms['div'] = terms['div'] + attention_diversity_loss(attns[i])
-                if spec.use_ebm: terms['rel'] = terms['rel'] + dare_ebm_loss(tap.ebm,eff,margin=1.)[0]
+                if spec.use_ebm: terms['rel'] = terms['rel'] + drega_ebm_loss(tap.ebm,eff,margin=1.)[0]
                 tap.enqueue(live)
-            terms = {k:v/max(1,len(model.dare_layers)) for k,v in terms.items()}
+            terms = {k:v/max(1,len(model.drega_layers)) for k,v in terms.items()}
             ramp = min(1.,step/spec.warmup_steps) if spec.warmup_steps else 1.
             aux = ramp*(spec.lambda_fac*terms['fac']+spec.lambda_ortho*terms['ortho']+spec.lambda_div*terms['div']+spec.lambda_rel*terms['rel'])
             diag = {}
-            if model.dare_layers and step in (1, args.steps):
+            if model.drega_layers and step in (1, args.steps):
                 target = model.blocks[-1].mlp.down.weight
                 gm = torch.autograd.grad(ce, target, retain_graph=True, allow_unused=True)[0]
                 ga = torch.autograd.grad(aux, target, retain_graph=True, allow_unused=True)[0]
@@ -125,7 +125,7 @@ def run(args):
                           'val_ce':v,'val_ppl':math.exp(v),'probe_ce':tr,'probe_ppl':math.exp(tr),'generalization_gap':v-tr,
                           'lm_loss':ce.item(),'aux_weighted':aux.item(),'losses':{k:x.item() for k,x in terms.items()}, **diag}
                 if slots:
-                    last=slots[model.dare_layers[-1]].detach().float()
+                    last=slots[model.drega_layers[-1]].detach().float()
                     record['slot_diagnostics']=representation_diagnostics(last)
                     record['slot_norms']=last.norm(dim=-1).mean(dim=0).tolist()
                     record['slot_variances']=last.var(dim=0,unbiased=False).mean(dim=-1).tolist()

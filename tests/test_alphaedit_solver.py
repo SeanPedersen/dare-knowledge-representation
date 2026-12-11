@@ -295,7 +295,7 @@ def test_alphaedit_solver_batched_z_equals_serial_and_encore_mpes_stops_early():
 def test_llama3_8b_preset_localized_slice_and_ngram_entropy(tmp_path):
     preset = MODEL_PRESETS["llama3_8b"]
     assert preset.key_layers == (4, 5, 6, 7, 8)
-    assert preset.dare_layers == (5, 6, 7, 8)
+    assert preset.drega_layers == (5, 6, 7, 8)
     assert preset.resolved_trainable_layers() == (2, 3, 4, 5, 6, 7, 8, 9)
     assert resolve_candidate_model_ids(preset, hf_token="") == [
         "unsloth/llama-3-8b",

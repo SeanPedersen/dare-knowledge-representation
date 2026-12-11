@@ -5,14 +5,14 @@ TRAIN vanilla 400 ce 0.5494
 TRAIN vanilla 800 ce 0.5217
 TRAIN vanilla 1200 ce 0.5136
 TRAIN vanilla 1600 ce 0.5072
-TRAIN side_dare 400 ce 0.5793
-TRAIN side_dare 800 ce 0.5472
-TRAIN side_dare 1200 ce 0.5206
-TRAIN side_dare 1600 ce 0.5092
-TRAIN direct_dare 400 ce 0.5672
-TRAIN direct_dare 800 ce 0.5307
-TRAIN direct_dare 1200 ce 0.519
-TRAIN direct_dare 1600 ce 0.5112
+TRAIN side_drega 400 ce 0.5793
+TRAIN side_drega 800 ce 0.5472
+TRAIN side_drega 1200 ce 0.5206
+TRAIN side_drega 1600 ce 0.5092
+TRAIN direct_drega 400 ce 0.5672
+TRAIN direct_drega 800 ce 0.5307
+TRAIN direct_drega 1200 ce 0.519
+TRAIN direct_drega 1600 ce 0.5112
 TRAIN ufo_selective 400 ce 0.5533
 TRAIN ufo_selective 800 ce 0.5232
 TRAIN ufo_selective 1200 ce 0.5138
@@ -69,102 +69,102 @@ EDIT 0 vanilla 44
 EDIT 0 vanilla 45
 EDIT 0 vanilla 46
 EDIT 0 vanilla 47
-EDIT 0 side_dare 0
-EDIT 0 side_dare 1
-EDIT 0 side_dare 2
-EDIT 0 side_dare 3
-EDIT 0 side_dare 4
-EDIT 0 side_dare 5
-EDIT 0 side_dare 6
-EDIT 0 side_dare 7
-EDIT 0 side_dare 8
-EDIT 0 side_dare 9
-EDIT 0 side_dare 10
-EDIT 0 side_dare 11
-EDIT 0 side_dare 12
-EDIT 0 side_dare 13
-EDIT 0 side_dare 14
-EDIT 0 side_dare 15
-EDIT 0 side_dare 16
-EDIT 0 side_dare 17
-EDIT 0 side_dare 18
-EDIT 0 side_dare 19
-EDIT 0 side_dare 20
-EDIT 0 side_dare 21
-EDIT 0 side_dare 22
-EDIT 0 side_dare 23
-EDIT 0 side_dare 24
-EDIT 0 side_dare 25
-EDIT 0 side_dare 26
-EDIT 0 side_dare 27
-EDIT 0 side_dare 28
-EDIT 0 side_dare 29
-EDIT 0 side_dare 30
-EDIT 0 side_dare 31
-EDIT 0 side_dare 32
-EDIT 0 side_dare 33
-EDIT 0 side_dare 34
-EDIT 0 side_dare 35
-EDIT 0 side_dare 36
-EDIT 0 side_dare 37
-EDIT 0 side_dare 38
-EDIT 0 side_dare 39
-EDIT 0 side_dare 40
-EDIT 0 side_dare 41
-EDIT 0 side_dare 42
-EDIT 0 side_dare 43
-EDIT 0 side_dare 44
-EDIT 0 side_dare 45
-EDIT 0 side_dare 46
-EDIT 0 side_dare 47
-EDIT 0 direct_dare 0
-EDIT 0 direct_dare 1
-EDIT 0 direct_dare 2
-EDIT 0 direct_dare 3
-EDIT 0 direct_dare 4
-EDIT 0 direct_dare 5
-EDIT 0 direct_dare 6
-EDIT 0 direct_dare 7
-EDIT 0 direct_dare 8
-EDIT 0 direct_dare 9
-EDIT 0 direct_dare 10
-EDIT 0 direct_dare 11
-EDIT 0 direct_dare 12
-EDIT 0 direct_dare 13
-EDIT 0 direct_dare 14
-EDIT 0 direct_dare 15
-EDIT 0 direct_dare 16
-EDIT 0 direct_dare 17
-EDIT 0 direct_dare 18
-EDIT 0 direct_dare 19
-EDIT 0 direct_dare 20
-EDIT 0 direct_dare 21
-EDIT 0 direct_dare 22
-EDIT 0 direct_dare 23
-EDIT 0 direct_dare 24
-EDIT 0 direct_dare 25
-EDIT 0 direct_dare 26
-EDIT 0 direct_dare 27
-EDIT 0 direct_dare 28
-EDIT 0 direct_dare 29
-EDIT 0 direct_dare 30
-EDIT 0 direct_dare 31
-EDIT 0 direct_dare 32
-EDIT 0 direct_dare 33
-EDIT 0 direct_dare 34
-EDIT 0 direct_dare 35
-EDIT 0 direct_dare 36
-EDIT 0 direct_dare 37
-EDIT 0 direct_dare 38
-EDIT 0 direct_dare 39
-EDIT 0 direct_dare 40
-EDIT 0 direct_dare 41
-EDIT 0 direct_dare 42
-EDIT 0 direct_dare 43
-EDIT 0 direct_dare 44
-EDIT 0 direct_dare 45
-EDIT 0 direct_dare 46
-EDIT 0 direct_dare 47
+EDIT 0 side_drega 0
+EDIT 0 side_drega 1
+EDIT 0 side_drega 2
+EDIT 0 side_drega 3
+EDIT 0 side_drega 4
+EDIT 0 side_drega 5
+EDIT 0 side_drega 6
+EDIT 0 side_drega 7
+EDIT 0 side_drega 8
+EDIT 0 side_drega 9
+EDIT 0 side_drega 10
+EDIT 0 side_drega 11
+EDIT 0 side_drega 12
+EDIT 0 side_drega 13
+EDIT 0 side_drega 14
+EDIT 0 side_drega 15
+EDIT 0 side_drega 16
+EDIT 0 side_drega 17
+EDIT 0 side_drega 18
+EDIT 0 side_drega 19
+EDIT 0 side_drega 20
+EDIT 0 side_drega 21
+EDIT 0 side_drega 22
+EDIT 0 side_drega 23
+EDIT 0 side_drega 24
+EDIT 0 side_drega 25
+EDIT 0 side_drega 26
+EDIT 0 side_drega 27
+EDIT 0 side_drega 28
+EDIT 0 side_drega 29
+EDIT 0 side_drega 30
+EDIT 0 side_drega 31
+EDIT 0 side_drega 32
+EDIT 0 side_drega 33
+EDIT 0 side_drega 34
+EDIT 0 side_drega 35
+EDIT 0 side_drega 36
+EDIT 0 side_drega 37
+EDIT 0 side_drega 38
+EDIT 0 side_drega 39
+EDIT 0 side_drega 40
+EDIT 0 side_drega 41
+EDIT 0 side_drega 42
+EDIT 0 side_drega 43
+EDIT 0 side_drega 44
+EDIT 0 side_drega 45
+EDIT 0 side_drega 46
+EDIT 0 side_drega 47
+EDIT 0 direct_drega 0
+EDIT 0 direct_drega 1
+EDIT 0 direct_drega 2
+EDIT 0 direct_drega 3
+EDIT 0 direct_drega 4
+EDIT 0 direct_drega 5
+EDIT 0 direct_drega 6
+EDIT 0 direct_drega 7
+EDIT 0 direct_drega 8
+EDIT 0 direct_drega 9
+EDIT 0 direct_drega 10
+EDIT 0 direct_drega 11
+EDIT 0 direct_drega 12
+EDIT 0 direct_drega 13
+EDIT 0 direct_drega 14
+EDIT 0 direct_drega 15
+EDIT 0 direct_drega 16
+EDIT 0 direct_drega 17
+EDIT 0 direct_drega 18
+EDIT 0 direct_drega 19
+EDIT 0 direct_drega 20
+EDIT 0 direct_drega 21
+EDIT 0 direct_drega 22
+EDIT 0 direct_drega 23
+EDIT 0 direct_drega 24
+EDIT 0 direct_drega 25
+EDIT 0 direct_drega 26
+EDIT 0 direct_drega 27
+EDIT 0 direct_drega 28
+EDIT 0 direct_drega 29
+EDIT 0 direct_drega 30
+EDIT 0 direct_drega 31
+EDIT 0 direct_drega 32
+EDIT 0 direct_drega 33
+EDIT 0 direct_drega 34
+EDIT 0 direct_drega 35
+EDIT 0 direct_drega 36
+EDIT 0 direct_drega 37
+EDIT 0 direct_drega 38
+EDIT 0 direct_drega 39
+EDIT 0 direct_drega 40
+EDIT 0 direct_drega 41
+EDIT 0 direct_drega 42
+EDIT 0 direct_drega 43
+EDIT 0 direct_drega 44
+EDIT 0 direct_drega 45
+EDIT 0 direct_drega 46
+EDIT 0 direct_drega 47
 EDIT 0 ufo_selective 0
 EDIT 0 ufo_selective 1
 EDIT 0 ufo_selective 2

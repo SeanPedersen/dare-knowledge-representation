@@ -27,7 +27,7 @@ def _conv_bn_gelu(in_ch: int, out_ch: int, pool: bool = False) -> nn.Sequential:
 
 
 class StructuredResNet9(nn.Module):
-    """Fast CIFAR-10 ResNet-9 with factorized K x D dense latent and optional DARE head."""
+    """Fast CIFAR-10 ResNet-9 with factorized K x D dense latent and optional DREGA head."""
 
     def __init__(
         self,
@@ -35,14 +35,14 @@ class StructuredResNet9(nn.Module):
         num_slots: int = 8,
         slot_dim: int = 64,
         base_width: int = 32,
-        dare_variant: str = "none",
+        drega_variant: str = "none",
         group_dim: int = 64,
         partition_mode: str = "learned",
     ) -> None:
         super().__init__()
         self.num_slots = num_slots
         self.slot_dim = slot_dim
-        self.dare_variant = dare_variant
+        self.drega_variant = drega_variant
 
         w = base_width
         self.prep = _conv_bn_gelu(3, w, pool=False)
@@ -60,14 +60,14 @@ class StructuredResNet9(nn.Module):
         self.pred_head: MaskedSlotPredictor | None = None
         self.ebm_head: BilinearEnergyHead | None = None
 
-        if dare_variant == "group":
+        if drega_variant == "group":
             self.group_head = BlindSlotGroupingHead(num_slots, slot_dim, hidden_dim=slot_dim * 2, group_dim=group_dim)
-        elif dare_variant == "pred":
+        elif drega_variant == "pred":
             self.pred_head = MaskedSlotPredictor(num_slots, slot_dim, hidden_dim=slot_dim * 2)
-        elif dare_variant == "ebm":
+        elif drega_variant == "ebm":
             self.ebm_head = BilinearEnergyHead(num_slots, slot_dim)
-        elif dare_variant != "none":
-            raise ValueError(f"Unknown dare_variant: {dare_variant!r}")
+        elif drega_variant != "none":
+            raise ValueError(f"Unknown drega_variant: {drega_variant!r}")
 
     def encode_slots(self, x: Tensor) -> Tensor:
         out = self.prep(x)
@@ -192,14 +192,14 @@ class SpatialSlotResNet9(nn.Module):
         slot_dim: int = 64,
         base_width: int = 32,
         spatial_slots: bool = False,
-        dare_variant: str = "none",
+        drega_variant: str = "none",
         ebm_normalize: bool = True,
     ) -> None:
         super().__init__()
         self.num_slots = num_slots
         self.slot_dim = slot_dim
         self.spatial_slots = spatial_slots
-        self.dare_variant = dare_variant
+        self.drega_variant = drega_variant
 
         w = base_width
         feat_dim = w * 8
@@ -226,7 +226,7 @@ class SpatialSlotResNet9(nn.Module):
 
         self.classifier = nn.Linear(num_slots * slot_dim, num_classes)
         self.ebm_head: BilinearEnergyHead | None = (
-            BilinearEnergyHead(num_slots, slot_dim, normalize=ebm_normalize) if dare_variant == "ebm" else None
+            BilinearEnergyHead(num_slots, slot_dim, normalize=ebm_normalize) if drega_variant == "ebm" else None
         )
 
     def forward_with_taps(self, x: Tensor) -> tuple[Tensor, Tensor, tuple[Tensor, Tensor]]:
@@ -291,19 +291,19 @@ class SpatialSlotTapHead(nn.Module):
         return torch.einsum("bkc,kdc->bkd", pooled, self.proj_w) + self.proj_b
 
 
-class MultiLayerDAREResNet9(nn.Module):
-    """ResNet-9 supporting hierarchical Spatial-Slot DARE at any subset of stages (1, 2, 3)."""
+class MultiLayerDREGAResNet9(nn.Module):
+    """ResNet-9 supporting hierarchical Spatial-Slot DREGA at any subset of stages (1, 2, 3)."""
 
     def __init__(
         self,
         num_classes: int = 10,
-        dare_stages: tuple[int, ...] = (3,),
+        drega_stages: tuple[int, ...] = (3,),
         num_slots: int = 8,
         base_width: int = 32,
         ebm_normalize: bool = True,
     ) -> None:
         super().__init__()
-        self.dare_stages = tuple(sorted(dare_stages))
+        self.drega_stages = tuple(sorted(drega_stages))
         self.num_slots = num_slots
 
         w = base_width
@@ -324,11 +324,11 @@ class MultiLayerDAREResNet9(nn.Module):
             2: (c2, inter_total_dim // num_slots),
             3: (c3, final_total_dim // num_slots),
         }
-        for stage in self.dare_stages:
+        for stage in self.drega_stages:
             in_ch, s_dim = stage_specs[stage]
             self.stage_heads[str(stage)] = SpatialSlotTapHead(in_ch, num_slots, s_dim, ebm_normalize=ebm_normalize)
 
-        if 3 in self.dare_stages:
+        if 3 in self.drega_stages:
             self.fallback_latent: FactorizedLatent | None = None
         else:
             self.fallback_latent = FactorizedLatent(c3, num_slots, final_total_dim // num_slots, mode="learned")
@@ -348,7 +348,7 @@ class MultiLayerDAREResNet9(nn.Module):
 
         stage_slots: dict[int, Tensor] = {}
         stage_maps = {1: f1, 2: f2, 3: f3}
-        for stage in self.dare_stages:
+        for stage in self.drega_stages:
             stage_slots[stage] = self.stage_heads[str(stage)](stage_maps[stage])
 
         if 3 in stage_slots:

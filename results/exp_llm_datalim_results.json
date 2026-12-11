@@ -25,7 +25,7 @@
     "vanilla": {
       "spec": {
         "name": "vanilla",
-        "dare_layers": [],
+        "drega_layers": [],
         "num_slots": 8,
         "slot_dim": 64,
         "use_ebm": false,
@@ -220,7 +220,7 @@
     "dropout": {
       "spec": {
         "name": "dropout",
-        "dare_layers": [],
+        "drega_layers": [],
         "num_slots": 8,
         "slot_dim": 64,
         "use_ebm": false,
@@ -415,7 +415,7 @@
     "full": {
       "spec": {
         "name": "full",
-        "dare_layers": [
+        "drega_layers": [
           0,
           1,
           2,
@@ -955,7 +955,7 @@
     "factorization": {
       "spec": {
         "name": "factorization",
-        "dare_layers": [
+        "drega_layers": [
           0,
           1,
           2,
