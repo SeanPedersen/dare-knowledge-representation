@@ -59,14 +59,20 @@ def scale_free_factorization_loss(
     var_weight: float = 0.25,
     corr_weight: float = 1.0,
     eps: float = 1e-4,
+    correlation_exempt_slots: int = 0,
 ) -> Tensor:
     """Scale-free cross-slot decorrelation using standardized correlation blocks.
 
     Unlike raw VICReg variance floors (std >= 1.0) that fight weight decay and slow
     early learning, this penalizes cross-slot *correlation* while allowing weight decay
     to naturally compress feature magnitudes (with only a light dead-slot guard).
+    Trailing exempt slots keep the variance guard. The original pair denominator
+    preserves the coefficient of every remaining cross-slot correlation block.
     """
     batch_size, num_slots, slot_dim = slots.shape
+    correlated_slots = num_slots - correlation_exempt_slots
+    if correlation_exempt_slots < 0 or (correlation_exempt_slots and correlated_slots < 2):
+        raise ValueError("Correlation exemptions must leave at least two slots")
     if batch_size < 2:
         return slots.new_tensor(0.0)
 
@@ -74,11 +80,11 @@ def scale_free_factorization_loss(
     std = torch.sqrt(centered.var(dim=0, unbiased=False) + eps)
     var_guard = F.relu(min_std - std).mean()
 
-    normed = centered / std.unsqueeze(0)
+    normed = (centered / std.unsqueeze(0))[:, :correlated_slots]
     # Exact mathematical equivalent of off-diagonal block Frobenius norm of einsum("bid,bje->ijde")
     # via a single [K*D, K*D] GEMM minus the K diagonal [D, D] blocks (cache-friendly, no 4D tensor).
     denom = float(batch_size - 1)
-    flat = normed.reshape(batch_size, num_slots * slot_dim)
+    flat = normed.reshape(batch_size, correlated_slots * slot_dim)
     full_corr = (flat.T @ flat) / denom
     total_sq = full_corr.pow(2).sum()
 

@@ -144,17 +144,27 @@ def test_dare_basin_adapter_all_layers_and_clean_removal() -> None:
         key_neg_weight=0.50,
         key_kurt_weight=0.02,
         key_kurt_target=12.0,
+        extra_key_kurt_layers=(0, 3),
+        res_kurt_weight=0.012,
+        res_kurt_target=0.5,
     )
     adapter = DAREBasinAdapter(model, cfg)
 
     inp = torch.randint(0, 256, (6, 20))
     mask = torch.ones_like(inp)
     logits = model(input_ids=inp, use_cache=False).logits
+    assert set(adapter._captured_keys) == {0, 1, 2, 3}
     rows, cols, docs = sample_content_positions_fast(mask, tokens_per_seq=3, all_valid=True)
+    heldout_correlations = adapter.measure_slot_correlations(rows, cols)
+    assert set(heldout_correlations) == {"0", "1", "2", "3"}
+    for stats in heldout_correlations.values():
+        assert set(stats) == {"ordinary", "last_slot"}
+        assert all(value >= 0.0 for value in stats.values())
 
     loss, stats = adapter.compute_loss(rows, cols, docs, scale=1.0, collect_stats=True)
     assert torch.isfinite(loss)
     assert stats["fac"] > 0.0 and stats["group_basin"] > 0.0 and stats["ebm_basin"] > 0.0 and stats["key_neg"] > 0.0
+    assert stats["res_kurt"] > 0.0
     (logits.mean() + loss).backward()
 
     # Zero-sync path returns empty stats dict.
@@ -177,6 +187,23 @@ def test_dare_basin_adapter_all_layers_and_clean_removal() -> None:
         out_a = model(input_ids=inp, use_cache=False).logits
         out_b = model(input_ids=inp, use_cache=False).logits
     assert torch.equal(out_a, out_b)
+
+
+def test_factorization_layer_scales_preserve_outer_layer_coefficients() -> None:
+    model = _mini_qwen()
+    base = BasinArmConfig(name="base", residual_layers=(0, 1, 2, 3), edge_scale=0.5, fac_weight=0.03)
+    boosted = BasinArmConfig(
+        name="boosted",
+        residual_layers=base.residual_layers,
+        edge_scale=base.edge_scale,
+        fac_weight=0.06,
+        fac_layer_scales=((1, 4.0),),
+    )
+    for config, expected in ((base, [0.005, 0.01, 0.01, 0.005]), (boosted, [0.005, 0.04, 0.01, 0.005])):
+        adapter = DAREBasinAdapter(model, config)
+        actual = [config.fac_weight * adapter.fac_layer_weights[layer] for layer in config.residual_layers]
+        torch.testing.assert_close(torch.tensor(actual), torch.tensor(expected))
+        adapter.remove()
 
 
 def test_sample_content_positions_masked() -> None:

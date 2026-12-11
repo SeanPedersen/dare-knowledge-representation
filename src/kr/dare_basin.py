@@ -315,6 +315,12 @@ class BasinArmConfig:
     ramp_steps: int = 200
     repeat_start_frac: float = 0.20
     every_n_steps: int = 1
+    fac_layer_scales: tuple[tuple[int, float], ...] = ()
+    extra_key_kurt_layers: tuple[int, ...] = ()
+    res_kurt_weight: float = 0.0
+    res_kurt_target: float = 3.5
+    fac_corr_weight: float = 1.0
+    fac_exempt_slots: int = 0
 
 
 class DAREBasinAdapter(nn.Module):
@@ -326,6 +332,9 @@ class DAREBasinAdapter(nn.Module):
         self.num_model_layers = len(model.model.layers)
         self.residual_layers = tuple(int(l) for l in config.residual_layers)
         self.key_layers = tuple(int(l) for l in config.key_layers)
+        self.extra_key_kurt_layers = tuple(
+            l for l in config.extra_key_kurt_layers if l not in self.key_layers
+        )
         self.basin_layers = tuple(int(l) for l in config.basin_layers)
 
         hidden_size = int(model.config.hidden_size)
@@ -345,6 +354,11 @@ class DAREBasinAdapter(nn.Module):
         for l in self.all_res_layers:
             is_edge = (l == 0) or (l == self.num_model_layers - 1)
             self.layer_scales[l] = float(config.edge_scale if is_edge else 1.0)
+
+        fac_overrides = dict(config.fac_layer_scales)
+        fac_scales = {l: fac_overrides.get(l, self.layer_scales[l]) for l in self.residual_layers}
+        fac_scale_sum = max(1e-6, sum(fac_scales.values()))
+        self.fac_layer_weights = {l: weight / fac_scale_sum for l, weight in fac_scales.items()}
 
         self.direct_skew = nn.ParameterDict(
             {
@@ -389,7 +403,7 @@ class DAREBasinAdapter(nn.Module):
 
             self._handles.append(model.model.layers[layer_idx].register_forward_hook(_hid_hook))
 
-        for layer_idx in self.key_layers:
+        for layer_idx in (*self.key_layers, *self.extra_key_kurt_layers):
             def _key_hook(_mod, inputs, idx=layer_idx):
                 if self.capture_enabled:
                     self._captured_keys[idx] = inputs[0]
@@ -421,6 +435,22 @@ class DAREBasinAdapter(nn.Module):
         mixes = torch.linalg.matrix_exp(stacked - stacked.transpose(-1, -2))
         return {l: mixes[i] for i, l in enumerate(layer_indices)}
 
+    @torch.no_grad()
+    def measure_slot_correlations(self, rows: Tensor, cols: Tensor) -> dict[str, dict[str, float]]:
+        """Measure cross-slot correlation on positions captured from a held-out batch."""
+        results = {}
+        pair_count = self.num_groups * (self.num_groups - 1)
+        remaining_pairs = (self.num_groups - 1) * (self.num_groups - 2)
+        for layer in self.residual_layers:
+            slots = self._mixed_slots(layer, rows, cols)
+            full = scale_free_factorization_loss(slots, var_weight=0.0)
+            remaining = scale_free_factorization_loss(slots, var_weight=0.0, correlation_exempt_slots=1)
+            results[str(layer)] = {
+                "ordinary": float(remaining * pair_count / remaining_pairs),
+                "last_slot": float(((full - remaining) * pair_count / (pair_count - remaining_pairs)).clamp_min(0.0)),
+            }
+        return results
+
     def compute_loss(
         self,
         rows: Tensor,
@@ -444,6 +474,7 @@ class DAREBasinAdapter(nn.Module):
         neg_sum = zero
         kurt_sum = zero
         pos_sum = zero
+        res_kurt_sum = zero
 
         res_weight_denom = max(1e-6, sum(self.layer_scales[l] for l in self.residual_layers)) if self.residual_layers else 1.0
         basin_weight_denom = max(1e-6, sum(self.layer_scales[l] for l in self.basin_layers)) if self.basin_layers else 1.0
@@ -461,9 +492,16 @@ class DAREBasinAdapter(nn.Module):
                 w_l = self.layer_scales[layer_idx]
 
                 if layer_idx in self.residual_layers:
+                    if cfg.res_kurt_weight > 0.0:
+                        residual = self._captured_hidden[layer_idx][rows, cols]
+                        res_kurt_sum = res_kurt_sum + (w_l / res_weight_denom) * hinged_key_kurtosis_loss(
+                            residual, target_kurtosis=cfg.res_kurt_target
+                        )
                     if cfg.fac_weight > 0.0:
                         combined = torch.cat((mixed, q_slots.detach()), dim=0) if q_slots.shape[0] > 0 else mixed
-                        fac_sum = fac_sum + (w_l / res_weight_denom) * scale_free_factorization_loss(combined)
+                        fac_sum = fac_sum + self.fac_layer_weights[layer_idx] * scale_free_factorization_loss(
+                            combined, corr_weight=cfg.fac_corr_weight, correlation_exempt_slots=cfg.fac_exempt_slots
+                        )
                     if cfg.slot_interf_weight > 0.0:
                         slot_sum = slot_sum + (w_l / res_weight_denom) * slot_interference_loss(mixed)
 
@@ -536,6 +574,12 @@ class DAREBasinAdapter(nn.Module):
                 if collect_stats:
                     pos_cos_vals.append(mean_cos)
 
+        if cfg.key_kurt_weight > 0.0 and rows.numel() >= 2:
+            for layer_idx in self.extra_key_kurt_layers:
+                if layer_idx in self._captured_keys:
+                    keys = self._captured_keys[layer_idx][rows, cols]
+                    kurt_sum = kurt_sum + hinged_key_kurtosis_loss(keys, target_kurtosis=cfg.key_kurt_target) / n_key_layers
+
         self.clear_captures()
         total = float(scale) * (
             cfg.fac_weight * fac_sum
@@ -544,12 +588,14 @@ class DAREBasinAdapter(nn.Module):
             + cfg.ebm_weight * ebm_sum
             + cfg.key_neg_weight * neg_sum
             + cfg.key_kurt_weight * kurt_sum
+            + cfg.res_kurt_weight * res_kurt_sum
             + cfg.repeat_pos_weight * pos_sum
         )
         if not collect_stats:
             return total, {}
         stats = {
             "aux_total": float(total.detach().item()),
+            "res_kurt": float(res_kurt_sum.detach().item()) if cfg.res_kurt_weight > 0.0 else 0.0,
             "fac": float(fac_sum.detach().item()),
             "slot_interf": float(slot_sum.detach().item()),
             "group_basin": float(group_sum.detach().item()),

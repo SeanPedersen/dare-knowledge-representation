@@ -211,6 +211,18 @@ def test_sdr_swiglu_works_with_multilayer_nullspace_editor():
     assert res["nullspace"] is True
 
 
+def test_exempt_slot_preserves_remaining_pair_coefficients():
+    from kr.losses import scale_free_factorization_loss
+
+    slots = torch.randn(24, 4, 8, generator=torch.Generator().manual_seed(7), requires_grad=True)
+    exempt = scale_free_factorization_loss(slots, var_weight=0.0, correlation_exempt_slots=1)
+    expected = scale_free_factorization_loss(slots[:, :3], var_weight=0.0) * (3 * 2 / (4 * 3))
+    torch.testing.assert_close(exempt, expected)
+    exempt.backward()
+    assert torch.count_nonzero(slots.grad[:, :3]) > 0
+    assert torch.count_nonzero(slots.grad[:, 3:]) == 0
+
+
 def test_fast_gemm_scale_free_factorization_matches_reference_einsum():
     from kr.losses import scale_free_factorization_loss
 

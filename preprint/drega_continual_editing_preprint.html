@@ -267,7 +267,7 @@
 
 <section class="abstract" aria-labelledby="abstract">
   <h2 class="abstract-title" id="abstract">Abstract</h2>
-  <p>DREGA shapes dense activations during training by encouraging decorrelated subvectors and adding a relational objective suited to the model. We test two settings from scratch. On CIFAR-10, a ResNet-9 with spatial slots, decorrelation, and a learned energy increases accuracy under the tested 10-step projected gradient attack at 4/255 from 1.8% to 10.3%, with clean accuracy of 92.4% versus 92.3%. On a 94M-parameter Qwen2 trained on 200M tokens of FineWeb-Edu and WikiText-103, an all-layer variant raises CounterFact edit success from 55.0% to 68.2% and cuts post-edit perplexity drift from +7.89 to +4.32 at near-baseline pre-edit perplexity. Its paraphrase and rephrase accuracy decline. These experiments show gains in attack resistance and edit locality in their respective settings. The language results are from one training seed.</p>
+  <p>DREGA aims to make neural knowledge representations more modular and robust, so that learned knowledge can be updated selectively and predictions are less sensitive to input perturbations. It shapes dense activations during training by encouraging decorrelated subvectors and adding a relational objective suited to the model. We study its effects in image classification and language modeling from scratch. On CIFAR-10, a ResNet-9 with spatial slots and learned energy improves accuracy under the tested projected gradient attacks while maintaining similar clean accuracy. In a single-seed Qwen2 pretraining study on FineWeb-Edu and WikiText-103, selected recipes improve factual edit success and reduce collateral drift during sequential editing. Transfer to rephrased prompts depends on the recipe and benchmark.</p>
 </section>
 
 <nav class="fold" id="toc" aria-label="Table of contents">
@@ -284,9 +284,15 @@
       <li><a href="#sec-2">2. Training objective</a></li>
       <li><a href="#sec-3">3. Vision training on CIFAR-10</a></li>
       <li><a href="#sec-4">4. Language pretraining on FineWeb-Edu</a></li>
-      <li><a href="#sec-5">5. Model quantization</a></li>
-      <li><a href="#sec-6">6. What the experiments establish</a></li>
-      <li><a href="#sec-7">7. Future work and next steps</a></li>
+      <li><a href="#fineweb-ablations">5. FineWeb ablations</a>
+        <ul>
+          <li><a href="#fineweb-layer-coverage">5.1 Layer coverage and training objectives</a></li>
+          <li><a href="#fineweb-slot-screen">5.2 Short slot screen</a></li>
+        </ul>
+      </li>
+      <li><a href="#sec-5">6. Model quantization</a></li>
+      <li><a href="#sec-6">7. What the experiments establish</a></li>
+      <li><a href="#sec-7">8. Future work and next steps</a></li>
       <li><a href="#references">References and reproducibility</a></li>
     </ul>
   </details>
@@ -710,7 +716,7 @@
 
 <section aria-labelledby="sec-4">
 <h2 id="sec-4">4. Language pretraining on FineWeb-Edu</h2>
-<p>We train a 94.1M-parameter, 12-layer Qwen2 on 200M tokens from a 70/30 mixture of FineWeb-Edu and WikiText-103. The seed-0 runs share initialization and batch order. CounterFact and ZsRE editing examples are held out of the training pipeline. We apply AlphaEdit to layers 3–6 across recipes, including those trained with all-layer regularization. Each benchmark runs 500 sequential edits in batches of 100.</p>
+<p>We train a 94.1M-parameter, 12-layer Qwen2 on 200M tokens from a 70/30 mixture of FineWeb-Edu and WikiText-103 (WT103). The full-budget runs share seed-0 initialization and batch order. CounterFact and ZsRE editing examples are held out of the training pipeline. We apply AlphaEdit to layers 3–6 across recipes, including those trained with all-layer regularization. Each benchmark runs 500 sequential edits in batches of 100.</p>
 <div class="table-wrap" tabindex="0" role="region" aria-label="FineWeb sequential editing results">
 <table>
   <caption>Table 2. Selected completed pretraining arms, evaluated with the same AlphaEdit protocol. DREGA variants were explored on the same training seed.</caption>
@@ -722,25 +728,66 @@
     <tr><th scope="row">CounterFact neighborhood KL</th><td>0.822</td><td>0.681</td><td>0.731</td></tr>
     <tr><th scope="row">CounterFact first-batch retention, top-1 (%)</th><td>30.0</td><td>40.0</td><td>39.0</td></tr>
     <tr><th scope="row">CounterFact post-edit WT103 ΔPPL</th><td>+7.89</td><td>+3.85</td><td>+4.32</td></tr>
+    <tr><th scope="row">ZsRE exact edit accuracy (%)</th><td>47.2</td><td>45.2</td><td>45.2</td></tr>
     <tr><th scope="row">ZsRE exact rephrase accuracy (%)</th><td>29.4</td><td>25.4</td><td>21.6</td></tr>
   </tbody>
 </table>
 </div>
-<p>The four-layer recipe improves CounterFact edit success and paraphrase accuracy while reducing collateral drift. The all-layer outlier recipe keeps pre-edit perplexity near vanilla and preserves much of the locality gain. Its edits generalize less well to rephrasings. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_fineweb_scratch_pilot_report.md">Language protocol and full benchmark tables</a></p>
+<p>The original four-layer recipe improves CounterFact edit success and paraphrase accuracy while reducing collateral drift. The outlier recipe applies residual regularization and key kurtosis penalties across all twelve layers, with key repulsion and repeat alignment on layers 2–9. It keeps pre-edit perplexity near vanilla and improves CounterFact edit success and locality, with lower CounterFact paraphrase accuracy. Both recipes reduce ZsRE exact edit and rephrase accuracy. The recipes differ in loss terms, coefficients, and schedule. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_fineweb_scratch_pilot_report.md">Language protocol and full benchmark tables</a></p>
+</section>
+
+<section aria-labelledby="fineweb-ablations">
+<h2 id="fineweb-ablations">5. FineWeb ablations</h2>
+<h3 id="fineweb-layer-coverage">5.1 Layer coverage and training objectives</h3>
+<p>We replay the original four-layer recipe under the updated training loop and extend it to all twelve layers, tripling the summed loss coefficients to preserve each layer's nominal coefficient. The runs use the same optimizer, schedule, token sampling, and edit protocol. A third run keeps the replay's four-layer decorrelation and sets both key loss weights to zero.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="FineWeb layer coverage and objective ablation results">
+<table>
+  <caption>Table 3. Matched seed-0 ablations at 200M training tokens and 500 AlphaEdit edits.</caption>
+  <thead><tr><th scope="col">Metric</th><th scope="col">Four-layer replay</th><th scope="col">Twelve-layer expansion</th><th scope="col">Four-layer decorrelation only</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Pre-edit PPL, FineWeb / WT103</th><td>46.26 / 34.09</td><td>50.16 / 36.72</td><td>45.34 / 33.49</td></tr>
+    <tr><th scope="row">CounterFact edit success, top-1 (%)</th><td>64.4</td><td>53.6</td><td>53.0</td></tr>
+    <tr><th scope="row">CounterFact paraphrase top-1 (%)</th><td>22.5</td><td>5.8</td><td>23.0</td></tr>
+    <tr><th scope="row">CounterFact neighborhood KL</th><td>0.637</td><td>0.466</td><td>0.754</td></tr>
+    <tr><th scope="row">CounterFact first-batch retention, top-1 (%)</th><td>45.0</td><td>26.0</td><td>27.0</td></tr>
+    <tr><th scope="row">CounterFact post-edit WT103 ΔPPL</th><td>+4.16</td><td>+2.00</td><td>+5.65</td></tr>
+    <tr><th scope="row">ZsRE exact edit accuracy (%)</th><td>45.6</td><td>41.4</td><td>40.6</td></tr>
+    <tr><th scope="row">ZsRE exact rephrase accuracy (%)</th><td>26.4</td><td>20.0</td><td>22.6</td></tr>
+  </tbody>
+</table>
+</div>
+<p>At fixed per-layer coefficients, expanding coverage reduces both neighborhood KL and post-edit PPL drift, alongside worse pretraining perplexity, edit success, retention, and rephrasing. Removing the key losses from the four-layer replay brings pre-edit perplexity back near vanilla and reduces CounterFact edit success by 11.4 percentage points, with higher neighborhood KL and PPL drift. This ablation measures key repulsion and repeat alignment jointly in the presence of decorrelation. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/tree/main/results/fineweb_scratch_pilot">FineWeb evaluation artifacts</a></p>
+
+<h3 id="fineweb-slot-screen">5.2 Short slot screen</h3>
+<p>A 4.51M-token decorrelation-only screen varies the number of subvectors (<var>K</var>), layer placement, and whether one slot is exempt from the cross-slot penalty. All arms, including vanilla, score 0% on CounterFact top-1 edit success and paraphrases after 100 edits.</p>
+<div class="table-wrap" tabindex="0" role="region" aria-label="FineWeb slot-count screen results">
+<table>
+  <caption>Table 4. Held-out perplexity after 550 training steps on seed 0. Each slot-count arm applies decorrelation across all twelve layers at the same total loss coefficient of 0.08.</caption>
+  <thead><tr><th scope="col">Slot count (<var>K</var>)</th><th scope="col">Subvector width</th><th scope="col">FineWeb-Edu PPL</th><th scope="col">WikiText-103 PPL</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Vanilla</th><td>—</td><td>455.84</td><td>414.37</td></tr>
+    <tr><th scope="row">4</th><td>160</td><td>573.34</td><td>520.61</td></tr>
+    <tr><th scope="row">8</th><td>80</td><td>494.09</td><td>449.95</td></tr>
+    <tr><th scope="row">16</th><td>40</td><td>473.87</td><td>432.43</td></tr>
+    <tr><th scope="row">32</th><td>20</td><td>461.55</td><td>419.04</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Perplexity falls as slot count increases at the tested coefficient, with vanilla still yielding lower perplexity. At fixed hidden width, narrower slots reduce the expected decorrelation loss and measured input-gradient norm under an independent-feature null, so the slot-count comparison also varies regularization strength. In a separate synthetic relation task, exempting one slot concentrates correlations on it, and replacing that slot with its held-out mean leaves relation accuracy unchanged. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_fineweb_slot_screen_report.md">Slot screen and synthetic probe results</a></p>
 </section>
 
 <section aria-labelledby="sec-5">
-<h2 id="sec-5">5. Model quantization</h2>
+<h2 id="sec-5">6. Model quantization</h2>
 <p><strong>DREGA reduced the quantization penalty for some 56M recipes. The 94M FineWeb runs show no consistent reduction.</strong> Here, the penalty is the percentage increase in WikiText-103 perplexity (PPL) after rounding the trained model to low precision.</p>
 <ul>
   <li><strong>56M pilot.</strong> The 32-slot DREGA arm reduced the penalty in all three tested formats. With 4-bit weights and 8-bit activations (W4A8), the increase fell from <strong>1.34% to 1.05%</strong>. Stronger key repulsion in a separate arm raised it to 1.71%. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_dare_scale_tune_and_1b_report.md">56M tuning report</a></li>
-  <li><strong>94M FineWeb pilot.</strong> The outlier arm finished at <strong>34.30 W4A8 PPL</strong> versus vanilla's <strong>34.34</strong>, because it started at slightly lower PPL. Quantization itself cost the outlier arm <strong>2.39%</strong>, versus <strong>2.28%</strong> for vanilla. Extending the key losses to every layer also lowered layer-0 key kurtosis while increasing all three penalties. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_fineweb_scratch_pilot_report.md">FineWeb quantization results</a></li>
+  <li><strong>94M FineWeb pilot.</strong> The outlier arm finished at <strong>34.30 W4A8 PPL</strong> versus vanilla's <strong>34.34</strong>, because it started at slightly lower PPL. The relative penalty was <strong>2.39%</strong> for the outlier arm and <strong>2.28%</strong> for vanilla. In the matched coverage ablation, extending the four-layer replay to twelve layers reduced layer-0 key kurtosis from 197.65 to 35.78 and increased the W4A8 penalty from 2.19% to 2.60%. <a href="https://github.com/SeanPedersen/dare-knowledge-representation/blob/main/results/exp_fineweb_scratch_pilot_report.md">FineWeb quantization results</a></li>
 </ul>
 <details>
 <summary>Full quantization results by recipe</summary>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Post-training quantization results">
 <table>
-  <caption>Table 3. Relative PPL increase after round-to-nearest quantization, without quantization-aware training. W4A16 uses 4-bit weights and 16-bit activations. Lower increases are better. Compare each recipe with vanilla in the same regime.</caption>
+  <caption>Table 5. Relative PPL increase after round-to-nearest quantization, without quantization-aware training. W4A16 uses 4-bit weights and 16-bit activations. Lower increases are better. Compare each recipe with vanilla in the same regime.</caption>
   <thead><tr><th scope="col">Training regime and recipe</th><th scope="col">Unquantized PPL</th><th scope="col">W4A16 group 128</th><th scope="col">W4A16 per channel</th><th scope="col">W4A8 group 128</th></tr></thead>
   <tbody>
     <tr><th scope="row">56M vanilla</th><td>125.45</td><td>+1.32%</td><td>+2.30%</td><td>+1.34%</td></tr>
@@ -754,6 +801,9 @@
     <tr><th scope="row">94M FineWeb DREGA with all-layer key losses</th><td>33.74</td><td>+2.53%</td><td>+3.76%</td><td>+2.58%</td></tr>
     <tr><th scope="row">94M FineWeb DREGA with extra edit-layer factorization</th><td>33.84</td><td>+2.34%</td><td>+3.53%</td><td>+2.39%</td></tr>
     <tr><th scope="row">94M FineWeb all-layer DREGA with outlier penalties</th><td>33.50</td><td>+2.32%</td><td>+3.30%</td><td>+2.39%</td></tr>
+    <tr><th scope="row">94M FineWeb four-layer replay</th><td>34.09</td><td>+2.12%</td><td>+3.16%</td><td>+2.19%</td></tr>
+    <tr><th scope="row">94M FineWeb twelve-layer expansion</th><td>36.72</td><td>+2.50%</td><td>+3.82%</td><td>+2.60%</td></tr>
+    <tr><th scope="row">94M FineWeb four-layer decorrelation only</th><td>33.49</td><td>+2.27%</td><td>+3.26%</td><td>+2.35%</td></tr>
   </tbody>
 </table>
 </div>
@@ -761,15 +811,15 @@
 </section>
 
 <section aria-labelledby="sec-6">
-<h2 id="sec-6">6. What the experiments establish</h2>
-<p>DREGA changes measurable behavior when trained from scratch in both model families. The CNN experiment measures robustness to input perturbations. The language experiment measures edit locality and retention, alongside mixed results on paraphrase generalization. These are distinct outcomes, and the two recipes use different relational objectives. The evidence supports a training approach that can improve specific behaviors while retaining clean task performance in selected configurations.</p>
+<h2 id="sec-6">7. What the experiments establish</h2>
+<p>The CNN result covers the tested perturbation budgets and combines a changed readout with auxiliary losses. In the language pilot, locality metrics can improve as edit success, retention, and paraphrase transfer fall. Assessing the benefit therefore requires comparing those outcomes together, ideally at matched edit success. The matched ablations show sensitivity to layer coverage at fixed per-layer coefficients and to the inclusion of cosine key losses on one seed. Learned energy is tested in the CNN, and its contribution to language editing remains open.</p>
 </section>
 
 <section aria-labelledby="sec-7">
-<h2 id="sec-7">7. Future work and next steps</h2>
+<h2 id="sec-7">8. Future work and next steps</h2>
 <ol>
-  <li><strong>Replicate the from-scratch results.</strong> Finish the matched four-layer versus twelve-layer FineWeb comparison and repeat the strongest recipe against vanilla on fresh seeds. On CIFAR-10, add a cross-entropy-only spatial-slot control and test whether the robustness gain holds under stronger evaluations.</li>
-  <li><strong>Isolate what improves editing.</strong> Compare decorrelation alone, the key losses alone, and their combination. Test learned energy separately, with the layer set fixed. Measure edit efficacy, locality, retention, and rephrase accuracy together. Use post-training quantization as a separate outcome.</li>
+  <li><strong>Replicate the from-scratch results.</strong> Repeat the FineWeb comparisons against vanilla on fresh matched seeds and measure locality at matched edit success. On CIFAR-10, add a cross-entropy-only spatial-slot control and test whether the robustness gain holds under stronger evaluations.</li>
+  <li><strong>Isolate what improves editing.</strong> Complete the objective ablation with a key-loss-only arm and test learned energy separately at fixed layer coverage. Compare slot counts at matched auxiliary-to-language-model gradient norms before committing to a longer run.</li>
   <li><strong>Test larger runs and knowledge transfer.</strong> Scale after the smaller runs establish a reproducible benefit. At larger scale, match training compute and check held-out PPL, editing, and throughput. Start cross-model transfer with individual facts. Multi-layer circuit transfer is a longer-term hypothesis.</li>
 </ol>
 <div class="figure">

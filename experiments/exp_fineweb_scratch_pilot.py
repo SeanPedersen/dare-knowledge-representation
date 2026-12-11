@@ -7,16 +7,20 @@ ZsRE prompts/paraphrases exposed during pretraining):
 1. ``vanilla``      Dense Qwen2ForCausalLM (LM CE only).
 2. ``dare_bal``     Zero-sync DAREScaleAdapter on layers[3..6] (K=16, fac=0.05, neg=0.30,
                     repeat_pos=0.50, repeat_margin=0.90, every_n=2).
-3. ``dare_strong``  Zero-sync DAREScaleAdapter on layers[3..6] (K=16, fac=0.06, neg=0.75,
-                    repeat_pos=0.50, repeat_margin=0.90, every_n=2).
+3. ``dare_strong``  Zero-sync DAREScaleAdapter on layers[3..6] (K=16, fac=0.08, neg=1.00,
+                    repeat_pos=0.10, repeat_margin=0.78, every_n=2).
+4. ``dare_allL_kneg035``  Gate 2: all-12-layer DAREBasinAdapter (Gate 1 zero-PPL-tax recipe;
+                    residual L0..L11 fac+slot_interf, hinged-kurtosis + repulsion keys L2..L9,
+                    16 masked content tokens/seq, ramp + cosine cooldown, every_n=2).
 
 All auxiliary hooks are removed after pretraining (100% stock HuggingFace checkpoint, zero
 inference or edit-time overhead). Evaluates every arm identically on:
 - Held-out FineWeb-Edu, WikiText-103, and WikiText-2 perplexity
 - Zero-shot multiple-choice benchmarks (ARC-Easy, HellaSwag, MMLU)
-- Zero-QAT RTN quantization (W8A8, W4A16-g128, W4A16-perch, W4A8-g128) & outlier kurtosis
+- Zero-QAT RTN quantization (W8A8, W4A16-g128, W4A16-perch, W4A8-g128) & all-layer outlier kurtosis
 - Subject-position SwiGLU key geometry (Rank, Para Cos, Nb/SV Overlap, Edit SIR)
-- Exact subject-position AlphaEdit (5x100 = 500 CF edits) & ENCORE (5x100 = 500 CF edits)
+- Exact subject-position AlphaEdit (5x100 = 500 CF edits) & ENCORE (5x100 = 500 CF edits) at the
+  Option 1 cap plus a calibrated ENCORE run (``cf_encore_cal``)
 - Zero-shot multi-token ZsRE (5x100 = 500 edits under AlphaEdit)
 """
 
@@ -29,7 +33,7 @@ import json
 import math
 import sys
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -51,6 +55,12 @@ from kr.alphaedit_solver import (  # noqa: E402
     measure_subject_key_geometry,
     precompute_cf_neighborhood_baseline,
     precompute_zsre_locality_targets,
+)
+from kr.dare_basin import (  # noqa: E402
+    BasinArmConfig,
+    DAREBasinAdapter,
+    aux_ramp_cooldown,
+    sample_content_positions_masked,
 )
 from kr.dare_scale import (  # noqa: E402
     DAREScaleAdapter,
@@ -82,6 +92,10 @@ MIN_DOC_CHARS = 80
 FINEWEB_VAL_CHUNKS = 256
 WT103_VAL_CHUNKS = 256
 WT2_VAL_CHUNKS = 128
+BATCH_SEED_MULTIPLIER = 10007
+BATCH_SEED_OFFSET = 42
+HASHED_PREFIX_STEPS = 50
+HASHED_STEP_STRIDE = 500
 
 
 @dataclass(frozen=True)
@@ -100,6 +114,58 @@ class PilotArmSpec:
     key_top_k: int = 8
     ramp_steps: int = 400
     repeat_start_step: int = 400
+    tokens_per_seq: int = 3
+    basin: BasinArmConfig | None = None  # set => all-layer DAREBasinAdapter path
+    training_layers: tuple[int, ...] | None = None  # optional override for the scale adapter
+    measure_slot_correlations: bool = False
+
+
+GATE2_ARM_NAME = "dare_allL_kneg035"
+GATE2_BASIN_CONFIG = BasinArmConfig(
+    name=GATE2_ARM_NAME,
+    use_dare=True,
+    residual_layers=tuple(range(PILOT_NUM_LAYERS)),
+    key_layers=(2, 3, 4, 5, 6, 7, 8, 9),
+    basin_layers=(),
+    edge_scale=0.5,
+    fac_weight=0.04,
+    slot_interf_weight=0.03,
+    key_neg_weight=0.35,
+    key_kurt_weight=0.012,
+    key_kurt_target=12.0,
+    repeat_pos_weight=0.08,
+    repeat_margin=0.78,
+    repeat_start_frac=0.065,
+    ramp_steps=400,
+    cooldown_frac=0.15,
+    cooldown_min_scale=0.25,
+    every_n_steps=2,
+)
+
+# Keep the original per-layer key coefficients when their mean spans all 12 layers.
+ALL_KEYS_BASIN_CONFIG = replace(
+    GATE2_BASIN_CONFIG,
+    name="dare_allL_allkeys",
+    key_layers=GATE2_BASIN_CONFIG.residual_layers,
+    key_neg_weight=0.525,
+    key_kurt_weight=0.018,
+    repeat_pos_weight=0.12,
+)
+
+# Restore the nominal 0.08 / 4 factorization coefficient on the edit layers.
+# The remaining layers keep the Gate 2 coefficients, including the half-weight edges.
+EDIT_FAC_BASIN_CONFIG = replace(
+    ALL_KEYS_BASIN_CONFIG,
+    name="dare_allL_allkeys_editfac",
+    fac_weight=GATE2_BASIN_CONFIG.fac_weight * (7.0 + 4 * 5.5) / 11.0,
+    fac_layer_scales=tuple((layer, 5.5) for layer in PILOT_TARGET_LAYERS),
+)
+OUTLIER_BASIN_CONFIG = replace(
+    GATE2_BASIN_CONFIG,
+    name="dare_allL_outlier",
+    extra_key_kurt_layers=(0, 1, 10, 11),
+    res_kurt_weight=0.012,
+)
 
 
 PILOT_ARMS: dict[str, PilotArmSpec] = {
@@ -124,7 +190,75 @@ PILOT_ARMS: dict[str, PilotArmSpec] = {
         repeat_margin=0.78,
         every_n_steps=2,
     ),
+    GATE2_ARM_NAME: PilotArmSpec(
+        name=GATE2_ARM_NAME,
+        use_dare=True,
+        every_n_steps=GATE2_BASIN_CONFIG.every_n_steps,
+        ramp_steps=GATE2_BASIN_CONFIG.ramp_steps,
+        tokens_per_seq=16,
+        basin=GATE2_BASIN_CONFIG,
+    ),
 }
+for basin in (ALL_KEYS_BASIN_CONFIG, EDIT_FAC_BASIN_CONFIG, OUTLIER_BASIN_CONFIG):
+    PILOT_ARMS[basin.name] = replace(PILOT_ARMS[GATE2_ARM_NAME], name=basin.name, basin=basin)
+
+strong = PILOT_ARMS["dare_strong"]
+PILOT_ARMS["dare_strong_replay"] = replace(strong, name="dare_strong_replay")
+# Keep the edit layers first so their adapter parameters receive the same initial draws.
+all_training_layers = PILOT_TARGET_LAYERS + tuple(
+    layer for layer in range(PILOT_NUM_LAYERS) if layer not in PILOT_TARGET_LAYERS
+)
+layer_count_ratio = len(all_training_layers) / len(PILOT_TARGET_LAYERS)
+PILOT_ARMS["dare_strong_alllayers"] = replace(
+    strong,
+    name="dare_strong_alllayers",
+    training_layers=all_training_layers,
+    # The scale adapter takes a mean over layers. Preserve each existing coefficient.
+    fac_weight=strong.fac_weight * layer_count_ratio,
+    key_neg_weight=strong.key_neg_weight * layer_count_ratio,
+    repeat_pos_weight=strong.repeat_pos_weight * layer_count_ratio,
+)
+
+for combined_name in ("dare_strong_replay", "dare_strong_alllayers"):
+    combined = PILOT_ARMS[combined_name]
+    fac_only_name = f"{combined_name}_fac_only"
+    PILOT_ARMS[fac_only_name] = replace(
+        combined, name=fac_only_name, key_neg_weight=0.0, repeat_pos_weight=0.0,
+    )
+    relations_only_name = f"{combined_name}_relations_only"
+    PILOT_ARMS[relations_only_name] = replace(combined, name=relations_only_name, fac_weight=0.0)
+
+# Short screens use only residual factorization so the key objectives do not confound placement.
+SLOT_SCREEN_CONFIG = BasinArmConfig(
+    name="slots_all_k16",
+    use_dare=True,
+    residual_layers=tuple(range(PILOT_NUM_LAYERS)),
+    fac_weight=0.08,
+    ramp_steps=80,
+    cooldown_frac=0.0,
+    every_n_steps=2,
+)
+for basin in (
+    SLOT_SCREEN_CONFIG,
+    replace(SLOT_SCREEN_CONFIG, name="slots_all_k4", num_groups=4),
+    replace(SLOT_SCREEN_CONFIG, name="slots_all_k8", num_groups=8),
+    replace(SLOT_SCREEN_CONFIG, name="slots_all_k32", num_groups=32),
+    replace(SLOT_SCREEN_CONFIG, name="slots_edit_k16", residual_layers=PILOT_TARGET_LAYERS),
+    replace(SLOT_SCREEN_CONFIG, name="slots_spread_k16", residual_layers=(0, 3, 7, 11)),
+    replace(SLOT_SCREEN_CONFIG, name="slots_all_k16_same_per_layer", fac_weight=0.24),
+    replace(SLOT_SCREEN_CONFIG, name="slots_all_k16_exempt_one", fac_exempt_slots=1),
+    replace(SLOT_SCREEN_CONFIG, name="slots_all_k16_weaker", fac_corr_weight=14 / 16),
+):
+    PILOT_ARMS[basin.name] = PilotArmSpec(
+        name=basin.name,
+        use_dare=True,
+        every_n_steps=basin.every_n_steps,
+        ramp_steps=basin.ramp_steps,
+        tokens_per_seq=16,
+        basin=basin,
+        measure_slot_correlations=True,
+    )
+
 DEFAULT_ARM_ORDER: tuple[str, ...] = ("vanilla", "dare_bal", "dare_strong")
 
 
@@ -174,6 +308,27 @@ def hash_model_weights(model: torch.nn.Module) -> str:
     for name, param in sorted(model.named_parameters()):
         digest.update(name.encode("utf-8"))
         digest.update(param.detach().cpu().float().numpy().tobytes())
+    return digest.hexdigest()[:16]
+
+
+def new_batch_generator(seed: int) -> torch.Generator:
+    """CPU generator driving the per-step batch index order shared by every arm."""
+    return torch.Generator(device="cpu").manual_seed(seed * BATCH_SEED_MULTIPLIER + BATCH_SEED_OFFSET)
+
+
+def is_hashed_step(step: int) -> bool:
+    return step <= HASHED_PREFIX_STEPS or step % HASHED_STEP_STRIDE == 0
+
+
+def compute_batch_hash(n_chunks: int, total_steps: int, micro_batch_size: int, grad_accum: int, seed: int) -> str:
+    """Replay the full training batch index stream without training (pre-flight hash check)."""
+    gen = new_batch_generator(seed)
+    digest = hashlib.sha256()
+    for step in range(1, total_steps + 1):
+        for _ in range(grad_accum):
+            idx = torch.randint(0, n_chunks, (micro_batch_size,), generator=gen).numpy()
+            if is_hashed_step(step):
+                digest.update(idx.astype(np.int64).tobytes())
     return digest.hexdigest()[:16]
 
 
@@ -424,6 +579,79 @@ def _build_adamw(model: torch.nn.Module, adapter: torch.nn.Module | None, lr: fl
     )
 
 
+def _build_dare_adapter(
+    model: torch.nn.Module, arm: PilotArmSpec, target_layers: tuple[int, ...], device: torch.device
+) -> torch.nn.Module | None:
+    if not arm.use_dare:
+        return None
+    if arm.basin is not None:
+        return DAREBasinAdapter(model, arm.basin).to(device)
+    return DAREScaleAdapter(
+        model,
+        target_layers=arm.training_layers if arm.training_layers is not None else target_layers,
+        num_groups=arm.num_groups,
+        queue_size=arm.queue_size,
+        key_top_k=arm.key_top_k,
+        fac_weight=arm.fac_weight,
+        key_neg_weight=arm.key_neg_weight,
+        repeat_pos_weight=arm.repeat_pos_weight,
+        repeat_margin=arm.repeat_margin,
+    ).to(device)
+
+
+def _dare_aux_loss(
+    adapter: torch.nn.Module,
+    arm: PilotArmSpec,
+    inp: torch.Tensor,
+    content_mask_dev: torch.Tensor,
+    pairs_per_seq: int,
+    scale: float,
+    repeat_active: bool,
+    collect_stats: bool,
+) -> tuple[torch.Tensor, dict[str, float]]:
+    """Sample positions and compute the arm's auxiliary loss from the hooks' captured activations."""
+    if arm.basin is not None:
+        rows, cols, docs = sample_content_positions_masked(inp, content_mask_dev, tokens_per_seq=arm.tokens_per_seq)
+    else:
+        rows, cols, docs = sample_content_positions_fast(
+            torch.ones_like(inp), tokens_per_seq=arm.tokens_per_seq, all_valid=True
+        )
+    rep = (
+        find_same_doc_repeat_pairs_static(inp, content_mask_dev, min_distance=16, pairs_per_seq=pairs_per_seq)
+        if repeat_active
+        else None
+    )
+    loss_kwargs = {"scale": scale} if arm.basin is not None else {"ramp": scale}
+    return adapter.compute_loss(
+        rows,
+        cols,
+        docs,
+        repeat_triples=rep,
+        repeat_active=repeat_active,
+        update_queues=True,
+        collect_stats=collect_stats,
+        **loss_kwargs,
+    )
+
+
+def _aux_schedule(arm: PilotArmSpec, step: int, total_steps: int) -> tuple[float, bool]:
+    """Return ``(aux_scale, repeat_active)`` for this optimizer step."""
+    if not arm.use_dare:
+        return 0.0, False
+    if arm.basin is None:
+        return min(1.0, step / float(max(1, arm.ramp_steps))), step >= arm.repeat_start_step
+    cfg = arm.basin
+    scale = aux_ramp_cooldown(
+        step,
+        total_steps,
+        ramp_steps=cfg.ramp_steps,
+        cooldown_frac=cfg.cooldown_frac,
+        min_scale=cfg.cooldown_min_scale,
+    )
+    repeat_start = int(round(total_steps * cfg.repeat_start_frac))
+    return scale, cfg.repeat_pos_weight > 0.0 and step >= repeat_start
+
+
 def train_pilot_arm(
     model: torch.nn.Module,
     arm: PilotArmSpec,
@@ -442,29 +670,19 @@ def train_pilot_arm(
     device: torch.device,
     log_every: int = 250,
     eval_every: int = 1000,
+    eval_at_end: bool = True,
+    ppl_batch_size: int = 16,
 ) -> dict:
-    """Train one arm from scratch with zero-sync DAREScaleAdapter and SHA-256 matched batches."""
+    """Train one arm from scratch with a zero-sync DARE adapter and SHA-256 matched batches."""
     model.to(device)
     model.train()
     dtype = amp_dtype_safe(device)
     use_scaler = device.type == "cuda" and dtype == torch.float16
     scaler = torch.amp.GradScaler("cuda", enabled=use_scaler)
 
-    adapter: DAREScaleAdapter | None = None
-    if arm.use_dare:
-        adapter = DAREScaleAdapter(
-            model,
-            target_layers=target_layers,
-            num_groups=arm.num_groups,
-            queue_size=arm.queue_size,
-            key_top_k=arm.key_top_k,
-            fac_weight=arm.fac_weight,
-            key_neg_weight=arm.key_neg_weight,
-            repeat_pos_weight=arm.repeat_pos_weight,
-            repeat_margin=arm.repeat_margin,
-        ).to(device)
-
+    adapter = _build_dare_adapter(model, arm, target_layers, device)
     optimizer = _build_adamw(model, adapter, lr=lr, weight_decay=weight_decay, device=device)
+    clip_params = list(model.parameters()) + (list(adapter.parameters()) if adapter is not None else [])
     content_mask_dev = content_mask.to(device)
     pairs_per_seq = max(1, (64 + micro_batch_size - 1) // micro_batch_size)
 
@@ -473,7 +691,7 @@ def train_pilot_arm(
     tokens_per_step = micro_batch_size * grad_accum * seq_len
 
     # Deterministic per-step batch index order identical across every arm.
-    gen = torch.Generator(device="cpu").manual_seed(seed * 10007 + 42)
+    gen = new_batch_generator(seed)
     batch_digest = hashlib.sha256()
     history: list[dict] = []
 
@@ -495,16 +713,16 @@ def train_pilot_arm(
 
         optimizer.zero_grad(set_to_none=True)
         is_log_step = (step % log_every == 0) or (step == total_steps)
-        dare_step_active = (adapter is not None) and ((step - 1) % max(1, arm.every_n_steps) == 0)
-        ramp = min(1.0, step / float(max(1, arm.ramp_steps))) if arm.use_dare else 0.0
-        repeat_active = arm.use_dare and (step >= arm.repeat_start_step)
+        # Active on steps divisible by every_n so log steps (multiples of log_every) capture live aux stats.
+        dare_step_active = (adapter is not None) and (step % max(1, arm.every_n_steps) == 0)
+        aux_scale, repeat_active = _aux_schedule(arm, step, total_steps)
 
         ce_accum = 0.0
         aux_stats: dict[str, float] = {}
 
         for micro in range(grad_accum):
             idx = torch.randint(0, n_chunks, (micro_batch_size,), generator=gen).numpy()
-            if step <= 50 or step % 500 == 0:
+            if is_hashed_step(step):
                 batch_digest.update(idx.astype(np.int64).tobytes())
 
             batch_np = np.asarray(train_chunks[idx], dtype=np.int64)
@@ -522,25 +740,17 @@ def train_pilot_arm(
 
             loss = ce.float() / float(grad_accum)
             if capture_now and adapter is not None:
-                mask = torch.ones_like(inp)
-                rows, cols, docs = sample_content_positions_fast(mask, tokens_per_seq=3, all_valid=True)
-                rep = (
-                    find_same_doc_repeat_pairs_static(
-                        inp, content_mask_dev, min_distance=16, pairs_per_seq=pairs_per_seq
-                    )
-                    if repeat_active
-                    else None
-                )
-                aux_loss, stats = adapter.compute_loss(
-                    rows,
-                    cols,
-                    docs,
-                    repeat_triples=rep,
-                    ramp=ramp,
+                aux_loss, stats = _dare_aux_loss(
+                    adapter,
+                    arm,
+                    inp,
+                    content_mask_dev,
+                    pairs_per_seq=pairs_per_seq,
+                    scale=aux_scale,
                     repeat_active=repeat_active,
-                    update_queues=True,
                     collect_stats=is_log_step,
                 )
+                adapter.capture_enabled = False
                 loss = loss + aux_loss
                 if is_log_step:
                     aux_stats = stats
@@ -550,7 +760,7 @@ def train_pilot_arm(
                 ce_accum += float(ce.detach().item()) / float(grad_accum)
 
         scaler.unscale_(optimizer)
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        torch.nn.utils.clip_grad_norm_(clip_params, 1.0)
         scaler.step(optimizer)
         scaler.update()
 
@@ -565,9 +775,9 @@ def train_pilot_arm(
                 "tok_per_s": round(tok_s, 1),
                 **{k: round(v, 5) for k, v in aux_stats.items()},
             }
-            if step % eval_every == 0 or step == total_steps:
-                fw_ppl = evaluate_wikitext_ppl_safe(model, val_sets["fineweb_val"], device, batch_size=16)
-                wt_ppl = evaluate_wikitext_ppl_safe(model, val_sets["wt103_val"], device, batch_size=16)
+            if step % eval_every == 0 or (eval_at_end and step == total_steps):
+                fw_ppl = evaluate_wikitext_ppl_safe(model, val_sets["fineweb_val"], device, batch_size=ppl_batch_size)
+                wt_ppl = evaluate_wikitext_ppl_safe(model, val_sets["wt103_val"], device, batch_size=ppl_batch_size)
                 model.train()
                 row["fineweb_val_ppl"] = round(fw_ppl, 3)
                 row["wt103_val_ppl"] = round(wt_ppl, 3)
@@ -578,7 +788,8 @@ def train_pilot_arm(
                 else ""
             )
             aux_str = (
-                f" fac={aux_stats.get('fac', 0):.4f} neg={aux_stats.get('key_neg', 0):.4f} "
+                f" fac={aux_stats.get('fac', 0):.4f} slot={aux_stats.get('slot_interf', 0):.4f} "
+                f"neg={aux_stats.get('key_neg', 0):.4f} kurt={aux_stats.get('key_kurt', 0):.4f} "
                 f"rep={aux_stats.get('repeat_pos', 0):.4f} rcos={aux_stats.get('repeat_cos', 0):.3f}"
                 if aux_stats
                 else ""
@@ -596,10 +807,22 @@ def train_pilot_arm(
     steady_elapsed = time.perf_counter() - timing_start
     ms_per_step = 1000.0 * steady_elapsed / float(steady_steps)
 
+    model.eval()
+    slot_correlations = None
+    if arm.measure_slot_correlations and isinstance(adapter, DAREBasinAdapter):
+        heldout = val_sets["wt103_val"][:8, :-1].to(device)
+        adapter.capture_enabled = True
+        with torch.no_grad(), torch.amp.autocast(device_type=device.type, dtype=dtype, enabled=device.type == "cuda"):
+            model.model(input_ids=heldout, use_cache=False)
+        rows, cols = torch.meshgrid(
+            torch.arange(heldout.shape[0], device=device),
+            torch.arange(0, heldout.shape[1], 8, device=device),
+            indexing="ij",
+        )
+        slot_correlations = adapter.measure_slot_correlations(rows.flatten(), cols.flatten())
     if adapter is not None:
         adapter.remove()
-    del adapter, optimizer
-    model.eval()
+    del adapter, optimizer, clip_params
     if device.type == "cuda":
         torch.cuda.empty_cache()
 
@@ -612,6 +835,7 @@ def train_pilot_arm(
         "steady_tok_per_s": round((steady_steps * tokens_per_step) / max(1e-6, steady_elapsed), 1),
         "batch_hash": batch_digest.hexdigest()[:16],
         "history": history,
+        **({"slot_correlations": slot_correlations} if slot_correlations is not None else {}),
     }
 
 
@@ -644,6 +868,7 @@ def run_cf_solver_suite(
     batch_size: int = 100,
     checkpoints: tuple[int, ...] = (100, 300, 500),
     label: str = "alphaedit",
+    ppl_batch_size: int = 16,
 ) -> dict:
     """Run sequential CounterFact editing without reset and restore original weights on exit."""
     originals = {
@@ -673,7 +898,7 @@ def run_cf_solver_suite(
                     cases_so_far=cf_cases[:b_end],
                     pre_nb=pre_nb,
                     val_chunks=val_chunks,
-                    eval_ppl_fn=lambda m, ch, dev: evaluate_wikitext_ppl_safe(m, ch, dev, batch_size=16),
+                    eval_ppl_fn=lambda m, ch, dev: evaluate_wikitext_ppl_safe(m, ch, dev, batch_size=ppl_batch_size),
                     base_ppl=base_ppl,
                     tokenizer=tokenizer,
                     pad_id=pad_id,
@@ -785,15 +1010,24 @@ def evaluate_pilot_arm(
     zsre_batch_size: int = 100,
     encore_norm_cap: float = 0.75,
     skip_mc: bool = False,
+    quant_layers: tuple[int, ...] | None = None,
+    encore_cal_norm_cap: float | None = 10.0,
+    encore_cal_target_prob: float = 0.5,
+    run_encore_cal: bool = True,
+    ppl_batch_size: int = 16,
 ) -> dict:
-    """Run the full PPL, MC, PTQ, key-geometry, AlphaEdit, ENCORE, and ZsRE evaluation suite."""
+    """Run the full PPL, MC, PTQ, key-geometry, AlphaEdit, ENCORE, and ZsRE evaluation suite.
+
+    ``target_layers`` drives key geometry, projectors and edits (kept on the Option 1 layers for
+    apples-to-apples comparisons); ``quant_layers`` only selects where activation outliers are logged.
+    """
     model.to(device)
     model.eval()
     pad_id = int(tokenizer.pad_token_id)
 
-    fw_ppl = evaluate_wikitext_ppl_safe(model, val_sets["fineweb_val"], device, batch_size=16)
-    wt103_ppl = evaluate_wikitext_ppl_safe(model, val_sets["wt103_val"], device, batch_size=16)
-    wt2_ppl = evaluate_wikitext_ppl_safe(model, val_sets["wt2_val"], device, batch_size=16)
+    fw_ppl = evaluate_wikitext_ppl_safe(model, val_sets["fineweb_val"], device, batch_size=ppl_batch_size)
+    wt103_ppl = evaluate_wikitext_ppl_safe(model, val_sets["wt103_val"], device, batch_size=ppl_batch_size)
+    wt2_ppl = evaluate_wikitext_ppl_safe(model, val_sets["wt2_val"], device, batch_size=ppl_batch_size)
     print(f"EVAL_PPL fineweb={fw_ppl:.3f} wt103={wt103_ppl:.3f} wt2={wt2_ppl:.3f}", flush=True)
 
     mc_scores: dict[str, float] = {}
@@ -806,7 +1040,7 @@ def evaluate_pilot_arm(
         print(f"EVAL_MC {mc_scores}", flush=True)
 
     quant_res = evaluate_quantization_suite(
-        model, val_sets["wt103_val"], layer_indices=target_layers, device=device, batch_size=16
+        model, val_sets["wt103_val"], layer_indices=quant_layers or target_layers, device=device, batch_size=ppl_batch_size
     )
     print(
         f"EVAL_QUANT fp={quant_res['quant_ppl']['fp']['ppl']:.2f} "
@@ -869,6 +1103,18 @@ def evaluate_pilot_arm(
         encore_mpes=True,
         encore_max_batch_norm=encore_norm_cap,
     )
+    encore_cal_cfg = AlphaEditConfig(
+        edit_layers=target_layers,
+        alphaedit_lambda=10.0,
+        v_num_grad_steps=25,
+        v_lr=0.5,
+        clamp_norm_factor=0.75,
+        kl_factor=0.0625,
+        z_batch_size=16,
+        encore_mpes=True,
+        encore_target_prob=encore_cal_target_prob,
+        encore_max_batch_norm=encore_cal_norm_cap,
+    )
 
     cf_ckpts = tuple(sorted({min(len(cf_cases), c) for c in (100, 300, len(cf_cases)) if c > 0}))
     zsre_ckpts = tuple(sorted({min(len(zsre_cases), c) for c in (200, len(zsre_cases)) if c > 0}))
@@ -886,6 +1132,7 @@ def evaluate_pilot_arm(
         batch_size=cf_batch_size,
         checkpoints=cf_ckpts,
         label="alphaedit",
+        ppl_batch_size=ppl_batch_size,
     )
     cf_encore = run_cf_solver_suite(
         model,
@@ -900,6 +1147,26 @@ def evaluate_pilot_arm(
         batch_size=cf_batch_size,
         checkpoints=cf_ckpts,
         label="encore",
+        ppl_batch_size=ppl_batch_size,
+    )
+    cf_encore_cal = (
+        run_cf_solver_suite(
+            model,
+            tokenizer,
+            cf_cases,
+            projectors,
+            encore_cal_cfg,
+            val_chunks=val_sets["wt103_val"],
+            base_ppl=wt103_ppl,
+            pad_id=pad_id,
+            device=device,
+            batch_size=cf_batch_size,
+            checkpoints=cf_ckpts,
+            label="encore_cal",
+            ppl_batch_size=ppl_batch_size,
+        )
+        if run_encore_cal
+        else None
     )
     zsre_alphaedit = run_zsre_solver_suite(
         model,
@@ -930,6 +1197,7 @@ def evaluate_pilot_arm(
         "projector_stats": {str(k): v for k, v in proj_stats.items()},
         "cf_alphaedit": cf_alphaedit,
         "cf_encore": cf_encore,
+        **({"cf_encore_cal": cf_encore_cal} if cf_encore_cal is not None else {}),
         "zsre_alphaedit": zsre_alphaedit,
     }
 
@@ -939,6 +1207,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--arms", type=str, default=",".join(DEFAULT_ARM_ORDER))
     parser.add_argument("--total-tokens", type=int, default=200_000_000)
+    parser.add_argument("--train-steps", type=int, help="Override the training length while retaining the configured corpus")
     parser.add_argument("--seq-len", type=int, default=PILOT_SEQ_LEN)
     parser.add_argument("--micro-batch-size", type=int, default=32)
     parser.add_argument("--grad-accum", type=int, default=2)
@@ -948,17 +1217,78 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--weight-decay", type=float, default=0.1)
     parser.add_argument("--log-every", type=int, default=250)
     parser.add_argument("--eval-every", type=int, default=1000)
+    parser.add_argument("--ppl-batch-size", type=int, default=16)
     parser.add_argument("--n-cf-eval", type=int, default=500)
     parser.add_argument("--n-zsre-eval", type=int, default=500)
     parser.add_argument("--cf-batch-size", type=int, default=100)
     parser.add_argument("--zsre-batch-size", type=int, default=100)
     parser.add_argument("--encore-norm-cap", type=float, default=0.75)
+    parser.add_argument(
+        "--encore-cal-norm-cap", type=float, default=10.0, help="Calibrated ENCORE batch-norm cap (<= 0 disables the cap)"
+    )
+    parser.add_argument("--encore-cal-target-prob", type=float, default=0.5)
+    parser.add_argument("--skip-encore-cal", action="store_true")
+    parser.add_argument(
+        "--preflight-steps",
+        type=int,
+        default=0,
+        help="> 0: print init/full-run batch hashes, time this many steps per arm, then exit without eval",
+    )
     parser.add_argument("--mc-max-per-task", type=int, default=200)
     parser.add_argument("--skip-mc", action="store_true")
+    parser.add_argument("--expected-init-hash")
+    parser.add_argument("--expected-batch-hash")
     parser.add_argument("--cache-dir", type=str, default="/content/fineweb_pilot_cache")
     parser.add_argument("--ckpt-dir", type=str, default="/content/fineweb_pilot_ckpts")
     parser.add_argument("--out-dir", type=str, default="results/fineweb_scratch_pilot")
     return parser.parse_args()
+
+
+def run_preflight(
+    args: argparse.Namespace,
+    arm_names: list[str],
+    init_state: dict[str, torch.Tensor],
+    train_chunks: np.ndarray,
+    val_sets: dict[str, torch.Tensor],
+    content_mask: torch.Tensor,
+    vocab_size: int,
+    eos_id: int,
+    device: torch.device,
+) -> None:
+    """Time ``args.preflight_steps`` steps per arm from the shared init (no checkpoint, no eval)."""
+    timings: dict[str, float] = {}
+    for name in arm_names:
+        model = build_pilot_qwen_model(vocab_size=vocab_size, eos_token_id=eos_id, seed=args.seed)
+        model.load_state_dict(init_state, strict=True)
+        info = train_pilot_arm(
+            model=model,
+            arm=PILOT_ARMS[name],
+            train_chunks=train_chunks,
+            val_sets=val_sets,
+            content_mask=content_mask,
+            target_layers=PILOT_TARGET_LAYERS,
+            total_steps=args.preflight_steps,
+            micro_batch_size=args.micro_batch_size,
+            grad_accum=args.grad_accum,
+            lr=args.lr,
+            min_lr=args.min_lr,
+            warmup_steps=min(args.warmup_steps, args.preflight_steps),
+            weight_decay=args.weight_decay,
+            seed=args.seed,
+            device=device,
+            log_every=max(1, args.preflight_steps // 3),
+            eval_every=10 * args.preflight_steps,
+            eval_at_end=False,
+        )
+        timings[name] = info["steady_ms_per_step"]
+        print(f"PREFLIGHT [{name}] steady_ms_per_step={timings[name]:.1f}", flush=True)
+        del model
+        gc.collect()
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+    if "vanilla" in timings:
+        for name, ms in timings.items():
+            print(f"PREFLIGHT overhead [{name}] {100.0 * (ms / timings['vanilla'] - 1.0):+.2f}%", flush=True)
 
 
 def main() -> None:
@@ -1013,7 +1343,12 @@ def main() -> None:
     )
 
     tokens_per_step = args.micro_batch_size * args.grad_accum * args.seq_len
-    total_steps = max(1, int(math.ceil(args.total_tokens / float(tokens_per_step))))
+    total_steps = (
+        args.train_steps if args.train_steps is not None
+        else max(1, int(math.ceil(args.total_tokens / float(tokens_per_step))))
+    )
+    if total_steps < 1:
+        raise ValueError("--train-steps must be positive")
 
     out_dir = Path(args.out_dir)
     ckpt_dir = Path(args.ckpt_dir)
@@ -1032,6 +1367,18 @@ def main() -> None:
     for name in arm_names:
         if name not in PILOT_ARMS:
             raise ValueError(f"Unknown arm={name!r}; expected one of {tuple(PILOT_ARMS)}")
+
+    full_batch_hash = compute_batch_hash(
+        int(corpus["train"].shape[0]), total_steps, args.micro_batch_size, args.grad_accum, args.seed
+    )
+    print(f"PILOT_BATCH_HASH full_run={full_batch_hash}", flush=True)
+    if args.expected_init_hash is not None and init_hash != args.expected_init_hash:
+        raise ValueError(f"Init hash {init_hash} differs from expected {args.expected_init_hash}")
+    if args.expected_batch_hash is not None and full_batch_hash != args.expected_batch_hash:
+        raise ValueError(f"Batch hash {full_batch_hash} differs from expected {args.expected_batch_hash}")
+    if args.preflight_steps > 0:
+        run_preflight(args, arm_names, init_state, corpus["train"], val_sets, content_mask, vocab_size, eos_id, device)
+        return
 
     summary_rows: dict[str, dict] = {}
     for name in arm_names:
@@ -1067,6 +1414,7 @@ def main() -> None:
                 device=device,
                 log_every=args.log_every,
                 eval_every=args.eval_every,
+                ppl_batch_size=args.ppl_batch_size,
             )
             torch.save(
                 {"state_dict": {k: v.detach().cpu() for k, v in model.state_dict().items()}, "train_info": train_info},
@@ -1087,6 +1435,11 @@ def main() -> None:
             zsre_batch_size=args.zsre_batch_size,
             encore_norm_cap=args.encore_norm_cap,
             skip_mc=args.skip_mc,
+            quant_layers=tuple(range(model.config.num_hidden_layers)),
+            encore_cal_norm_cap=args.encore_cal_norm_cap if args.encore_cal_norm_cap > 0 else None,
+            encore_cal_target_prob=args.encore_cal_target_prob,
+            run_encore_cal=not args.skip_encore_cal,
+            ppl_batch_size=args.ppl_batch_size,
         )
 
         payload = {
@@ -1096,6 +1449,7 @@ def main() -> None:
             "n_params": n_params,
             "init_hash": init_hash,
             "target_layers": list(PILOT_TARGET_LAYERS),
+            "quant_layers": list(range(model.config.num_hidden_layers)),
             "train": train_info,
             "eval": eval_info,
         }
@@ -1109,6 +1463,7 @@ def main() -> None:
             "sir_nb": round(eval_info["subject_key_geometry"]["mean_sir_neighborhood"], 3),
             "cf_ae": eval_info["cf_alphaedit"]["final"],
             "cf_encore": eval_info["cf_encore"]["final"],
+            "cf_encore_cal": eval_info.get("cf_encore_cal", {}).get("final", {}),
             "zsre_ae": eval_info["zsre_alphaedit"]["final"],
         }
 
